@@ -9,6 +9,7 @@
 <style>
   :root{--bg:#05060d;--glass:rgba(24,26,43,.7);--line:rgba(255,255,255,.12);--text:#f5f6fd;--muted:#a3a7cb;--cyan:#22d3ee;--violet:#8b5cf6;--pink:#ec4899}
   *{box-sizing:border-box}
+  [hidden]{display:none!important}
   html{scroll-behavior:smooth}
   body{margin:0;background:radial-gradient(ellipse at 0% 100%,#0b2e36 0,transparent 55%),radial-gradient(ellipse at 100% 0%,#261b4b 0,transparent 55%),var(--bg);background-attachment:fixed;color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
   a{color:var(--cyan)}
@@ -38,6 +39,8 @@
   .card h3{margin:0 0 6px;font-size:18px}
   .card p{margin:0;color:var(--muted);font-size:15px}
   .dl{display:flex;flex-direction:column;gap:10px}
+  .best{background:var(--glass);border:1px solid var(--violet);border-radius:20px;padding:22px;margin-bottom:22px;display:flex;flex-direction:column;align-items:flex-start;gap:12px;box-shadow:0 0 40px rgba(139,92,246,.2)}
+  .best small{color:var(--muted)}
   .dl a{display:flex;justify-content:space-between;gap:12px;align-items:center;text-decoration:none;color:var(--text);background:rgba(8,9,20,.6);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
   .dl a:hover{border-color:var(--cyan)}
   .dl small{color:var(--muted)}
@@ -61,7 +64,7 @@
       <h1>Dein Xtream-Zugang, <span class="grad">schlank</span> und schnell.</h1>
       <p class="lead">Ein Player für den Zugang deines Anbieters: Live-TV mit Programmführer, Filme und Serien. Bedienbar mit der Fernbedienung, leicht genug für schwache Fire TV Sticks.</p>
       <div class="btns">
-        <a class="btn" href="#download">Herunterladen</a>
+        <a class="btn" id="heroBtn" href="#download">Herunterladen</a>
         <a class="btn ghost" href="https://github.com/Cooper81/Denn-s-IPTV">Quellcode</a>
       </div>
     </div>
@@ -86,6 +89,12 @@
   <section id="download">
     <h2>Download</h2>
     <p class="sub" id="ver">Aktuelle Version von GitHub.</p>
+    <div class="best" id="best" hidden>
+      <small id="bestLabel"></small>
+      <a class="btn" id="bestLink" href="https://github.com/Cooper81/Denn-s-IPTV/releases/latest"></a>
+      <small id="bestAlt"></small>
+    </div>
+    <p class="sub" id="othersTitle" hidden>Weitere Downloads</p>
     <div class="dl" id="links">
       <a data-key="armeabi-v7a.apk" href="https://github.com/Cooper81/Denn-s-IPTV/releases/latest"><span>Android / Fire TV (32 Bit)<br><small>Fire TV Cube, Sticks und ältere Geräte</small></span><span>APK</span></a>
       <a data-key="arm64-v8a.apk" href="https://github.com/Cooper81/Denn-s-IPTV/releases/latest"><span>Android / Fire TV (64 Bit)<br><small>Neuere Handys und Fire-TV-Geräte</small></span><span>APK</span></a>
@@ -117,16 +126,58 @@
   </footer>
 </div>
 <script>
+  // Erkennt das Gerät und stellt die passende Datei nach oben.
+  var ua = navigator.userAgent || '';
+  var device = (function () {
+    if (/AFT[A-Z0-9]+/.test(ua) && !/KF[A-Z]+/.test(ua)) return {key: 'armeabi-v7a.apk', name: 'Fire TV', alt: 'armeabi-v7a.apk'};
+    if (/Android/.test(ua) && /TV|AFT|BRAVIA|SHIELD|Philips|Chromecast/i.test(ua)) return {key: 'armeabi-v7a.apk', name: 'Android TV', alt: 'arm64-v8a.apk'};
+    if (/Android/.test(ua)) return {key: 'arm64-v8a.apk', name: 'Android', alt: 'armeabi-v7a.apk'};
+    if (/Windows/.test(ua)) return {key: 'windows-x64-setup.exe', name: 'Windows', alt: 'windows-x64.zip'};
+    if (/Linux|X11/.test(ua) && !/Android/.test(ua)) return {key: 'linux-x86_64.AppImage', name: 'Linux', alt: null};
+    return null;
+  })();
+  var labels = {};
+  document.querySelectorAll('#links a').forEach(function (a) { labels[a.dataset.key] = a; });
+
+  function showBest() {
+    var best = document.getElementById('best');
+    if (!device) {
+      var note = document.getElementById('bestLabel');
+      note.textContent = 'Für dein Gerät gibt es noch keine App. Verfügbar sind Android, Fire TV, Windows und Linux.';
+      document.getElementById('bestLink').hidden = true;
+      best.hidden = false;
+      return;
+    }
+    var main = labels[device.key];
+    var link = document.getElementById('bestLink');
+    link.href = main.href;
+    link.textContent = 'Für ' + device.name + ' herunterladen';
+    document.getElementById('bestLabel').textContent = 'Das passt zu deinem Gerät:';
+    var hero = document.getElementById('heroBtn');
+    hero.textContent = 'Für ' + device.name + ' herunterladen';
+    hero.href = '#download';
+    if (device.alt) {
+      var alt = labels[device.alt];
+      document.getElementById('bestAlt').innerHTML = 'Falls es nicht läuft: <a href="' + alt.href + '">' + alt.firstElementChild.firstChild.textContent + '</a>';
+    }
+    main.hidden = true;
+    document.getElementById('othersTitle').hidden = false;
+    best.hidden = false;
+  }
+
+  function fillLinks(rel) {
+    document.getElementById('ver').textContent = 'Aktuelle Version: ' + rel.tag_name;
+    document.querySelectorAll('#links a').forEach(function (a) {
+      var hit = rel.assets.find(function (x) { return x.name.endsWith(a.dataset.key); });
+      if (hit) a.href = hit.browser_download_url;
+    });
+  }
+
   fetch('https://api.github.com/repos/Cooper81/Denn-s-IPTV/releases/latest')
-    .then(function(r){return r.ok?r.json():null})
-    .then(function(rel){
-      if(!rel||!rel.assets)return;
-      document.getElementById('ver').textContent='Aktuelle Version: '+rel.tag_name;
-      document.querySelectorAll('#links a').forEach(function(a){
-        var hit=rel.assets.find(function(x){return x.name.endsWith(a.dataset.key)});
-        if(hit)a.href=hit.browser_download_url;
-      });
-    }).catch(function(){});
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (rel) { if (rel && rel.assets) fillLinks(rel); })
+    .catch(function () {})
+    .then(showBest);
 </script>
 </body>
 </html>
