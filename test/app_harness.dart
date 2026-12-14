@@ -17,6 +17,7 @@ import 'package:denns_iptv/features/update/update_dialog.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -142,6 +143,9 @@ class AppHarness {
     if (!done) fail('Nicht abgeschlossen: $error');
   }
 
+  /// Weitere Ersetzungen für einzelne Tests.
+  final overrides = <Override>[];
+
   /// Erzeugt für Multiview je Bild eine eigene Abspieltechnik.
   PlayerEngine Function(PlayerSettings settings)? engines;
 
@@ -163,6 +167,7 @@ class AppHarness {
         deviceLevelsProvider.overrideWithValue(levels),
         windowFullscreenProvider.overrideWithValue(window),
         updateServiceProvider.overrideWithValue(updates),
+        ...overrides,
         quitAppProvider.overrideWithValue(() => hasQuit = true),
         appVersionProvider.overrideWith((_) async => '1.0.0'),
       ],

@@ -95,6 +95,8 @@ void main() {
     await app.press(_right);
     expect(app.focusedText, 'Programm & Archiv');
     await app.press(_down);
+    expect(app.focusedText, 'Jetzt aufnehmen');
+    await app.press(_down);
     expect(app.focusedText, 'Zu Ordner');
     await app.press(_down);
     expect(app.focusedText, 'Zu Favoriten');

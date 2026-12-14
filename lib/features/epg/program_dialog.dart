@@ -60,41 +60,48 @@ Future<void> showProgram(
         ),
       ),
       actionsPadding: const EdgeInsets.all(20),
-      actionsOverflowButtonSpacing: 12,
       actions: [
-        if (isLive)
-          AppButton(
-            label: 'Live ansehen',
-            icon: Icons.play_arrow_rounded,
-            primary: true,
-            autofocus: true,
-            onPressed: () => Navigator.pop(context, _Choice.live),
-          ),
-        if (hasCatchUp)
-          AppButton(
-            label: isLive ? 'Von Anfang' : 'Aufzeichnung ansehen',
-            icon: Icons.history_rounded,
-            primary: !isLive,
-            autofocus: !isLive,
-            onPressed: () => Navigator.pop(context, _Choice.catchUp),
-          ),
-        if (canRecord)
-          AppButton(
-            label: planned == null
-                ? (isLive ? 'Aufnehmen' : 'Aufnahme vormerken')
-                : 'Aufnahme entfernen',
-            icon: planned == null
-                ? Icons.fiber_manual_record_rounded
-                : Icons.cancel_outlined,
-            onPressed: () => Navigator.pop(
-              context,
-              planned == null ? _Choice.record : _Choice.unrecord,
+        Wrap(
+          alignment: WrapAlignment.end,
+          spacing: 12,
+          runSpacing: 10,
+          children: [
+            if (isLive)
+              AppButton(
+                label: 'Live ansehen',
+                icon: Icons.play_arrow_rounded,
+                primary: true,
+                autofocus: true,
+                onPressed: () => Navigator.pop(context, _Choice.live),
+              ),
+            if (hasCatchUp)
+              AppButton(
+                label: isLive ? 'Von Anfang' : 'Aufzeichnung ansehen',
+                icon: Icons.history_rounded,
+                primary: !isLive,
+                autofocus: !isLive,
+                onPressed: () => Navigator.pop(context, _Choice.catchUp),
+              ),
+            if (canRecord)
+              AppButton(
+                label: planned == null
+                    ? (isLive ? 'Aufnehmen' : 'Aufnahme vormerken')
+                    : 'Aufnahme entfernen',
+                icon: planned == null
+                    ? Icons.fiber_manual_record_rounded
+                    : Icons.cancel_outlined,
+                onPressed: () => Navigator.pop(
+                  context,
+                  planned == null ? _Choice.record : _Choice.unrecord,
+                ),
+              ),
+            AppButton(
+              label: 'Schließen',
+              autofocus: !isLive && !hasCatchUp,
+              onPressed: () => Navigator.pop(context),
             ),
-          ),
-        AppButton(
-          label: 'Schließen',
-          autofocus: !isLive && !hasCatchUp,
-          onPressed: () => Navigator.pop(context),
+
+          ],
         ),
       ],
     ),

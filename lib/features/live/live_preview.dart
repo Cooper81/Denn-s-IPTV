@@ -131,48 +131,48 @@ class LiveDetails extends ConsumerWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ],
+                if (showActions)
+                  Padding(
+                    padding: const EdgeInsets.all(10),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: 10,
+                      children: [
+                        AppButton(
+                          label: channel.archiveDays > 0
+                              ? 'Programm & Archiv'
+                              : 'Programm',
+                          icon: Icons.event_note_rounded,
+                          onPressed: () => openChannelProgram(context, channel),
+                        ),
+                        AppButton(
+                          label: 'Jetzt aufnehmen',
+                          icon: Icons.fiber_manual_record_rounded,
+                          onPressed: () =>
+                              recordNowDialog(context, ref, channel, current: current),
+                        ),
+                        AppButton(
+                          label: 'Zu Ordner',
+                          icon: Icons.folder_special_rounded,
+                          onPressed: () =>
+                              pickFolders(context, MediaKind.live, channel.streamId),
+                        ),
+                        AppButton(
+                          label: favorite ? 'Favorit entfernen' : 'Zu Favoriten',
+                          icon: favorite
+                              ? Icons.favorite_rounded
+                              : Icons.favorite_border_rounded,
+                          onPressed: () => unawaited(
+                            ref.toggleFavorite(MediaKind.live, channel.streamId),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
               ],
             ),
           ),
         ),
-        if (showActions)
-          Padding(
-            padding: const EdgeInsets.all(10),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 10,
-              children: [
-                AppButton(
-                  label: channel.archiveDays > 0
-                      ? 'Programm & Archiv'
-                      : 'Programm',
-                  icon: Icons.event_note_rounded,
-                  onPressed: () => openChannelProgram(context, channel),
-                ),
-                AppButton(
-                  label: 'Jetzt aufnehmen',
-                  icon: Icons.fiber_manual_record_rounded,
-                  onPressed: () =>
-                      recordNowDialog(context, ref, channel, current: current),
-                ),
-                AppButton(
-                  label: 'Zu Ordner',
-                  icon: Icons.folder_special_rounded,
-                  onPressed: () =>
-                      pickFolders(context, MediaKind.live, channel.streamId),
-                ),
-                AppButton(
-                  label: favorite ? 'Favorit entfernen' : 'Zu Favoriten',
-                  icon: favorite
-                      ? Icons.favorite_rounded
-                      : Icons.favorite_border_rounded,
-                  onPressed: () => unawaited(
-                    ref.toggleFavorite(MediaKind.live, channel.streamId),
-                  ),
-                ),
-              ],
-            ),
-          ),
       ],
     );
   }

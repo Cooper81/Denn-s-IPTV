@@ -15,6 +15,7 @@ import '../catalog/catalog_providers.dart';
 import '../favorites/favorites_transfer.dart';
 import '../favorites/folder_dialogs.dart';
 import '../parental/categories_screen.dart';
+import '../nas/nas_screen.dart';
 import '../recordings/recordings_screen.dart';
 import '../remote/remote_controller.dart';
 import '../player/player_settings.dart';
@@ -53,6 +54,7 @@ class SettingsScreen extends ConsumerWidget {
                       const _CatalogSection(),
                       const _PlaybackSection(),
                       const _FavoritesSection(),
+                      const _NasSection(),
                       const _RecordingsSection(),
                       const _RemoteSection(),
                       const _ParentalSection(),
@@ -395,6 +397,32 @@ class _FavoritesSection extends ConsumerWidget {
       ],
     );
   }
+}
+
+class _NasSection extends StatelessWidget {
+  const _NasSection();
+
+  @override
+  Widget build(BuildContext context) => _Section(
+    title: 'NAS-Mediathek',
+    children: [
+      const Text(
+        'Spiele eigene Videos von einem NAS oder PC im Heimnetz ab. Das '
+        'funktioniert mit jeder SMB-Freigabe, in Windows als „Freigabe“ '
+        'bekannt.',
+        style: TextStyle(color: AppColors.textMuted),
+      ),
+      const SizedBox(height: 16),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: AppButton(
+          label: 'NAS öffnen',
+          icon: Icons.dns_rounded,
+          onPressed: () => openNas(context),
+        ),
+      ),
+    ],
+  );
 }
 
 class _RecordingsSection extends StatelessWidget {
