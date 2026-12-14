@@ -37,8 +37,9 @@ void _fillServer(AppHarness app) {
   });
   final programs = [
     AppHarness.program('Vorhin', -100, -20),
-    AppHarness.program('Läuft', -20, 40),
-    AppHarness.program('Danach', 40, 100),
+    // Kurz gehalten, damit "Danach" auch abends noch am selben Tag liegt.
+    AppHarness.program('Läuft', -20, 5),
+    AppHarness.program('Danach', 5, 30),
   ];
   app.server.responses['get_simple_data_table'] = {'epg_listings': programs};
   app.server.responses['get_short_epg'] = {

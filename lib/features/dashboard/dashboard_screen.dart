@@ -19,6 +19,7 @@ import '../../data/repositories/profile_repository.dart';
 import '../auth/account_status.dart';
 import '../auth/profiles_screen.dart';
 import '../continue_watching/continue_screen.dart';
+import '../downloads/downloads_screen.dart';
 import '../epg/guide_screen.dart';
 import '../live/live_screen.dart';
 import '../search/search_screen.dart';
@@ -236,6 +237,11 @@ class _Tiles extends ConsumerWidget {
         title: 'Weitersehen',
         icon: Icons.play_circle_outline_rounded,
         onTap: () => openContinueWatching(context),
+      ),
+      DashboardTile(
+        title: 'Downloads',
+        icon: Icons.download_for_offline_rounded,
+        onTap: () => openDownloads(context),
       ),
       DashboardTile(
         title: 'Suche',

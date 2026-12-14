@@ -145,7 +145,7 @@ void main() {
     await app.press(_back);
     await app.press(_back);
     await app.press(_down);
-    expect(app.focusedText, 'Suche');
+    expect(app.focusedText, 'Downloads');
     await app.press(_left);
     expect(app.focusedText, 'Weitersehen');
     await app.press(_ok);

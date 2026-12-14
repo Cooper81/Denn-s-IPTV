@@ -1,0 +1,168 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:denns_iptv/data/database/app_database.dart';
+import 'package:denns_iptv/data/download/download_manager.dart';
+import 'package:denns_iptv/data/repositories/settings_repository.dart';
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// Kleiner Server, der Dateien mit Range-Unterstützung ausliefert.
+class _FileServer {
+  _FileServer(this.bytes);
+
+  final List<int> bytes;
+  late final HttpServer server;
+  final ranges = <String?>[];
+
+  /// Bricht nach so vielen Bytes ab, solange gesetzt.
+  int? cutAfter;
+  bool ignoreRange = false;
+
+  Future<void> start() async {
+    server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    unawaited(
+      server.forEach((request) async {
+        final range = request.headers.value('range');
+        ranges.add(range);
+        var from = 0;
+        final match = RegExp(r'bytes=(\d+)-').firstMatch(range ?? '');
+        if (match != null && !ignoreRange) {
+          from = int.parse(match.group(1)!);
+          request.response.statusCode = 206;
+        }
+        final body = bytes.sublist(from);
+        request.response.contentLength = body.length;
+        final cut = cutAfter;
+        if (cut != null) {
+          request.response.add(body.sublist(0, cut));
+          await request.response.flush();
+          cutAfter = null;
+          // Zu wenig Bytes für die genannte Länge: Dart trennt die Verbindung.
+          try {
+            await request.response.close();
+          } on Object {
+            // Gewollt.
+          }
+          return;
+        }
+        request.response.add(body);
+        await request.response.close();
+      }),
+    );
+  }
+
+  Uri get uri => Uri.parse('http://127.0.0.1:${server.port}/film.mp4');
+}
+
+void main() {
+  late Directory dir;
+  late AppDatabase db;
+  late _FileServer server;
+  late DownloadManager manager;
+  final bytes = List<int>.generate(200000, (i) => i % 251);
+
+  setUpAll(() => HttpOverrides.global = null);
+
+  setUp(() async {
+    dir = await Directory.systemTemp.createTemp('denns_dl');
+    db = AppDatabase(NativeDatabase.memory());
+    server = _FileServer(bytes);
+    await server.start();
+    manager = DownloadManager(
+      settings: SettingsRepository(db),
+      profileId: 1,
+      directory: () async => dir,
+      resolveUri: (_) => server.uri,
+    );
+  });
+
+  tearDown(() async {
+    manager.dispose();
+    await server.server.close(force: true);
+    await db.close();
+    await dir.delete(recursive: true);
+  });
+
+  DownloadEntry entry() => DownloadManager.newEntry(
+    kind: MediaKind.movie,
+    itemId: 7,
+    title: 'Der: Film?',
+    extension: 'mp4',
+  );
+
+  Future<void> until(bool Function() done) async {
+    for (var i = 0; i < 200 && !done(); i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 25));
+    }
+    expect(done(), isTrue);
+  }
+
+  test('Lädt eine Datei vollständig und benennt sie sicher', () async {
+    await manager.enqueue(entry());
+    await until(() => manager.find(MediaKind.movie, 7)!.isDone);
+    final done = manager.find(MediaKind.movie, 7)!;
+    expect(done.fileName, 'Der Film [7].mp4');
+    expect(done.total, bytes.length);
+    final file = await manager.fileOf(done);
+    expect(await file.readAsBytes(), bytes);
+    expect(File('${file.path}.part').existsSync(), isFalse);
+  });
+
+  test('Nach einem Abbruch geht es an der Stelle weiter', () async {
+    server.cutAfter = 50000;
+    await manager.enqueue(entry());
+    await until(
+      () => manager.find(MediaKind.movie, 7)!.state == DownloadState.failed,
+    );
+    final part = File('${(await manager.fileOf(entry())).path}.part');
+    expect(part.lengthSync(), greaterThan(0));
+    expect(part.lengthSync(), lessThan(bytes.length));
+
+    await manager.resume('movie:7');
+    await until(() => manager.find(MediaKind.movie, 7)!.isDone);
+    expect(server.ranges.last, startsWith('bytes='));
+    expect(await (await manager.fileOf(entry())).readAsBytes(), bytes);
+  });
+
+  test('Ignoriert der Server Range, beginnt die Datei von vorn', () async {
+    server.cutAfter = 30000;
+    await manager.enqueue(entry());
+    await until(
+      () => manager.find(MediaKind.movie, 7)!.state == DownloadState.failed,
+    );
+    server.ignoreRange = true;
+    await manager.resume('movie:7');
+    await until(() => manager.find(MediaKind.movie, 7)!.isDone);
+    expect(await (await manager.fileOf(entry())).readAsBytes(), bytes);
+  });
+
+  test('Eintrag und Dateien lassen sich entfernen und neu laden', () async {
+    await manager.enqueue(entry());
+    await until(() => manager.find(MediaKind.movie, 7)!.isDone);
+
+    final again = DownloadManager(
+      settings: SettingsRepository(db),
+      profileId: 1,
+      directory: () async => dir,
+      resolveUri: (_) => server.uri,
+    );
+    await again.load();
+    expect(again.find(MediaKind.movie, 7)!.isDone, isTrue);
+    again.dispose();
+
+    final file = await manager.fileOf(entry());
+    await manager.remove('movie:7');
+    expect(manager.entries.value, isEmpty);
+    expect(file.existsSync(), isFalse);
+  });
+
+  test('Ein Download beim Beenden gilt danach als angehalten', () {
+    final running = entry().copyWith(state: DownloadState.running);
+    expect(
+      DownloadEntry.fromJson(running.toJson())!.state,
+      DownloadState.paused,
+    );
+    expect(DownloadEntry.fromJson({'kind': 'movie'}), isNull);
+  });
+}

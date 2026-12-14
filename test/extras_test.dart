@@ -87,6 +87,14 @@ Future<void> _type(AppHarness app, String digits) async {
 }
 
 Future<void> _tap(AppHarness app, String text) async {
+  if (find.text(text).evaluate().isEmpty) {
+    // Auf kleinen Bildschirmen baut die Liste Kacheln erst beim Scrollen.
+    await app.tester.scrollUntilVisible(
+      find.text(text),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+  }
   await app.tester.ensureVisible(find.text(text).first);
   await app.tester.pump(const Duration(milliseconds: 300));
   await app.tester.tap(find.text(text).first);

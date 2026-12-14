@@ -14,6 +14,7 @@ import '../../data/database/app_database.dart';
 import '../../data/repositories/user_data_repository.dart';
 import '../../data/xtream/xtream_exception.dart';
 import '../../data/xtream/xtream_models.dart';
+import '../downloads/download_button.dart';
 import 'episode_title.dart';
 import 'poster_card.dart';
 import 'vod_info.dart';
@@ -101,6 +102,23 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
           onPressed: () => play(upNext.episode, upNext.startAt),
         ),
       FavoriteButton(widget.series),
+      if (upNext != null)
+        DownloadButton(
+          kind: MediaKind.episode,
+          itemId: upNext.episode.id,
+          title: widget.series.title,
+          subtitle:
+              '${episodeCode(upNext.episode.season, upNext.episode.number)} '
+              '${episodeTitle(upNext.episode.title, number: upNext.episode.number)}',
+          extension: upNext.episode.extension,
+          image: widget.series.image,
+          seriesId: widget.series.id,
+          season: upNext.episode.season,
+          episode: upNext.episode.number,
+          label:
+              '${episodeCode(upNext.episode.season, upNext.episode.number)} '
+              'herunterladen',
+        ),
     ];
     final info = [
       VodFacts(item: widget.series, info: details.info),

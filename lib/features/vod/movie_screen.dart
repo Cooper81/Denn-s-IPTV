@@ -6,6 +6,8 @@ import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_page.dart';
 import '../../core/widgets/network_picture.dart';
 import '../../data/repositories/user_data_repository.dart';
+import '../../data/database/app_database.dart';
+import '../downloads/download_button.dart';
 import 'poster_card.dart';
 import 'vod_info.dart';
 import 'vod_playback.dart';
@@ -73,6 +75,13 @@ class MovieScreen extends ConsumerWidget {
                 onPressed: play,
               ),
             FavoriteButton(movie),
+            DownloadButton(
+              kind: MediaKind.movie,
+              itemId: movie.id,
+              title: movie.title,
+              extension: details?.extension ?? movie.extension ?? 'mp4',
+              image: movie.image,
+            ),
           ],
         ),
         if (started) ...[
