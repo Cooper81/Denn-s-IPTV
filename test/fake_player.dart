@@ -49,6 +49,9 @@ class FakeEngine extends PlayerEngine {
       calls.add('seek ${position.inSeconds}');
 
   @override
+  Future<void> setSpeed(double speed) async => calls.add('speed $speed');
+
+  @override
   Future<void> selectAudio(String id) async {
     calls.add('audio $id');
     final old = tracks.value;

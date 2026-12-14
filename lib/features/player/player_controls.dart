@@ -204,6 +204,24 @@ class PlayerControls extends ConsumerWidget {
                   label: 'Decoder',
                   onTap: pick(() => _pickDecoder(context)),
                 ),
+                if (!controller.request.isLive) ...[
+                  _ControlButton(
+                    icon: Icons.fast_forward_rounded,
+                    label: 'Intro',
+                    semanticLabel:
+                        'Intro überspringen, ${settings.introSkipSeconds} '
+                        'Sekunden',
+                    onTap: controller.skipIntro,
+                  ),
+                  _ControlButton(
+                    icon: Icons.speed_rounded,
+                    label: controller.speed == 1
+                        ? 'Tempo'
+                        : '${_speedText(controller.speed)}×',
+                    semanticLabel: 'Wiedergabetempo',
+                    onTap: pick(() => _pickSpeed(context)),
+                  ),
+                ],
                 if (channel != null)
                   _ControlButton(
                     icon: isFavorite
@@ -296,6 +314,24 @@ class PlayerControls extends ConsumerWidget {
       ),
     );
     if (format != null) controller.setFormat(format);
+  }
+
+  static String _speedText(double speed) =>
+      speed.toString().replaceAll(RegExp(r'\.0$'), '').replaceAll('.', ',');
+
+  Future<void> _pickSpeed(BuildContext context) async {
+    final speed = await onDialog(
+      () => choose(
+        context,
+        title: 'Wiedergabetempo',
+        selected: controller.speed,
+        options: {
+          for (final value in const [0.5, 0.75, 1.0, 1.25, 1.5, 2.0])
+            value: value == 1 ? 'Normal' : '${_speedText(value)}×',
+        },
+      ),
+    );
+    if (speed != null) controller.setSpeed(speed);
   }
 
   Future<void> _pickDecoder(BuildContext context) async {

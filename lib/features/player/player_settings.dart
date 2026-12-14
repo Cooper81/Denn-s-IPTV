@@ -13,6 +13,16 @@ enum PictureFormat {
   final String label;
 }
 
+enum LiveFormat {
+  ts('TS (schneller Start)', 'ts'),
+  hls('HLS (stabiler im WLAN)', 'm3u8');
+
+  const LiveFormat(this.label, this.extension);
+
+  final String label;
+  final String extension;
+}
+
 enum VideoDecoder {
   hardware('Hardware (empfohlen)'),
   software('Software');
@@ -30,6 +40,10 @@ class PlayerSettings {
     this.volume = 100,
     this.audioLanguage = 'de',
     this.subtitleLanguage,
+    this.liveFormat = LiveFormat.ts,
+    this.autoNext = true,
+    this.introSkipSeconds = 85,
+    this.backdropBrightness = 2,
   });
 
   factory PlayerSettings.fromMap(Map<String, String> values) {
@@ -45,6 +59,19 @@ class PlayerSettings {
       ),
       audioLanguage: values[_audio] ?? standard.audioLanguage,
       subtitleLanguage: values[_subtitle],
+      liveFormat:
+          LiveFormat.values.asNameMap()[values[_liveFormat]] ??
+          standard.liveFormat,
+      autoNext: values[_autoNext] == null
+          ? standard.autoNext
+          : values[_autoNext] == 'true',
+      introSkipSeconds:
+          (int.tryParse(values[_intro] ?? '') ?? standard.introSkipSeconds)
+              .clamp(10, 300),
+      backdropBrightness:
+          (int.tryParse(values[_backdrop] ?? '') ??
+                  standard.backdropBrightness)
+              .clamp(0, 4),
     );
   }
 
@@ -53,6 +80,10 @@ class PlayerSettings {
   static const _volume = 'player.volume';
   static const _audio = 'player.audio_language';
   static const _subtitle = 'player.subtitle_language';
+  static const _liveFormat = 'player.live_format';
+  static const _autoNext = 'player.auto_next';
+  static const _intro = 'player.intro_skip';
+  static const _backdrop = 'ui.backdrop_brightness';
 
   final PictureFormat format;
   final VideoDecoder decoder;
@@ -64,12 +95,28 @@ class PlayerSettings {
   /// `null` heißt: keine Untertitel.
   final String? subtitleLanguage;
 
+  /// Datenformat der Live-Streams.
+  final LiveFormat liveFormat;
+
+  /// Die nächste Folge beginnt nach dem Ende von selbst.
+  final bool autoNext;
+
+  /// So weit springt „Intro überspringen“ vor.
+  final int introSkipSeconds;
+
+  /// Helligkeit der Leuchtflecken im Hintergrund, 0 (dunkel) bis 4 (hell).
+  final int backdropBrightness;
+
   Map<String, String?> toMap() => {
     _format: format.name,
     _decoder: decoder.name,
     _volume: '$volume',
     _audio: audioLanguage,
     _subtitle: subtitleLanguage,
+    _liveFormat: liveFormat.name,
+    _autoNext: '$autoNext',
+    _intro: '$introSkipSeconds',
+    _backdrop: '$backdropBrightness',
   };
 
   PlayerSettings copyWith({
@@ -78,6 +125,10 @@ class PlayerSettings {
     double? volume,
     String? audioLanguage,
     String? Function()? subtitleLanguage,
+    LiveFormat? liveFormat,
+    bool? autoNext,
+    int? introSkipSeconds,
+    int? backdropBrightness,
   }) => PlayerSettings(
     format: format ?? this.format,
     decoder: decoder ?? this.decoder,
@@ -86,6 +137,10 @@ class PlayerSettings {
     subtitleLanguage: subtitleLanguage == null
         ? this.subtitleLanguage
         : subtitleLanguage(),
+    liveFormat: liveFormat ?? this.liveFormat,
+    autoNext: autoNext ?? this.autoNext,
+    introSkipSeconds: introSkipSeconds ?? this.introSkipSeconds,
+    backdropBrightness: backdropBrightness ?? this.backdropBrightness,
   );
 }
 

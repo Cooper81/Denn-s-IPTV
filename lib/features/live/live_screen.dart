@@ -105,7 +105,13 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
     final engine = _engine ??= ref.read(playerEngineProvider)(settings);
     setState(() => _previewed = channel);
     unawaited(engine.setVolume(settings.volume));
-    await engine.open(session.credentials.liveUri(channel.streamId), settings);
+    await engine.open(
+      session.credentials.liveUri(
+        channel.streamId,
+        extension: settings.liveFormat.extension,
+      ),
+      settings,
+    );
   }
 
   /// Erst tippen startet die Vorschau, nochmal tippen das Vollbild.

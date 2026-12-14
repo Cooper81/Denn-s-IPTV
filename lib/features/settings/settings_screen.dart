@@ -5,12 +5,14 @@ import '../../core/constants/app_info.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_page.dart';
+import '../../core/widgets/choice_dialog.dart';
 import '../../data/catalog_sync_controller.dart';
 import '../../data/database/app_database.dart';
 import '../../data/providers.dart';
 import '../auth/account_status.dart';
 import '../auth/profiles_screen.dart';
 import '../parental/categories_screen.dart';
+import '../player/player_settings.dart';
 import '../parental/pin_dialog.dart';
 import '../update/update_dialog.dart';
 import 'about_screen.dart';
@@ -44,6 +46,7 @@ class SettingsScreen extends ConsumerWidget {
                     children: [
                       _AccountSection(profile),
                       const _CatalogSection(),
+                      const _PlaybackSection(),
                       const _ParentalSection(),
                       const _AppSection(),
                     ],
@@ -176,6 +179,111 @@ class _Fact extends StatelessWidget {
       ),
     ],
   );
+}
+
+class _PlaybackSection extends ConsumerWidget {
+  const _PlaybackSection();
+
+  static const _brightness = [
+    'Sehr dunkel',
+    'Dunkel',
+    'Normal',
+    'Hell',
+    'Sehr hell',
+  ];
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings =
+        ref.watch(playerSettingsProvider).value ?? const PlayerSettings();
+    final controller = ref.read(playerSettingsProvider.notifier);
+    Future<void> pick<T>(
+      String title,
+      Map<T, String> options,
+      T selected,
+      PlayerSettings Function(PlayerSettings, T) apply,
+    ) async {
+      final value = await choose(
+        context,
+        title: title,
+        options: options,
+        selected: selected,
+      );
+      if (value != null) controller.change(apply(settings, value));
+    }
+
+    return _Section(
+      title: 'Wiedergabe und Darstellung',
+      children: [
+        const Text(
+          'Bei Bildfehlern oder schwarzem Bild hilft der Software-Decoder. '
+          'Stockt ein Live-Sender im WLAN, probiere HLS.',
+          style: TextStyle(color: AppColors.textMuted),
+        ),
+        const SizedBox(height: 16),
+        Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          children: [
+            AppButton(
+              label: 'Decoder: ${settings.decoder.label}',
+              icon: Icons.memory_rounded,
+              onPressed: () => pick(
+                'Decoder',
+                {for (final d in VideoDecoder.values) d: d.label},
+                settings.decoder,
+                (s, v) => s.copyWith(decoder: v),
+              ),
+            ),
+            AppButton(
+              label: 'Live-Format: ${settings.liveFormat.label}',
+              icon: Icons.settings_input_antenna_rounded,
+              onPressed: () => pick(
+                'Live-Format',
+                {for (final f in LiveFormat.values) f: f.label},
+                settings.liveFormat,
+                (s, v) => s.copyWith(liveFormat: v),
+              ),
+            ),
+            AppButton(
+              label: settings.autoNext
+                  ? 'Nächste Folge: automatisch'
+                  : 'Nächste Folge: nur auf Wunsch',
+              icon: Icons.skip_next_rounded,
+              onPressed: () => controller.change(
+                settings.copyWith(autoNext: !settings.autoNext),
+              ),
+            ),
+            AppButton(
+              label: '„Intro“ springt ${settings.introSkipSeconds} s',
+              icon: Icons.fast_forward_rounded,
+              onPressed: () => pick(
+                'Intro überspringen',
+                {
+                  for (final s in const [30, 60, 85, 90, 120])
+                    s: '$s Sekunden',
+                },
+                const [30, 60, 85, 90, 120].contains(settings.introSkipSeconds)
+                    ? settings.introSkipSeconds
+                    : 85,
+                (s, v) => s.copyWith(introSkipSeconds: v),
+              ),
+            ),
+            AppButton(
+              label: 'Hintergrund: ${_brightness[settings.backdropBrightness]}',
+              icon: Icons.brightness_6_rounded,
+              onPressed: () => pick(
+                'Helligkeit des Hintergrunds',
+                {for (final (i, n) in _brightness.indexed) i: n},
+                settings.backdropBrightness,
+                (s, v) => s.copyWith(backdropBrightness: v),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
 }
 
 class _ParentalSection extends ConsumerWidget {

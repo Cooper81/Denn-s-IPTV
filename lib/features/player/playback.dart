@@ -9,6 +9,7 @@ import '../catalog/catalog_providers.dart';
 import '../live/live_providers.dart';
 import 'player_engine.dart';
 import 'player_screen.dart';
+import 'player_settings.dart';
 
 /// Was der Player abspielen soll.
 class PlaybackRequest {
@@ -31,9 +32,10 @@ class PlaybackRequest {
     EpgProgram? program,
     List<Channel> lineup = const [],
     PlayerEngine? adopted,
+    String extension = 'ts',
   }) : this(
          adopted: adopted,
-         uri: credentials.liveUri(channel.streamId),
+         uri: credentials.liveUri(channel.streamId, extension: extension),
          title: channel.name,
          subtitle: program?.title,
          isLive: true,
@@ -47,6 +49,7 @@ class PlaybackRequest {
              credentials,
              lineup[(index + step) % lineup.length],
              lineup: lineup,
+             extension: extension,
            );
          },
        );
@@ -170,6 +173,10 @@ extension PlayChannel on WidgetRef {
         program: program,
         lineup: lineup ?? _lineup(),
         adopted: adopted,
+        extension:
+            (read(playerSettingsProvider).value ?? const PlayerSettings())
+                .liveFormat
+                .extension,
       ),
     );
   }

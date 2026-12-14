@@ -34,6 +34,7 @@ abstract class PlayerEngine {
   Future<void> play();
   Future<void> pause();
   Future<void> seek(Duration position);
+  Future<void> setSpeed(double speed);
   Future<void> selectAudio(String id);
   Future<void> selectSubtitle(String? id);
   Future<void> setDecoder(VideoDecoder decoder);

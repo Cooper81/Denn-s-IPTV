@@ -66,6 +66,7 @@ class PlaybackController extends ChangeNotifier {
   PlaybackPhase _phase = PlaybackPhase.loading;
   ProgressTracker? _tracker;
   bool _paused = false;
+  double _speed = 1;
   bool _suspended = false;
   bool _disposed = false;
   int _nextIn = nextDelay;
@@ -95,6 +96,9 @@ class PlaybackController extends ChangeNotifier {
   PlaybackRequest? get next => _next;
   PlaybackPhase get phase => _phase;
   PlayerSettings get settings => _settings;
+
+  /// Wiedergabetempo, gilt nur für den laufenden Titel.
+  double get speed => _speed;
 
   /// Vom Nutzer angehalten.
   bool get isPaused => _paused;
@@ -132,6 +136,7 @@ class PlaybackController extends ChangeNotifier {
     _accepting = false;
     _seekTarget = null;
     _paused = false;
+    _speed = 1;
     _connectedAt = null;
     _stalledSeconds = 0;
     _position = from;
@@ -223,7 +228,7 @@ class PlaybackController extends ChangeNotifier {
     unawaited(_tracker?.finish());
     _phase = PlaybackPhase.ended;
     _nextIn = nextDelay;
-    if (_next != null) {
+    if (_next != null && _settings.autoNext) {
       _nextTimer = Timer.periodic(const Duration(seconds: 1), (_) {
         if (_nextIn > 1) {
           _nextIn--;
@@ -321,6 +326,15 @@ class PlaybackController extends ChangeNotifier {
   void _change(PlayerSettings settings) {
     _settings = settings;
     onSettingsChanged(settings);
+    _notify();
+  }
+
+  /// Springt im Film um die eingestellte Länge vor, etwa über den Vorspann.
+  void skipIntro() => seekBy(Duration(seconds: _settings.introSkipSeconds));
+
+  void setSpeed(double speed) {
+    _speed = speed;
+    unawaited(_engine.setSpeed(speed));
     _notify();
   }
 

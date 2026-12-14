@@ -87,6 +87,7 @@ class MediaKitEngine extends PlayerEngine {
     duration.value = Duration.zero;
     buffered.value = Duration.zero;
     tracks.value = const MediaTracks();
+    unawaited(_player.setRate(1));
     // Eine feste Spurnummer gälte sonst auch für den nächsten Titel.
     await _set('aid', 'auto');
     await _set('alang', languageCodes(settings.audioLanguage).join(','));
@@ -186,6 +187,9 @@ class MediaKitEngine extends PlayerEngine {
 
   @override
   Future<void> seek(Duration position) => _player.seek(position);
+
+  @override
+  Future<void> setSpeed(double speed) => _player.setRate(speed);
 
   @override
   Widget buildVideo(BoxFit fit) => Video(

@@ -562,6 +562,55 @@ void main() {
     });
   }
 
+  test('Neue Einstellungen werden gespeichert und begrenzt', () {
+    final settings = PlayerSettings.fromMap(
+      const PlayerSettings(
+        liveFormat: LiveFormat.hls,
+        autoNext: false,
+        introSkipSeconds: 60,
+        backdropBrightness: 4,
+      ).toMap().entries.where((e) => e.value != null).fold(
+        <String, String>{},
+        (map, e) => map..[e.key] = e.value!,
+      ),
+    );
+    expect(settings.liveFormat, LiveFormat.hls);
+    expect(settings.autoNext, isFalse);
+    expect(settings.introSkipSeconds, 60);
+    expect(settings.backdropBrightness, 4);
+    final broken = PlayerSettings.fromMap(const {
+      'player.intro_skip': '9999',
+      'ui.backdrop_brightness': '-3',
+    });
+    expect(broken.introSkipSeconds, 300);
+    expect(broken.backdropBrightness, 0);
+    expect(broken.autoNext, isTrue);
+  });
+
+  testWidgets('Film: Intro überspringen und Tempo', (tester) async {
+    final app = await _start(tester, isTv: true);
+    await _openMovie(app);
+    final engine = app.engine;
+    engine.playTo(_min(10), total: _hour);
+    await tester.pump();
+    await app.press(_down);
+    expect(app.focusedText, 'Pause');
+    for (var i = 0; i < 3; i++) {
+      await app.press(_right);
+    }
+    expect(app.focusedText, 'Intro');
+    await app.press(_ok);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(engine.calls.last, 'seek ${10 * 60 + 85}');
+    await app.press(_right);
+    expect(app.focusedText, 'Tempo');
+    await app.press(_ok);
+    await app.press(_down);
+    await app.press(_ok);
+    expect(engine.calls.last, 'speed 1.25');
+    expect(app.focusedText, '1,25×');
+  });
+
   test('Spuren verständlich benannt', () {
     String label(MediaTrack track) => trackLabel(track, 3);
     expect(label(const MediaTrack('1', language: 'deu')), 'Deutsch');

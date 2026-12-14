@@ -453,7 +453,9 @@ class _PlayerState extends ConsumerState<_Player> {
     if (next != null) {
       return _Message(
         key: const ValueKey('next'),
-        title: 'Nächste Folge in ${_controller.nextIn} s',
+        title: _controller.settings.autoNext
+            ? 'Nächste Folge in ${_controller.nextIn} s'
+            : 'Nächste Folge',
         text: next.subtitle ?? next.title,
         action: 'Jetzt abspielen',
         onAction: _controller.playNext,
