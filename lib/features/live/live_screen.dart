@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/platform/device.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_page.dart';
 import '../../core/widgets/app_text_field.dart';
 import '../../core/widgets/focus_column.dart';
@@ -14,6 +15,7 @@ import '../../data/database/app_database.dart';
 import '../../data/providers.dart';
 import '../catalog/catalog_providers.dart';
 import '../catalog/category_list.dart';
+import '../multiview/multiview_screen.dart';
 import '../player/playback.dart';
 import '../player/player_engine.dart';
 import '../player/player_settings.dart';
@@ -143,9 +145,21 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
     final isTv = ref.watch(isTvProvider);
     return AppPage(
       title: 'Live-TV',
-      trailing: MediaQuery.sizeOf(context).width < 600
-          ? null
-          : SizedBox(
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 8,
+        children: [
+          AppIconButton(
+            icon: Icons.grid_view_rounded,
+            label: 'Multiview',
+            bordered: true,
+            onPressed: () {
+              _stopPreview();
+              unawaited(openMultiview(context, first: _highlighted.value));
+            },
+          ),
+          if (MediaQuery.sizeOf(context).width >= 600)
+            SizedBox(
               width: 280,
               child: AppTextField(
                 controller: _search,
@@ -157,6 +171,8 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
                 onSubmitted: () => _channels.enter(toFirst: true),
               ),
             ),
+        ],
+      ),
       child: LayoutBuilder(
         builder: (context, constraints) {
           final showCategories = constraints.maxWidth >= 600;

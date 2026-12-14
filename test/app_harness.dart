@@ -11,6 +11,7 @@ import 'package:denns_iptv/core/platform/device_levels.dart';
 import 'package:denns_iptv/core/platform/window_fullscreen.dart';
 import 'package:denns_iptv/features/player/playback.dart';
 import 'package:denns_iptv/features/player/player_engine.dart';
+import 'package:denns_iptv/features/player/player_settings.dart';
 import 'package:denns_iptv/features/settings/about_screen.dart';
 import 'package:denns_iptv/features/update/update_dialog.dart';
 import 'package:drift/native.dart';
@@ -141,6 +142,9 @@ class AppHarness {
     if (!done) fail('Nicht abgeschlossen: $error');
   }
 
+  /// Erzeugt für Multiview je Bild eine eigene Abspieltechnik.
+  PlayerEngine Function(PlayerSettings settings)? engines;
+
   Future<void> start() => tester.pumpWidget(
     ProviderScope(
       overrides: [
@@ -153,7 +157,9 @@ class AppHarness {
           playbackLauncherProvider.overrideWithValue(
             (_, request) async => played.add(request),
           ),
-        playerEngineProvider.overrideWithValue((_) => engine),
+        playerEngineProvider.overrideWithValue(
+          (settings) => engines?.call(settings) ?? engine,
+        ),
         deviceLevelsProvider.overrideWithValue(levels),
         windowFullscreenProvider.overrideWithValue(window),
         updateServiceProvider.overrideWithValue(updates),
