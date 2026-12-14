@@ -15,6 +15,7 @@ import '../catalog/catalog_providers.dart';
 import '../favorites/favorites_transfer.dart';
 import '../favorites/folder_dialogs.dart';
 import '../parental/categories_screen.dart';
+import '../remote/remote_controller.dart';
 import '../player/player_settings.dart';
 import '../parental/pin_dialog.dart';
 import '../update/update_dialog.dart';
@@ -51,6 +52,7 @@ class SettingsScreen extends ConsumerWidget {
                       const _CatalogSection(),
                       const _PlaybackSection(),
                       const _FavoritesSection(),
+                      const _RemoteSection(),
                       const _ParentalSection(),
                       const _AppSection(),
                     ],
@@ -387,6 +389,64 @@ class _FavoritesSection extends ConsumerWidget {
               ),
             ),
           ],
+        ),
+      ],
+    );
+  }
+}
+
+class _RemoteSection extends ConsumerWidget {
+  const _RemoteSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final remote = ref.watch(remoteProvider);
+    final controller = ref.read(remoteProvider.notifier);
+    final messenger = ScaffoldMessenger.of(context);
+    return _Section(
+      title: 'Handy als Fernbedienung',
+      children: [
+        Text(
+          remote == null
+              ? 'Steuere die App vom Handy aus: Steuerkreuz, OK, Kanal und '
+                    'Texteingabe. Dafür muss das Handy im selben WLAN sein.'
+              : 'Öffne diese Adresse im Browser deines Handys und gib die PIN '
+                    'ein. Die Verbindung endet, wenn du sie ausschaltest oder '
+                    'die App schließt.',
+          style: const TextStyle(color: AppColors.textMuted),
+        ),
+        if (remote != null) ...[
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 40,
+            runSpacing: 12,
+            children: [
+              _Fact('Adresse', remote.url),
+              _Fact('PIN', remote.pin),
+            ],
+          ),
+        ],
+        const SizedBox(height: 16),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: AppButton(
+            label: remote == null ? 'Fernbedienung starten' : 'Beenden',
+            icon: remote == null
+                ? Icons.phonelink_ring_rounded
+                : Icons.phonelink_erase_rounded,
+            onPressed: () async {
+              if (remote != null) return controller.stop();
+              if (!await controller.start()) {
+                messenger
+                  ..hideCurrentSnackBar()
+                  ..showSnackBar(
+                    const SnackBar(
+                      content: Text('Kein Heimnetz gefunden. Bist du im WLAN?'),
+                    ),
+                  );
+              }
+            },
+          ),
         ),
       ],
     );
