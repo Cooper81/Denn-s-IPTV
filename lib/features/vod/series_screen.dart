@@ -14,7 +14,9 @@ import '../../data/database/app_database.dart';
 import '../../data/repositories/user_data_repository.dart';
 import '../../data/xtream/xtream_exception.dart';
 import '../../data/xtream/xtream_models.dart';
+import '../../data/download/download_manager.dart';
 import '../downloads/download_button.dart';
+import '../downloads/download_providers.dart';
 import 'episode_title.dart';
 import 'poster_card.dart';
 import 'vod_info.dart';
@@ -70,6 +72,40 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
     );
   }
 
+  /// Reiht alle Folgen der Staffel ein. Vorhandene bleiben unverändert.
+  Future<void> _downloadSeason(XtreamSeason season, VodItem series) async {
+    final manager = ref.read(downloadManagerProvider);
+    if (manager == null) return;
+    for (final episode in season.episodes) {
+      await manager.enqueue(
+        DownloadManager.newEntry(
+          kind: MediaKind.episode,
+          itemId: episode.id,
+          title: series.title,
+          subtitle:
+              '${episodeCode(episode.season, episode.number)} '
+              '${episodeTitle(episode.title, number: episode.number)}',
+          extension: episode.extension,
+          image: series.image,
+          seriesId: series.id,
+          season: episode.season,
+          episode: episode.number,
+        ),
+      );
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            '${season.episodes.length} Folgen in der Warteschlange. '
+            'Du findest sie unter „Downloads“.',
+          ),
+        ),
+      );
+  }
+
   Widget _buildContent(
     XtreamSeriesDetails details,
     Map<int, WatchEntry> progress,
@@ -102,6 +138,12 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
           onPressed: () => play(upNext.episode, upNext.startAt),
         ),
       FavoriteButton(widget.series),
+      if (season != null && season.episodes.length > 1)
+        AppButton(
+          label: 'Staffel ${season.number} herunterladen',
+          icon: Icons.download_for_offline_rounded,
+          onPressed: () => unawaited(_downloadSeason(season, widget.series)),
+        ),
       if (upNext != null)
         DownloadButton(
           kind: MediaKind.episode,
@@ -140,6 +182,20 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
         episode,
         entry: entry,
         fallbackImage: season?.cover ?? widget.series.image,
+        trailing: DownloadButton(
+          compact: true,
+          kind: MediaKind.episode,
+          itemId: episode.id,
+          title: widget.series.title,
+          subtitle:
+              '${episodeCode(episode.season, episode.number)} '
+              '${episodeTitle(episode.title, number: episode.number)}',
+          extension: episode.extension,
+          image: widget.series.image,
+          seriesId: widget.series.id,
+          season: episode.season,
+          episode: episode.number,
+        ),
         onTap: () => play(
           episode,
           entry != null && entry.isStarted ? entry.position : Duration.zero,
@@ -329,9 +385,13 @@ class _EpisodeTile extends StatelessWidget {
     required this.entry,
     required this.fallbackImage,
     required this.onTap,
+    this.trailing,
   });
 
   static const height = 92.0;
+
+  /// Zum Beispiel der Download-Knopf neben der Folge.
+  final Widget? trailing;
 
   final XtreamEpisode episode;
   final WatchEntry? entry;
@@ -345,9 +405,7 @@ class _EpisodeTile extends StatelessWidget {
       if (episode.duration case final duration?) durationText(duration),
       ?episode.plot?.replaceAll('\n', ' '),
     ].join(' · ');
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      child: FocusCard(
+    final card = FocusCard(
         focusedScale: 1.015,
         borderRadius: const BorderRadius.all(Radius.circular(12)),
         onTap: onTap,
@@ -413,7 +471,12 @@ class _EpisodeTile extends StatelessWidget {
             ],
           ),
         ),
-      ),
+      );
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      child: trailing == null
+          ? card
+          : Row(children: [Expanded(child: card), trailing!]),
     );
   }
 }

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_button.dart';
 import '../../data/database/app_database.dart';
 import '../../data/download/download_manager.dart';
@@ -22,6 +23,7 @@ class DownloadButton extends ConsumerWidget {
     this.season,
     this.episode,
     this.label = 'Herunterladen',
+    this.compact = false,
   });
 
   final MediaKind kind;
@@ -35,6 +37,9 @@ class DownloadButton extends ConsumerWidget {
   final int? episode;
   final String label;
 
+  /// Nur das Symbol, zum Beispiel in der Folgenliste.
+  final bool compact;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final manager = ref.watch(downloadManagerProvider);
@@ -44,18 +49,21 @@ class DownloadButton extends ConsumerWidget {
       builder: (context, _, _) {
         final entry = manager.find(kind, itemId);
         final done = entry?.isDone ?? false;
-        return AppButton(
-          label: switch (entry?.state) {
-            null => label,
-            DownloadState.done => 'Heruntergeladen · abspielen',
-            DownloadState.running => 'Lädt … anhalten',
-            DownloadState.failed => 'Fehlgeschlagen · wiederholen',
-            _ => 'Download fortsetzen',
-          },
-          icon: done
-              ? Icons.download_done_rounded
-              : Icons.download_rounded,
-          onPressed: () {
+        final text = switch (entry?.state) {
+          null => label,
+          DownloadState.done => 'Heruntergeladen · abspielen',
+          DownloadState.running => 'Lädt … anhalten',
+          DownloadState.failed => 'Fehlgeschlagen · wiederholen',
+          _ => 'Download fortsetzen',
+        };
+        final icon = switch (entry?.state) {
+          null => Icons.download_rounded,
+          DownloadState.done => Icons.download_done_rounded,
+          DownloadState.running => Icons.downloading_rounded,
+          DownloadState.failed => Icons.error_outline_rounded,
+          _ => Icons.download_rounded,
+        };
+        void onPressed() {
             if (entry == null) {
               unawaited(
                 manager.enqueue(
@@ -79,8 +87,16 @@ class DownloadButton extends ConsumerWidget {
             } else {
               unawaited(manager.resume(entry.key));
             }
-          },
-        );
+        }
+
+        return compact
+            ? AppIconButton(
+                icon: icon,
+                label: '$title $subtitle: $text',
+                color: done ? AppColors.cyan : null,
+                onPressed: onPressed,
+              )
+            : AppButton(label: text, icon: icon, onPressed: onPressed);
       },
     );
   }

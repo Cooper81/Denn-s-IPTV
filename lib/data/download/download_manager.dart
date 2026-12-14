@@ -272,6 +272,9 @@ class DownloadManager {
     _active = entry.key;
     try {
       await _download(entry);
+    } on Object {
+      // Zum Beispiel ein nicht beschreibbarer Speicherort.
+      _update(entry.key, (e) => e.copyWith(state: DownloadState.failed));
     } finally {
       _active = null;
     }
