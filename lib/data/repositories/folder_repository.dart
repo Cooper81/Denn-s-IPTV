@@ -1,0 +1,197 @@
+import 'dart:convert';
+
+import '../database/app_database.dart';
+import 'settings_repository.dart';
+
+/// Eigener Ordner mit Favoriten, zum Beispiel „Sport“ oder „Kinder“.
+class FavoriteFolder {
+  const FavoriteFolder({
+    required this.id,
+    required this.name,
+    this.entries = const {},
+  });
+
+  final String id;
+  final String name;
+
+  /// Einträge als "live:12", "movie:5" oder "series:7".
+  final Set<String> entries;
+
+  static String key(MediaKind kind, int itemId) => '${kind.name}:$itemId';
+
+  bool contains(MediaKind kind, int itemId) =>
+      entries.contains(key(kind, itemId));
+
+  /// Kennungen aller Einträge eines Bereichs.
+  List<int> idsOf(MediaKind kind) => [
+    for (final entry in entries)
+      if (entry.startsWith('${kind.name}:'))
+        ?int.tryParse(entry.substring(kind.name.length + 1)),
+  ];
+
+  FavoriteFolder copyWith({String? name, Set<String>? entries}) =>
+      FavoriteFolder(
+        id: id,
+        name: name ?? this.name,
+        entries: entries ?? this.entries,
+      );
+
+  Map<String, Object> toJson() => {
+    'id': id,
+    'name': name,
+    'entries': entries.toList()..sort(),
+  };
+
+  static FavoriteFolder? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final id = json['id'];
+    final name = json['name'];
+    if (id is! String || name is! String || name.trim().isEmpty) return null;
+    return FavoriteFolder(
+      id: id,
+      name: name,
+      entries: {
+        if (json['entries'] case final List list)
+          for (final entry in list)
+            if (entry is String) entry,
+      },
+    );
+  }
+}
+
+/// Ordner eines Profils. Sie liegen als Text in den Einstellungen, eine eigene
+/// Tabelle brauchen so wenige Einträge nicht.
+class FolderRepository {
+  FolderRepository(this._settings, this.profileId);
+
+  final SettingsRepository _settings;
+  final int profileId;
+
+  String get _key => 'folders.$profileId';
+
+  Future<List<FavoriteFolder>> read() async {
+    final text = (await _settings.readAll())[_key];
+    if (text == null) return const [];
+    try {
+      final json = jsonDecode(text);
+      return [
+        if (json is List)
+          for (final item in json) ?FavoriteFolder.fromJson(item),
+      ];
+    } on FormatException {
+      return const [];
+    }
+  }
+
+  Future<void> _write(List<FavoriteFolder> folders) => _settings.write(
+    _key,
+    folders.isEmpty
+        ? null
+        : jsonEncode([for (final folder in folders) folder.toJson()]),
+  );
+
+  Future<FavoriteFolder> create(String name) async {
+    final folders = await read();
+    final trimmed = name.trim();
+    final existing = folders.where((f) => f.name == trimmed).firstOrNull;
+    if (existing != null) return existing;
+    final folder = FavoriteFolder(
+      id: DateTime.now().microsecondsSinceEpoch.toRadixString(36),
+      name: trimmed,
+    );
+    await _write([...folders, folder]);
+    return folder;
+  }
+
+  Future<void> rename(String id, String name) async => _write([
+    for (final folder in await read())
+      folder.id == id ? folder.copyWith(name: name.trim()) : folder,
+  ]);
+
+  Future<void> delete(String id) async => _write([
+    for (final folder in await read())
+      if (folder.id != id) folder,
+  ]);
+
+  /// Legt den Eintrag in den Ordner oder nimmt ihn heraus.
+  Future<void> toggle(String id, MediaKind kind, int itemId) async {
+    final key = FavoriteFolder.key(kind, itemId);
+    await _write([
+      for (final folder in await read())
+        if (folder.id != id)
+          folder
+        else
+          folder.copyWith(
+            entries: folder.entries.contains(key)
+                ? ({...folder.entries}..remove(key))
+                : {...folder.entries, key},
+          ),
+    ]);
+  }
+
+  /// Fügt Ordner aus einer Sicherung hinzu. Gleichnamige werden zusammengelegt.
+  Future<void> merge(List<FavoriteFolder> imported) async {
+    final folders = await read();
+    for (final item in imported) {
+      final index = folders.indexWhere((f) => f.name == item.name);
+      if (index < 0) {
+        folders.add(
+          FavoriteFolder(
+            id: '${item.id}${folders.length}',
+            name: item.name,
+            entries: item.entries,
+          ),
+        );
+      } else {
+        folders[index] = folders[index].copyWith(
+          entries: {...folders[index].entries, ...item.entries},
+        );
+      }
+    }
+    await _write(folders);
+  }
+}
+
+/// Sicherung aller Favoriten und Ordner eines Profils als Text.
+class FavoritesBackup {
+  const FavoritesBackup({this.favorites = const {}, this.folders = const []});
+
+  final Map<MediaKind, List<int>> favorites;
+  final List<FavoriteFolder> folders;
+
+  static const _kinds = [MediaKind.live, MediaKind.movie, MediaKind.series];
+
+  String toText() => const JsonEncoder.withIndent('  ').convert({
+    'app': 'denns-iptv',
+    'version': 1,
+    'favorites': {
+      for (final kind in _kinds) kind.name: favorites[kind] ?? const <int>[],
+    },
+    'folders': [for (final folder in folders) folder.toJson()],
+  });
+
+  /// `null`, wenn der Text keine Sicherung ist.
+  static FavoritesBackup? parse(String text) {
+    try {
+      final json = jsonDecode(text);
+      if (json is! Map || json['app'] != 'denns-iptv') return null;
+      final favorites = <MediaKind, List<int>>{};
+      if (json['favorites'] case final Map map) {
+        for (final kind in _kinds) {
+          if (map[kind.name] case final List list) {
+            favorites[kind] = [for (final id in list) if (id is int) id];
+          }
+        }
+      }
+      return FavoritesBackup(
+        favorites: favorites,
+        folders: [
+          if (json['folders'] case final List list)
+            for (final item in list) ?FavoriteFolder.fromJson(item),
+        ],
+      );
+    } on FormatException {
+      return null;
+    }
+  }
+}

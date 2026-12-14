@@ -11,6 +11,9 @@ import '../../data/database/app_database.dart';
 import '../../data/providers.dart';
 import '../auth/account_status.dart';
 import '../auth/profiles_screen.dart';
+import '../catalog/catalog_providers.dart';
+import '../favorites/favorites_transfer.dart';
+import '../favorites/folder_dialogs.dart';
 import '../parental/categories_screen.dart';
 import '../player/player_settings.dart';
 import '../parental/pin_dialog.dart';
@@ -47,6 +50,7 @@ class SettingsScreen extends ConsumerWidget {
                       _AccountSection(profile),
                       const _CatalogSection(),
                       const _PlaybackSection(),
+                      const _FavoritesSection(),
                       const _ParentalSection(),
                       const _AppSection(),
                     ],
@@ -277,6 +281,109 @@ class _PlaybackSection extends ConsumerWidget {
                 {for (final (i, n) in _brightness.indexed) i: n},
                 settings.backdropBrightness,
                 (s, v) => s.copyWith(backdropBrightness: v),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _FavoritesSection extends ConsumerWidget {
+  const _FavoritesSection();
+
+  Future<void> _restore(
+    void Function(String) say,
+    WidgetRef ref,
+    Future<String?> Function() source,
+    String missing,
+  ) async {
+    String? text;
+    try {
+      text = await source();
+    } on Object {
+      text = null;
+    }
+    if (text == null) return say(missing);
+    final result = await ref.restoreBackup(text);
+    say(
+      result == null
+          ? 'Das ist keine Sicherung von Denn\'s IPTV.'
+          : '${result.favorites} Favoriten und ${result.folders} Ordner '
+                'eingespielt.',
+    );
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final folders = ref.watch(foldersProvider).value?.length ?? 0;
+    final messenger = ScaffoldMessenger.of(context);
+    void say(String text) => messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(text)));
+    return _Section(
+      title: 'Favoriten und Ordner',
+      children: [
+        Text(
+          folders == 0
+              ? 'Sortiere Sender, Filme und Serien in eigene Ordner. Du '
+                    'findest sie neben den Kategorien.'
+              : '$folders ${folders == 1 ? 'Ordner' : 'Ordner'} neben den '
+                    'Kategorien. Favoriten und Ordner lassen sich sichern '
+                    'und auf anderen Geräten einspielen.',
+          style: const TextStyle(color: AppColors.textMuted),
+        ),
+        const SizedBox(height: 16),
+        Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          children: [
+            AppButton(
+              label: 'Ordner verwalten',
+              icon: Icons.folder_special_rounded,
+              onPressed: () => manageFolders(context, ref),
+            ),
+            AppButton(
+              label: 'In Datei sichern',
+              icon: Icons.file_download_rounded,
+              onPressed: () async {
+                final text = await ref.createBackup();
+                try {
+                  final file = await ref.read(backupFileProvider)();
+                  await file.writeAsString(text);
+                  say('Gesichert in ${file.path}');
+                } on Object {
+                  say('Die Datei konnte nicht geschrieben werden.');
+                }
+              },
+            ),
+            AppButton(
+              label: 'Aus Datei einspielen',
+              icon: Icons.file_upload_rounded,
+              onPressed: () => _restore(say, ref, () async {
+                final file = await ref.read(backupFileProvider)();
+                return await file.exists() ? file.readAsString() : null;
+              }, 'Keine Sicherung gefunden.'),
+            ),
+            AppButton(
+              label: 'In Zwischenablage kopieren',
+              icon: Icons.content_copy_rounded,
+              onPressed: () async {
+                await ref
+                    .read(clipboardProvider)
+                    .write(await ref.createBackup());
+                say('Kopiert. Auf dem anderen Gerät einspielen.');
+              },
+            ),
+            AppButton(
+              label: 'Aus Zwischenablage einspielen',
+              icon: Icons.content_paste_rounded,
+              onPressed: () => _restore(
+                say,
+                ref,
+                ref.read(clipboardProvider).read,
+                'Die Zwischenablage ist leer.',
               ),
             ),
           ],

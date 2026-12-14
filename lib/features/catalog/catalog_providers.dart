@@ -5,6 +5,7 @@ import '../../data/catalog_sync_controller.dart';
 import '../../data/database/app_database.dart';
 import '../../data/providers.dart';
 import '../../data/repositories/catalog_repository.dart';
+import '../../data/repositories/folder_repository.dart';
 
 /// Welche Einträge eine Liste zeigt.
 sealed class CatalogFilter {
@@ -30,6 +31,20 @@ class CategoryItems extends CatalogFilter {
 
   @override
   int get hashCode => categoryId.hashCode;
+}
+
+/// Eigener Ordner mit Favoriten.
+class FolderItems extends CatalogFilter {
+  const FolderItems(this.folderId);
+
+  final String folderId;
+
+  @override
+  bool operator ==(Object other) =>
+      other is FolderItems && other.folderId == folderId;
+
+  @override
+  int get hashCode => folderId.hashCode;
 }
 
 /// Die laufende Sitzung ohne Lade- und Fehlerzustand.
@@ -77,6 +92,35 @@ final favoriteIdsProvider = StreamProvider.family<Set<int>, MediaKind>((
   if (session == null) return Stream.value(const {});
   return session.userData.watchFavoriteIds(kind).map((ids) => ids.toSet());
 });
+
+final folderRepositoryProvider = Provider<FolderRepository?>((ref) {
+  final session = ref.watch(currentSessionProvider);
+  if (session == null) return null;
+  return FolderRepository(
+    ref.watch(settingsRepositoryProvider),
+    session.profileId,
+  );
+});
+
+/// Die Ordner des aktiven Profils. Änderungen laufen über [mutate].
+final foldersProvider =
+    AsyncNotifierProvider<FoldersController, List<FavoriteFolder>>(
+      FoldersController.new,
+    );
+
+class FoldersController extends AsyncNotifier<List<FavoriteFolder>> {
+  @override
+  Future<List<FavoriteFolder>> build() async =>
+      await ref.watch(folderRepositoryProvider)?.read() ?? const [];
+
+  Future<T?> mutate<T>(Future<T> Function(FolderRepository) change) async {
+    final repository = ref.read(folderRepositoryProvider);
+    if (repository == null) return null;
+    final result = await change(repository);
+    state = AsyncData(await repository.read());
+    return result;
+  }
+}
 
 extension ToggleFavorite on WidgetRef {
   Future<void> toggleFavorite(MediaKind kind, int itemId) async {

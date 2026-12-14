@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_button.dart';
+import '../favorites/folder_dialogs.dart';
 import '../../core/widgets/focus_card.dart';
 import '../../data/xtream/xtream_models.dart';
 import '../catalog/catalog_providers.dart';
@@ -138,10 +139,23 @@ class FavoriteButton extends ConsumerWidget {
     final favorite =
         ref.watch(favoriteIdsProvider(item.kind)).value?.contains(item.id) ??
         false;
-    return AppButton(
-      label: favorite ? 'Favorit entfernen' : 'Zu Favoriten',
-      icon: favorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-      onPressed: () => ref.toggleFavorite(item.kind, item.id),
+    return Wrap(
+      spacing: 12,
+      runSpacing: 12,
+      children: [
+        AppButton(
+          label: favorite ? 'Favorit entfernen' : 'Zu Favoriten',
+          icon: favorite
+              ? Icons.favorite_rounded
+              : Icons.favorite_border_rounded,
+          onPressed: () => ref.toggleFavorite(item.kind, item.id),
+        ),
+        AppButton(
+          label: 'Zu Ordner',
+          icon: Icons.folder_special_rounded,
+          onPressed: () => pickFolders(context, item.kind, item.id),
+        ),
+      ],
     );
   }
 }

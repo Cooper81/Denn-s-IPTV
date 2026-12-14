@@ -7,6 +7,7 @@ import '../../core/widgets/focus_card.dart';
 import '../../data/database/app_database.dart';
 import '../catalog/catalog_providers.dart';
 import '../epg/channel_program_screen.dart';
+import '../favorites/folder_dialogs.dart';
 import 'channel_logo.dart';
 import 'live_providers.dart';
 
@@ -115,6 +116,12 @@ class ChannelTile extends ConsumerWidget {
                   : '${channel.name} zu Favoriten',
               onPressed: () =>
                   ref.toggleFavorite(MediaKind.live, channel.streamId),
+            ),
+            AppIconButton(
+              icon: Icons.folder_special_rounded,
+              label: '${channel.name} zu Ordner',
+              onPressed: () =>
+                  pickFolders(context, MediaKind.live, channel.streamId),
             ),
             AppIconButton(
               icon: Icons.event_note_rounded,

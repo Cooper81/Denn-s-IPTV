@@ -94,6 +94,8 @@ void main() {
     await app.press(_right);
     expect(app.focusedText, 'Programm & Archiv');
     await app.press(_down);
+    expect(app.focusedText, 'Zu Ordner');
+    await app.press(_down);
     expect(app.focusedText, 'Zu Favoriten');
     await app.press(_ok);
     await app.waitFor(find.text('Favorit entfernen'));

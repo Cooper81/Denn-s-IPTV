@@ -9,6 +9,7 @@ import '../../core/widgets/app_button.dart';
 import '../../data/database/app_database.dart';
 import '../catalog/catalog_providers.dart';
 import '../epg/channel_program_screen.dart';
+import '../favorites/folder_dialogs.dart';
 import '../epg/program_progress.dart';
 import '../player/player_engine.dart';
 import 'channel_logo.dart';
@@ -146,6 +147,12 @@ class LiveDetails extends ConsumerWidget {
                       : 'Programm',
                   icon: Icons.event_note_rounded,
                   onPressed: () => openChannelProgram(context, channel),
+                ),
+                AppButton(
+                  label: 'Zu Ordner',
+                  icon: Icons.folder_special_rounded,
+                  onPressed: () =>
+                      pickFolders(context, MediaKind.live, channel.streamId),
                 ),
                 AppButton(
                   label: favorite ? 'Favorit entfernen' : 'Zu Favoriten',
