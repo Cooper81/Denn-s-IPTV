@@ -9,8 +9,9 @@ import '../../core/widgets/app_button.dart';
 import '../../data/database/app_database.dart';
 import '../../data/repositories/program_access.dart';
 import '../player/playback.dart';
+import '../recordings/recording_providers.dart';
 
-enum _Choice { live, catchUp }
+enum _Choice { live, catchUp, record, unrecord }
 
 /// Zeigt Details einer Sendung und startet auf Wunsch die Wiedergabe.
 Future<void> showProgram(
@@ -23,6 +24,9 @@ Future<void> showProgram(
   final isLive = program.isLiveAt(now);
   final hasCatchUp = program.hasCatchUp(channel, now);
   final isMissed = !isLive && !hasCatchUp && !program.start.isAfter(now);
+  final recordings = ref.read(recordingManagerProvider);
+  final planned = recordings?.scheduledFor(channel.streamId, program.start);
+  final canRecord = recordings != null && program.stop.isAfter(now);
   const muted = TextStyle(color: AppColors.textMuted);
   final choice = await showDialog<_Choice>(
     context: context,
@@ -74,6 +78,19 @@ Future<void> showProgram(
             autofocus: !isLive,
             onPressed: () => Navigator.pop(context, _Choice.catchUp),
           ),
+        if (canRecord)
+          AppButton(
+            label: planned == null
+                ? (isLive ? 'Aufnehmen' : 'Aufnahme vormerken')
+                : 'Aufnahme entfernen',
+            icon: planned == null
+                ? Icons.fiber_manual_record_rounded
+                : Icons.cancel_outlined,
+            onPressed: () => Navigator.pop(
+              context,
+              planned == null ? _Choice.record : _Choice.unrecord,
+            ),
+          ),
         AppButton(
           label: 'Schließen',
           autofocus: !isLive && !hasCatchUp,
@@ -88,5 +105,27 @@ Future<void> showProgram(
       unawaited(ref.playLive(context, channel, program: program));
     case _Choice.catchUp:
       unawaited(ref.playCatchUp(context, channel, program));
+    case _Choice.record:
+      // Läuft die Sendung schon, beginnt die Aufnahme jetzt.
+      await recordings!.schedule(
+        streamId: channel.streamId,
+        channelName: channel.name,
+        title: program.title,
+        start: program.start.isBefore(now) ? now : program.start,
+        stop: program.stop,
+      );
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Aufnahme vorgemerkt. Die App muss zur Sendezeit offen sein.',
+              ),
+            ),
+          );
+      }
+    case _Choice.unrecord:
+      if (planned != null) await recordings!.remove(planned.id);
   }
 }

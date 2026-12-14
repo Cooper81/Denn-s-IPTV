@@ -253,9 +253,13 @@ class DownloadManager {
     ];
     await _save();
     if (entry != null) {
-      final file = await fileOf(entry);
-      for (final f in [file, File('${file.path}.part')]) {
-        if (await f.exists()) await f.delete();
+      try {
+        final file = await fileOf(entry);
+        for (final f in [file, File('${file.path}.part')]) {
+          if (await f.exists()) await f.delete();
+        }
+      } on Object {
+        // Ohne erreichbaren Speicherort gibt es auch nichts zu löschen.
       }
     }
   }

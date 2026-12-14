@@ -15,6 +15,7 @@ import '../catalog/catalog_providers.dart';
 import '../favorites/favorites_transfer.dart';
 import '../favorites/folder_dialogs.dart';
 import '../parental/categories_screen.dart';
+import '../recordings/recordings_screen.dart';
 import '../remote/remote_controller.dart';
 import '../player/player_settings.dart';
 import '../parental/pin_dialog.dart';
@@ -52,6 +53,7 @@ class SettingsScreen extends ConsumerWidget {
                       const _CatalogSection(),
                       const _PlaybackSection(),
                       const _FavoritesSection(),
+                      const _RecordingsSection(),
                       const _RemoteSection(),
                       const _ParentalSection(),
                       const _AppSection(),
@@ -393,6 +395,33 @@ class _FavoritesSection extends ConsumerWidget {
       ],
     );
   }
+}
+
+class _RecordingsSection extends StatelessWidget {
+  const _RecordingsSection();
+
+  @override
+  Widget build(BuildContext context) => _Section(
+    title: 'Aufnahmen',
+    children: [
+      const Text(
+        'Nimm Sendungen auf, die du im TV-Guide vormerkst oder bei einem '
+        'Sender mit „Jetzt aufnehmen“ startest. Aufgenommen wird nur, solange '
+        'die App geöffnet ist und dein Anbieter eine freie Verbindung hat. Die '
+        'Dateien liegen im Speicher des Geräts.',
+        style: TextStyle(color: AppColors.textMuted),
+      ),
+      const SizedBox(height: 16),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: AppButton(
+          label: 'Aufnahmen öffnen',
+          icon: Icons.fiber_manual_record_rounded,
+          onPressed: () => openRecordings(context),
+        ),
+      ),
+    ],
+  );
 }
 
 class _RemoteSection extends ConsumerWidget {

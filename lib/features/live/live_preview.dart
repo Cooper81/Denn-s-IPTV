@@ -10,6 +10,7 @@ import '../../data/database/app_database.dart';
 import '../catalog/catalog_providers.dart';
 import '../epg/channel_program_screen.dart';
 import '../favorites/folder_dialogs.dart';
+import '../recordings/record_dialogs.dart';
 import '../epg/program_progress.dart';
 import '../player/player_engine.dart';
 import 'channel_logo.dart';
@@ -147,6 +148,12 @@ class LiveDetails extends ConsumerWidget {
                       : 'Programm',
                   icon: Icons.event_note_rounded,
                   onPressed: () => openChannelProgram(context, channel),
+                ),
+                AppButton(
+                  label: 'Jetzt aufnehmen',
+                  icon: Icons.fiber_manual_record_rounded,
+                  onPressed: () =>
+                      recordNowDialog(context, ref, channel, current: current),
                 ),
                 AppButton(
                   label: 'Zu Ordner',

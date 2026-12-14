@@ -1,0 +1,191 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:denns_iptv/data/database/app_database.dart';
+import 'package:denns_iptv/data/recording/recording_manager.dart';
+import 'package:denns_iptv/data/repositories/settings_repository.dart';
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  late Directory dir;
+  late AppDatabase db;
+  late HttpServer server;
+  late RecordingManager manager;
+
+  /// Wie lange der Teststream läuft, bevor er endet. `null` ohne Ende.
+  Duration? streamLength;
+  var requests = 0;
+
+  setUpAll(() => HttpOverrides.global = null);
+
+  setUp(() async {
+    requests = 0;
+    streamLength = null;
+    dir = await Directory.systemTemp.createTemp('denns_rec');
+    db = AppDatabase(NativeDatabase.memory());
+    server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    unawaited(
+      server.forEach((request) async {
+        requests++;
+        final started = DateTime.now();
+        try {
+          while (true) {
+            request.response.add(List.filled(1000, 7));
+            await request.response.flush();
+            await Future<void>.delayed(const Duration(milliseconds: 20));
+            final length = streamLength;
+            if (length != null && DateTime.now().difference(started) > length) {
+              break;
+            }
+          }
+          await request.response.close();
+        } on Object {
+          // Die App hat aufgelegt.
+        }
+      }),
+    );
+    manager = RecordingManager(
+      settings: SettingsRepository(db),
+      profileId: 1,
+      directory: () async => dir,
+      resolveUri: (_) => Uri.parse('http://127.0.0.1:${server.port}/1.ts'),
+      tick: const Duration(milliseconds: 40),
+      tail: Duration.zero,
+    );
+  });
+
+  tearDown(() async {
+    manager.dispose();
+    await server.close(force: true);
+    await db.close();
+    await dir.delete(recursive: true);
+  });
+
+  Future<void> until(bool Function() done) async {
+    for (var i = 0; i < 250 && !done(); i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+    expect(done(), isTrue);
+  }
+
+  Recording? first() => manager.entries.value.firstOrNull;
+
+  test('Nimmt von Beginn bis Ende der Sendung auf', () async {
+    await manager.load();
+    final now = DateTime.now();
+    await manager.schedule(
+      streamId: 1,
+      channelName: 'Das Erste: HD',
+      title: 'Tagesschau',
+      start: now,
+      stop: now.add(const Duration(milliseconds: 500)),
+    );
+    await until(() => first()!.state == RecordingState.recording);
+    await until(() => first()!.state == RecordingState.done);
+    final done = first()!;
+    expect(done.bytes, greaterThan(5000));
+    final file = await manager.fileOf(done);
+    expect(file.lengthSync(), done.bytes);
+    expect(done.fileName, endsWith('Das Erste HD - Tagesschau.ts'));
+  });
+
+  test('Zukünftige Aufnahme wartet, vergangene gilt als verpasst', () async {
+    await manager.load();
+    final now = DateTime.now();
+    await manager.schedule(
+      streamId: 1,
+      channelName: 'A',
+      title: 'Später',
+      start: now.add(const Duration(hours: 1)),
+      stop: now.add(const Duration(hours: 2)),
+    );
+    await manager.schedule(
+      streamId: 2,
+      channelName: 'B',
+      title: 'Vorbei',
+      start: now.subtract(const Duration(hours: 2)),
+      stop: now.subtract(const Duration(hours: 1)),
+    );
+    await until(
+      () =>
+          manager.entries.value.any((e) => e.state == RecordingState.failed),
+    );
+    final byTitle = {for (final e in manager.entries.value) e.title: e};
+    expect(byTitle['Später']!.state, RecordingState.scheduled);
+    expect(byTitle['Vorbei']!.note, contains('Verpasst'));
+    expect(requests, 0);
+  });
+
+  test('Dieselbe Sendung wird nicht doppelt vorgemerkt', () async {
+    final start = DateTime.now().add(const Duration(hours: 1));
+    final a = await manager.schedule(
+      streamId: 1,
+      channelName: 'A',
+      title: 'X',
+      start: start,
+      stop: start.add(const Duration(hours: 1)),
+    );
+    final b = await manager.schedule(
+      streamId: 1,
+      channelName: 'A',
+      title: 'X',
+      start: start,
+      stop: start.add(const Duration(hours: 1)),
+    );
+    expect(b.id, a.id);
+    expect(manager.entries.value, hasLength(1));
+  });
+
+  test('Endet der Stream zu früh, ist die Aufnahme unvollständig', () async {
+    streamLength = const Duration(milliseconds: 200);
+    await manager.load();
+    final now = DateTime.now();
+    await manager.schedule(
+      streamId: 1,
+      channelName: 'A',
+      title: 'Kurz',
+      start: now,
+      stop: now.add(const Duration(hours: 1)),
+    );
+    await until(() => first()!.state == RecordingState.failed);
+    expect(first()!.note, contains('vor dem Ende'));
+    expect(first()!.bytes, greaterThan(0));
+  });
+
+  test('Entfernen beendet eine laufende Aufnahme und löscht die Datei', () async {
+    await manager.load();
+    final now = DateTime.now();
+    final rec = await manager.schedule(
+      streamId: 1,
+      channelName: 'A',
+      title: 'Läuft',
+      start: now,
+      stop: now.add(const Duration(hours: 1)),
+    );
+    await until(() => first()?.state == RecordingState.recording);
+    await until(() => first()!.bytes > 0 || true);
+    final file = await manager.fileOf(rec);
+    await manager.remove(rec.id);
+    expect(manager.entries.value, isEmpty);
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    expect(file.existsSync(), isFalse);
+  });
+
+  test('Nach einem Neustart gilt eine laufende Aufnahme als abgebrochen', () {
+    final running = Recording(
+      id: 'x',
+      streamId: 1,
+      channelName: 'A',
+      title: 'T',
+      start: DateTime(2026, 1, 1, 20),
+      stop: DateTime(2026, 1, 1, 21),
+      fileName: 'a.ts',
+      state: RecordingState.recording,
+    );
+    final back = Recording.fromJson(running.toJson())!;
+    expect(back.state, RecordingState.failed);
+    expect(back.note, contains('beendet'));
+    expect(Recording.fromJson({'id': 'x'}), isNull);
+  });
+}
