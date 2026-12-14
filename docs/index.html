@@ -129,7 +129,7 @@
   // Erkennt das Gerät und stellt die passende Datei nach oben.
   var ua = navigator.userAgent || '';
   var device = (function () {
-    if (/AFT[A-Z0-9]+/.test(ua) && !/KF[A-Z]+/.test(ua)) return {key: 'armeabi-v7a.apk', name: 'Fire TV', alt: 'armeabi-v7a.apk'};
+    if (/AFT[A-Z0-9]+/.test(ua) && !/KF[A-Z]+/.test(ua)) return {key: 'armeabi-v7a.apk', name: 'Fire TV', alt: 'arm64-v8a.apk'};
     if (/Android/.test(ua) && /TV|AFT|BRAVIA|SHIELD|Philips|Chromecast/i.test(ua)) return {key: 'armeabi-v7a.apk', name: 'Android TV', alt: 'arm64-v8a.apk'};
     if (/Android/.test(ua)) return {key: 'arm64-v8a.apk', name: 'Android', alt: 'armeabi-v7a.apk'};
     if (/Windows/.test(ua)) return {key: 'windows-x64-setup.exe', name: 'Windows', alt: 'windows-x64.zip'};
