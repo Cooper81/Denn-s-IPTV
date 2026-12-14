@@ -1,0 +1,210 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:media_kit/media_kit.dart';
+import 'package:media_kit_video/media_kit_video.dart';
+
+import '../../data/xtream/xtream_client.dart';
+import 'media_tracks.dart';
+import 'player_engine.dart';
+import 'player_settings.dart';
+
+/// Wiedergabe mit libmpv.
+class MediaKitEngine extends PlayerEngine {
+  MediaKitEngine(PlayerSettings settings, {required bool lowMemory})
+    : _player = Player(
+        configuration: PlayerConfiguration(
+          bufferSize: (lowMemory ? 20 : 48) << 20,
+        ),
+      ) {
+    _controller = VideoController(
+      _player,
+      configuration: VideoControllerConfiguration(
+        hwdec: _hwdec(settings.decoder),
+      ),
+    );
+    _subscriptions.addAll([
+      _player.stream.position.listen((value) => position.value = value),
+      _player.stream.duration.listen((value) => duration.value = value),
+      _player.stream.buffer.listen((value) => buffered.value = value),
+      _player.stream.buffering.listen((value) => buffering.value = value),
+      _player.stream.tracks.listen((_) => unawaited(_readTracks())),
+      _player.stream.completed.listen((completed) {
+        if (completed) onCompleted?.call();
+      }),
+      _player.stream.error.listen((_) => unawaited(_checkFailure())),
+    ]);
+    unawaited(_configure(lowMemory));
+  }
+
+  /// Untertitel dieser Formate sind Bilder. Sie zeichnet libmpv selbst ins
+  /// Video, Text dagegen die Oberfläche.
+  static const _bitmapCodecs = {
+    'dvb_subtitle',
+    'hdmv_pgs_subtitle',
+    'dvd_subtitle',
+    'xsub',
+  };
+
+  final Player _player;
+  late final VideoController _controller;
+  final _subscriptions = <StreamSubscription<void>>[];
+  bool _disposed = false;
+  Future<void> _lastChange = Future.value();
+
+  /// Zählt die geöffneten Streams, damit späte Meldungen nicht dem falschen
+  /// zugeordnet werden.
+  int _opened = 0;
+
+  NativePlayer get _native => _player.platform! as NativePlayer;
+
+  static String _hwdec(VideoDecoder decoder) => switch (decoder) {
+    VideoDecoder.software => 'no',
+    VideoDecoder.hardware => Platform.isAndroid ? 'auto-safe' : 'auto',
+  };
+
+  Future<void> _configure(bool lowMemory) async {
+    // Schont den Flash-Speicher, der Puffer im Arbeitsspeicher genügt.
+    await _set('cache-on-disk', 'no');
+    await _set('demuxer-max-back-bytes', '${(lowMemory ? 6 : 24) << 20}');
+    // Standard sind 5 Sekunden, manche Server antworten langsamer.
+    await _set('network-timeout', '15');
+  }
+
+  Future<void> _set(String property, String value) async {
+    if (!_disposed) await (_lastChange = _native.setProperty(property, value));
+  }
+
+  @override
+  Future<void> open(
+    Uri uri,
+    PlayerSettings settings, {
+    Duration? startAt,
+  }) async {
+    final opened = ++_opened;
+    position.value = Duration.zero;
+    duration.value = Duration.zero;
+    buffered.value = Duration.zero;
+    tracks.value = const MediaTracks();
+    // Eine feste Spurnummer gälte sonst auch für den nächsten Titel.
+    await _set('aid', 'auto');
+    await _set('alang', languageCodes(settings.audioLanguage).join(','));
+    final subtitles = settings.subtitleLanguage;
+    await _set('sid', subtitles == null ? 'no' : 'auto');
+    await _set(
+      'slang',
+      subtitles == null ? '' : languageCodes(subtitles).join(','),
+    );
+    if (_disposed || opened != _opened) return;
+    await _player.open(
+      Media(
+        uri.toString(),
+        start: startAt == null || startAt <= Duration.zero ? null : startAt,
+        httpHeaders: const {'User-Agent': XtreamClient.userAgent},
+      ),
+    );
+  }
+
+  /// libmpv meldet auch harmlose Fehler, die Wiedergabe läuft dann weiter. Nur
+  /// wenn nichts mehr geladen ist, war der Fehler endgültig.
+  Future<void> _checkFailure() async {
+    final opened = _opened;
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    if (_disposed || opened != _opened) return;
+    final idle = await _native.getProperty('idle-active');
+    if (_disposed || opened != _opened) return;
+    if (idle == 'yes') onFailed?.call();
+  }
+
+  Future<void> _readTracks() async {
+    final opened = _opened;
+    final available = _player.state.tracks;
+    final audioId = await _native.getProperty('aid');
+    final subtitleId = await _native.getProperty('sid');
+    if (_disposed || opened != _opened) return;
+    bool isReal(String id) => id != 'auto' && id != 'no';
+    tracks.value = MediaTracks(
+      audio: [
+        for (final track in available.audio)
+          if (isReal(track.id))
+            MediaTrack(
+              track.id,
+              title: track.title,
+              language: track.language,
+              channels: track.channelscount,
+            ),
+      ],
+      subtitles: [
+        for (final track in available.subtitle)
+          if (isReal(track.id))
+            MediaTrack(track.id, title: track.title, language: track.language),
+      ],
+      audioId: isReal(audioId) ? audioId : null,
+      subtitleId: isReal(subtitleId) ? subtitleId : null,
+    );
+    await _updateSubtitleRendering(tracks.value.subtitleId);
+  }
+
+  Future<void> _updateSubtitleRendering(String? id) {
+    final isBitmap = _player.state.tracks.subtitle.any(
+      (track) => track.id == id && _bitmapCodecs.contains(track.codec),
+    );
+    return _set('sub-visibility', isBitmap ? 'yes' : 'no');
+  }
+
+  @override
+  Future<void> selectAudio(String id) async {
+    await _set('aid', id);
+    if (!_disposed) await _readTracks();
+  }
+
+  @override
+  Future<void> selectSubtitle(String? id) async {
+    await _set('sid', id ?? 'no');
+    if (!_disposed) await _readTracks();
+  }
+
+  @override
+  Future<void> setDecoder(VideoDecoder decoder) =>
+      _set('hwdec', _hwdec(decoder));
+
+  @override
+  Future<void> setVolume(double volume) => _player.setVolume(volume);
+
+  @override
+  Future<void> stop() {
+    _opened++;
+    return _player.stop();
+  }
+
+  @override
+  Future<void> play() => _player.play();
+
+  @override
+  Future<void> pause() => _player.pause();
+
+  @override
+  Future<void> seek(Duration position) => _player.seek(position);
+
+  @override
+  Widget buildVideo(BoxFit fit) => Video(
+    controller: _controller,
+    controls: NoVideoControls,
+    fit: fit,
+    // Der Wechsel in den Hintergrund wird im Player selbst behandelt.
+    pauseUponEnteringBackgroundMode: false,
+  );
+
+  @override
+  Future<void> dispose() async {
+    _disposed = true;
+    for (final subscription in _subscriptions) {
+      unawaited(subscription.cancel());
+    }
+    await super.dispose();
+    // Eine laufende Änderung darf libmpv nicht unter den Füßen wegfallen.
+    await _lastChange;
+    await _player.dispose();
+  }
+}

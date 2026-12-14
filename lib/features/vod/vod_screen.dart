@@ -1,0 +1,255 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/widgets/app_button.dart';
+import '../../core/widgets/app_page.dart';
+import '../../core/widgets/choice_dialog.dart';
+import '../../core/widgets/focus_column.dart';
+import '../../core/widgets/message_view.dart';
+import '../../data/database/app_database.dart';
+import '../../data/repositories/catalog_repository.dart';
+import '../catalog/catalog_providers.dart';
+import '../catalog/category_list.dart';
+import 'movie_screen.dart';
+import 'poster_card.dart';
+import 'series_screen.dart';
+import 'vod_providers.dart';
+
+Future<void> openVod(BuildContext context, MediaKind kind) => Navigator.push(
+  context,
+  MaterialPageRoute<void>(builder: (_) => VodScreen(kind)),
+);
+
+Future<void> openVodItem(BuildContext context, VodItem item) => Navigator.push(
+  context,
+  MaterialPageRoute<void>(
+    builder: (_) =>
+        item.kind == MediaKind.movie ? MovieScreen(item) : SeriesScreen(item),
+  ),
+);
+
+/// Cover-Gitter für Filme oder Serien.
+class VodScreen extends ConsumerStatefulWidget {
+  const VodScreen(this.kind, {super.key});
+
+  final MediaKind kind;
+
+  @override
+  ConsumerState<VodScreen> createState() => _VodScreenState();
+}
+
+class _VodScreenState extends ConsumerState<VodScreen> {
+  final _categories = FocusColumnController();
+  final _items = FocusColumnController();
+
+  /// Der Fokus soll ins Gitter springen, sobald es geladen ist.
+  bool _enterPending = true;
+
+  @override
+  void dispose() {
+    _categories.dispose();
+    _items.dispose();
+    super.dispose();
+  }
+
+  void _select(CatalogFilter filter) {
+    _enterPending = true;
+    ref.read(catalogFilterProvider(widget.kind).notifier).select(filter);
+    // Bei derselben Kategorie meldet sich der Provider nicht noch einmal.
+    setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final filter = ref.watch(catalogFilterProvider(widget.kind)).value;
+    final sort = ref.watch(vodSortProvider(widget.kind));
+    return AppPage(
+      title: widget.kind == MediaKind.movie ? 'Filme' : 'Serien',
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final wide = constraints.maxWidth >= 600;
+          final grid = filter == null
+              ? const SizedBox()
+              : _Grid(
+                  (kind: widget.kind, filter: filter, sort: sort),
+                  onShown: () {
+                    if (!_enterPending) return;
+                    _enterPending = !_items.enter(toFirst: true);
+                  },
+                );
+          if (!wide) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  spacing: 8,
+                  children: [
+                    Expanded(child: CategoryButton(widget.kind)),
+                    _SortButton(widget.kind, compact: true),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Expanded(child: grid),
+              ],
+            );
+          }
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                width: 210,
+                child: FocusColumn(
+                  controller: _categories,
+                  right: _items,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        child: _SortButton(widget.kind),
+                      ),
+                      const SizedBox(height: 8),
+                      Expanded(
+                        child: CategoryList(
+                          kind: widget.kind,
+                          onSelected: _select,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: FocusColumn(
+                  controller: _items,
+                  left: _categories,
+                  child: grid,
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _SortButton extends ConsumerWidget {
+  const _SortButton(this.kind, {this.compact = false});
+
+  static const _options = {
+    CatalogSort.newest: 'Neueste',
+    CatalogSort.name: 'A bis Z',
+    CatalogSort.rating: 'Bewertung',
+    CatalogSort.server: 'Wie beim Anbieter',
+  };
+
+  final MediaKind kind;
+
+  /// Nur das Symbol, für schmale Bildschirme.
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final sort = ref.watch(vodSortProvider(kind));
+    Future<void> select() async {
+      final choice = await choose(
+        context,
+        title: 'Sortieren',
+        options: _options,
+        selected: sort,
+      );
+      if (choice != null && context.mounted) {
+        ref.read(vodSortProvider(kind).notifier).select(choice);
+      }
+    }
+
+    return compact
+        ? AppIconButton(
+            icon: Icons.sort_rounded,
+            label: 'Sortieren',
+            onPressed: select,
+          )
+        : AppButton(
+            label: _options[sort]!,
+            icon: Icons.sort_rounded,
+            onPressed: select,
+          );
+  }
+}
+
+class _Grid extends ConsumerWidget {
+  const _Grid(this.query, {required this.onShown});
+
+  final VodQuery query;
+
+  /// Nach jedem Aufbau mit Inhalt, die Cover sind dann anwählbar.
+  final VoidCallback onShown;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final provider = vodListProvider(query);
+    final page = ref.watch(provider);
+    if (page.hasError) {
+      return MessageView(
+        'Die Liste konnte nicht geladen werden.',
+        icon: Icons.error_outline_rounded,
+        onRetry: () => ref.invalidate(provider),
+      );
+    }
+    final items = page.value?.items;
+    if (items == null) return const Center(child: CircularProgressIndicator());
+    if (items.isEmpty) {
+      return MessageView(switch ((query.filter, query.kind)) {
+        (FavoriteItems(), MediaKind.movie) =>
+          'Noch keine Favoriten. Du findest den Stern auf der Seite '
+              'eines Films.',
+        (FavoriteItems(), _) =>
+          'Noch keine Favoriten. Du findest den Stern auf der Seite '
+              'einer Serie.',
+        _ => 'Hier gibt es noch keine Einträge.',
+      }, icon: Icons.movie_filter_rounded);
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (context.mounted) onShown();
+    });
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        const gap = 12.0;
+        const padding = 8.0;
+        final width = constraints.maxWidth - 2 * padding;
+        final columns = (width / 150).ceil().clamp(2, 12);
+        final itemWidth = (width - (columns - 1) * gap) / columns;
+        return GridView.builder(
+          // Jede Auswahl beginnt oben.
+          key: ValueKey(query),
+          padding: const EdgeInsets.all(padding),
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: columns,
+            mainAxisSpacing: gap,
+            crossAxisSpacing: gap,
+            mainAxisExtent: itemWidth * 1.5 + PosterCard.titleHeight,
+          ),
+          itemCount: items.length,
+          itemBuilder: (context, index) {
+            if (index >= items.length - 40) {
+              // Nicht während des Aufbaus, der Zustand ändert sich dabei.
+              scheduleMicrotask(() {
+                if (context.mounted) ref.read(provider.notifier).loadMore();
+              });
+            }
+            final item = items[index];
+            return PosterCard(
+              item,
+              key: ValueKey(item.id),
+              onTap: () => openVodItem(context, item),
+            );
+          },
+        );
+      },
+    );
+  }
+}

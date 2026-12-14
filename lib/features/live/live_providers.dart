@@ -1,0 +1,86 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../data/database/app_database.dart';
+import '../../data/repositories/epg_repository.dart';
+import '../catalog/catalog_providers.dart';
+
+final channelsProvider = FutureProvider.autoDispose
+    .family<List<Channel>, CatalogFilter>((ref, filter) async {
+      ref.watch(catalogRevisionProvider);
+      final catalog = ref.watch(currentSessionProvider)?.catalog;
+      if (catalog == null) return const [];
+      switch (filter) {
+        case AllItems():
+          return catalog.channels();
+        case CategoryItems(:final categoryId):
+          return catalog.channels(categoryId: categoryId);
+        case FavoriteItems():
+          final ids = await ref.watch(
+            favoriteIdsProvider(MediaKind.live).future,
+          );
+          return catalog.channels(ids: ids);
+      }
+    });
+
+/// Aktuelle Zeit, aktualisiert zu jeder vollen Minute. Treibt Fortschritts-
+/// balken und den Wechsel zur nächsten Sendung an.
+final currentMinuteProvider =
+    NotifierProvider.autoDispose<CurrentMinute, DateTime>(CurrentMinute.new);
+
+class CurrentMinute extends Notifier<DateTime> {
+  @override
+  DateTime build() {
+    final now = DateTime.now();
+    final timer = Timer(Duration(seconds: 60 - now.second), ref.invalidateSelf);
+    ref.onDispose(timer.cancel);
+    return now;
+  }
+}
+
+/// Wartezeit, bevor für eine Zeile der Server gefragt wird. Wer schnell
+/// scrollt, löst so keine Anfragen für übersprungene Sender aus.
+const _settleTime = Duration(milliseconds: 300);
+
+final nowNextProvider = StreamProvider.autoDispose.family<NowNext, Channel>((
+  ref,
+  channel,
+) async* {
+  ref.watch(currentMinuteProvider);
+  final epg = ref.watch(currentSessionProvider)?.epg;
+  if (epg == null) return;
+  final stored = await epg.storedNowNext(channel);
+  yield stored;
+  if (stored.isComplete) return;
+  await Future<void>.delayed(_settleTime);
+  if (ref.mounted) yield await epg.nowNext(channel);
+});
+
+class ProgramRange {
+  const ProgramRange(this.channel, this.from, this.to);
+
+  final Channel channel;
+  final DateTime from;
+  final DateTime to;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ProgramRange &&
+      other.channel == channel &&
+      other.from == from &&
+      other.to == to;
+
+  @override
+  int get hashCode => Object.hash(channel, from, to);
+}
+
+/// Alle Sendungen eines Senders im Zeitraum.
+final programsProvider = FutureProvider.autoDispose
+    .family<List<EpgProgram>, ProgramRange>((ref, range) async {
+      final epg = ref.watch(currentSessionProvider)?.epg;
+      if (epg == null) return const [];
+      await Future<void>.delayed(_settleTime);
+      if (!ref.mounted) return const [];
+      return epg.programs(range.channel, from: range.from, to: range.to);
+    });

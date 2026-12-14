@@ -1,0 +1,279 @@
+import 'package:denns_iptv/core/widgets/app_button.dart';
+import 'package:denns_iptv/data/database/app_database.dart';
+import 'package:denns_iptv/features/epg/guide_slots.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'app_harness.dart';
+
+const _up = LogicalKeyboardKey.arrowUp;
+const _down = LogicalKeyboardKey.arrowDown;
+const _left = LogicalKeyboardKey.arrowLeft;
+const _right = LogicalKeyboardKey.arrowRight;
+const _ok = LogicalKeyboardKey.select;
+
+Finder _iconButton(String label) =>
+    find.byWidgetPredicate((w) => w is AppIconButton && w.label == label);
+
+/// Zwei Kategorien: "Nachrichten" mit 100 Sendern, "Sport" mit 2 Sendern.
+void _fillServer(AppHarness app) {
+  app.server.responses.addAll({
+    'get_live_categories': [
+      {'category_id': '1', 'category_name': 'Nachrichten'},
+      {'category_id': '2', 'category_name': 'Sport'},
+    ],
+    'get_live_streams': [
+      for (var i = 1; i <= 102; i++)
+        {
+          'stream_id': i,
+          'name': 'Sender $i',
+          'category_id': i <= 100 ? '1' : '2',
+          'epg_channel_id': 'epg$i',
+          'tv_archive': 1,
+          'tv_archive_duration': 3,
+        },
+    ],
+  });
+  final programs = [
+    AppHarness.program('Vorhin', -100, -20),
+    AppHarness.program('Läuft', -20, 40),
+    AppHarness.program('Danach', 40, 100),
+  ];
+  app.server.responses['get_simple_data_table'] = {'epg_listings': programs};
+  app.server.responses['get_short_epg'] = {
+    'epg_listings': programs.skip(1).toList(),
+  };
+}
+
+Future<AppHarness> _start(
+  WidgetTester tester, {
+  Size size = const Size(960, 540),
+  bool isTv = false,
+}) async {
+  final app = await AppHarness.create(tester, size: size, isTv: isTv);
+  _fillServer(app);
+  await app.addProfile('Anna');
+  await app.start();
+  await app.waitFor(find.text('102 Sender'));
+  return app;
+}
+
+Future<void> _openLive(AppHarness app) async {
+  await app.tester.tap(find.text('Live-TV'));
+  await app.waitFor(find.text('Sender 1'));
+  await app.waitFor(find.text('Läuft'));
+}
+
+void main() {
+  testWidgets('Fernseher: Kategorie, Sender, Favorit und Wiedergabe', (
+    tester,
+  ) async {
+    final app = await _start(tester, isTv: true);
+    await app.press(_ok);
+    await app.waitFor(find.text('Sender 1'));
+    await app.waitFor(find.text('Läuft'));
+    expect(app.focusedText, contains('Sender 1'));
+
+    await app.press(_down);
+    expect(app.focusedText, contains('Sender 2'));
+    await app.press(_ok);
+    expect(app.played.single.title, 'Sender 2');
+    expect(app.played.single.subtitle, 'Läuft');
+    expect(app.played.single.isLive, isTrue);
+    expect(app.played.single.uri.path, '/live/anna/geheim/2.ts');
+
+    // Rechts liegen die Aktionen des Senders, zurück geht es zur selben Zeile.
+    await app.press(_right);
+    expect(app.focusedText, 'Programm & Archiv');
+    await app.press(_down);
+    expect(app.focusedText, 'Zu Favoriten');
+    await app.press(_ok);
+    await app.waitFor(find.text('Favorit entfernen'));
+    await app.press(_left);
+    expect(app.focusedText, contains('Sender 2'));
+
+    // Kategorie wechseln springt in die neue Senderliste.
+    await app.press(_left);
+    expect(app.focusedText, contains('Nachrichten'));
+    await app.press(_down);
+    await app.press(_ok);
+    await app.waitFor(find.text('Sender 101'));
+    expect(app.focusedText, contains('Sender 101'));
+    await app.press(_down);
+    await app.press(_down);
+    expect(app.focusedText, contains('Sender 102'), reason: 'Listenende');
+
+    await app.press(_left);
+    for (var i = 0; i < 3; i++) {
+      await app.press(_up);
+    }
+    expect(app.focusedText, contains('Favoriten'));
+    await app.press(_ok);
+    await app.waitFor(find.text('Sender 2'));
+    expect(find.text('Sender 1'), findsNothing);
+  });
+
+  testWidgets('Gehaltene Pfeiltaste bleibt in der Senderliste', (tester) async {
+    final app = await _start(tester, isTv: true);
+    await app.press(_ok);
+    await app.waitFor(find.text('Läuft'));
+    await tester.sendKeyDownEvent(_down);
+    for (var i = 0; i < 120; i++) {
+      await tester.sendKeyRepeatEvent(_down);
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await tester.sendKeyUpEvent(_down);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(app.focusedText, contains('Sender 100'));
+    // Übersprungene Sender lösen keine Anfragen aus.
+    expect(app.server.count('get_short_epg'), lessThan(40));
+  });
+
+  testWidgets('Programm eines Senders mit Catch-up', (tester) async {
+    final app = await _start(tester);
+    await _openLive(app);
+    await tester.tap(_iconButton('Programm von Sender 1'));
+    await app.waitFor(find.text('Über Danach'));
+    expect(app.focusedText, contains('Läuft'));
+    await app.press(_ok);
+    expect(app.focusedText, 'Live ansehen');
+    await app.press(LogicalKeyboardKey.escape);
+
+    await app.press(_down);
+    await app.press(_ok);
+    expect(
+      app.focusedText,
+      'Schließen',
+      reason: 'Zukunft ist nicht abspielbar',
+    );
+    await app.press(_ok);
+
+    await app.press(_up);
+    await app.press(_up);
+    if (!app.focusedText.contains('Vorhin')) {
+      // Kurz nach Mitternacht liegt die Sendung am Vortag.
+      await app.press(_left);
+      await app.press(_up);
+      await app.press(_ok);
+      await app.press(_right);
+    }
+    await app.press(_ok);
+    expect(app.focusedText, 'Aufzeichnung ansehen');
+    await app.press(_ok);
+    expect(app.played.single.isLive, isFalse);
+    expect(app.played.single.title, 'Vorhin');
+    expect(
+      app.played.single.uri.path,
+      '/timeshift/anna/geheim/80/2026-01-02:03-04/1.ts',
+    );
+  });
+
+  testWidgets('TV-Guide mit der Fernbedienung', (tester) async {
+    final app = await _start(tester, isTv: true);
+    await app.press(_down);
+    expect(app.focusedText, 'TV-Guide');
+    await app.press(_ok);
+    await app.waitFor(find.text('Läuft'));
+
+    await app.press(_ok);
+    expect(app.focusedText, 'Live ansehen');
+    await app.press(LogicalKeyboardKey.escape);
+
+    // Links die vergangene Sendung, eine Zeile tiefer dieselbe Uhrzeit.
+    await app.press(_left);
+    await app.press(_down);
+    await app.press(_ok);
+    await app.waitFor(find.text('Aufzeichnung ansehen'));
+    expect(find.textContaining('Sender 2 ·'), findsOneWidget);
+    await app.press(_ok);
+    expect(app.played.single.uri.path, endsWith('/2.ts'));
+
+    // Oben geht es in die Werkzeugleiste und zurück.
+    await app.press(_up);
+    await app.press(_up);
+    expect(FocusManager.instance.primaryFocus!.debugLabel, isNot('TV-Guide'));
+    await app.press(_down);
+    expect(FocusManager.instance.primaryFocus!.debugLabel, 'TV-Guide');
+  });
+
+  testWidgets('TV-Guide: Tage wechseln und zurück zu jetzt', (tester) async {
+    final app = await _start(tester);
+    await tester.tap(find.text('TV-Guide'));
+    await app.waitFor(find.text('Läuft'));
+    await tester.tap(_iconButton('Tag vor'));
+    await tester.pump();
+    expect(find.text('Morgen'), findsOneWidget);
+    expect(find.text('Läuft'), findsNothing);
+    for (var i = 0; i < 20; i++) {
+      await tester.tap(_iconButton('Tag zurück'));
+      await tester.pump();
+    }
+    await tester.tap(find.text('Jetzt'));
+    await tester.pump();
+    expect(find.text('Heute'), findsOneWidget);
+    expect(find.text('Läuft'), findsWidgets);
+  });
+
+  testWidgets('Fehler beim Laden des Programms', (tester) async {
+    final app = await _start(tester);
+    await _openLive(app);
+    final epg = app.server.responses['get_simple_data_table'];
+    app.server.responses['get_simple_data_table'] = '<html>';
+    // Ohne gespeicherte Sendungen bleibt nur die Fehlermeldung.
+    await app.complete(app.db.delete(app.db.epgPrograms).go());
+    await tester.tap(_iconButton('Programm von Sender 1'));
+    await app.waitFor(find.text('Erneut versuchen'));
+    app.server.responses['get_simple_data_table'] = epg;
+    await app.press(_ok);
+    await app.waitFor(find.text('Läuft'));
+  });
+
+  for (final (name, size) in const [
+    ('Handy hochkant', Size(360, 640)),
+    ('Handy quer', Size(740, 360)),
+    ('Desktop', Size(1600, 900)),
+  ]) {
+    testWidgets('Live-Screens passen auf: $name', (tester) async {
+      final app = await _start(tester, size: size);
+      await _openLive(app);
+      await tester.tap(_iconButton('Programm von Sender 1'));
+      await app.waitFor(find.text('Über Danach'));
+      await tester.tap(find.text('Läuft').last);
+      await app.waitFor(find.text('Live ansehen'));
+      for (var i = 0; i < 3; i++) {
+        await app.press(LogicalKeyboardKey.escape);
+      }
+      await tester.ensureVisible(find.text('TV-Guide'));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text('TV-Guide'));
+      await app.waitFor(find.text('Läuft'));
+      await tester.tap(find.text('Nachrichten'));
+      await app.waitFor(find.text('Sport'));
+      await tester.tap(find.text('Sport'));
+      await app.waitFor(find.text('Läuft'));
+    });
+  }
+
+  test('guideSlots füllt Lücken und entfernt Überschneidungen', () {
+    final day = DateTime(2026, 1, 2);
+    EpgProgram program(String title, int from, int to) => EpgProgram(
+      profileId: 1,
+      streamId: 1,
+      start: day.add(Duration(hours: from)),
+      stop: day.add(Duration(hours: to)),
+      title: title,
+      hasArchive: false,
+    );
+    final slots = guideSlots(
+      [program('A', -1, 2), program('B', 1, 3), program('C', 5, 30)],
+      day,
+      day.add(const Duration(hours: 24)),
+    );
+    expect(
+      [for (final s in slots) (s.program?.title, s.start.hour)],
+      [('A', 0), ('B', 2), (null, 3), ('C', 5)],
+    );
+    expect(slots.last.stop, day.add(const Duration(hours: 24)));
+  });
+}

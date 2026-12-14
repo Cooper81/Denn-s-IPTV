@@ -1,0 +1,257 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/constants/app_info.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/widgets/app_button.dart';
+import '../../data/providers.dart';
+import '../../data/update/update_service.dart';
+
+final updateServiceProvider = Provider((ref) => UpdateService());
+
+/// Beendet die App, damit das Setup ihre Dateien ersetzen kann.
+final quitAppProvider = Provider<void Function()>(
+  (ref) =>
+      () => exit(0),
+);
+
+const _skippedKey = 'update.skipped';
+
+/// Prüft einmal je Start, kurz nach dem Dashboard. Fehler bleiben still, denn
+/// ohne Internet soll niemand beim Start eine Meldung sehen.
+class UpdateCheck extends ConsumerStatefulWidget {
+  const UpdateCheck({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  ConsumerState<UpdateCheck> createState() => _UpdateCheckState();
+}
+
+/// Überlebt den Wechsel des Profils.
+final _checkedProvider = Provider((ref) => _Checked());
+
+class _Checked {
+  bool done = false;
+}
+
+class _UpdateCheckState extends ConsumerState<UpdateCheck> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    if (ref.read(_checkedProvider).done) return;
+    // Der Katalog hat beim Start Vorrang.
+    _timer = Timer(const Duration(seconds: 4), _check);
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _check() async {
+    ref.read(_checkedProvider).done = true;
+    final settings = ref.read(settingsRepositoryProvider);
+    final AppUpdate? update;
+    try {
+      update = await ref.read(updateServiceProvider).check();
+    } on UpdateException {
+      return;
+    }
+    if (update == null) return;
+    final skipped = (await settings.readAll())[_skippedKey];
+    if (skipped == '${update.version}') return;
+    // Nie über einen laufenden Film oder einen anderen Screen legen. In den
+    // Einstellungen lässt sich jederzeit von Hand suchen.
+    if (!mounted || !(ModalRoute.isCurrentOf(context) ?? false)) return;
+    await _showUpdate(context, update, canSkip: true);
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
+/// Suche auf Wunsch, meldet auch Fehler und "ist aktuell".
+Future<void> checkForUpdate(BuildContext context) async {
+  final container = ProviderScope.containerOf(context, listen: false);
+  final messenger = ScaffoldMessenger.of(context);
+  void show(String text) => messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(text)));
+
+  show('Suche nach Updates …');
+  try {
+    final update = await container.read(updateServiceProvider).check();
+    if (update == null) {
+      show('${AppInfo.name} ist auf dem neuesten Stand.');
+      return;
+    }
+    messenger.hideCurrentSnackBar();
+    if (context.mounted) await _showUpdate(context, update, canSkip: false);
+  } on UpdateException catch (error) {
+    show(error.message);
+  }
+}
+
+Future<void> _showUpdate(
+  BuildContext context,
+  AppUpdate update, {
+  required bool canSkip,
+}) => showDialog<void>(
+  context: context,
+  // Ein Fehltipp daneben soll den Download nicht abbrechen.
+  barrierDismissible: false,
+  builder: (_) => _UpdateDialog(update, canSkip: canSkip),
+);
+
+class _UpdateDialog extends ConsumerStatefulWidget {
+  const _UpdateDialog(this.update, {required this.canSkip});
+
+  final AppUpdate update;
+  final bool canSkip;
+
+  @override
+  ConsumerState<_UpdateDialog> createState() => _UpdateDialogState();
+}
+
+class _UpdateDialogState extends ConsumerState<_UpdateDialog> {
+  CancelToken? _cancelToken;
+
+  /// `null`, solange nichts lädt.
+  double? _progress;
+  File? _file;
+  String? _message;
+
+  @override
+  void dispose() {
+    _cancelToken?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _update() async {
+    final service = ref.read(updateServiceProvider);
+    final quit = ref.read(quitAppProvider);
+    try {
+      var file = _file;
+      if (file == null) {
+        final token = _cancelToken = CancelToken();
+        setState(() {
+          _progress = 0;
+          _message = null;
+        });
+        file = await service.download(
+          widget.update,
+          cancelToken: token,
+          onProgress: (progress) {
+            if (mounted) setState(() => _progress = progress);
+          },
+        );
+        if (!mounted) return;
+        setState(() {
+          _file = file;
+          _progress = null;
+        });
+      }
+      if (await service.install(file)) {
+        quit();
+      } else if (mounted) {
+        setState(
+          () => _message =
+              'Bestätige jetzt die Installation. Fragt Android nach einer '
+              'Erlaubnis für unbekannte Apps, schalte sie für '
+              '${AppInfo.name} ein und tippe danach auf „Installieren“.',
+        );
+      }
+    } on UpdateException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _progress = null;
+        _message = error.message;
+      });
+    }
+  }
+
+  Future<void> _skip() async {
+    await ref
+        .read(settingsRepositoryProvider)
+        .write(_skippedKey, '${widget.update.version}');
+    if (mounted) Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final update = widget.update;
+    final canInstall = ref.read(updateServiceProvider).canInstall(update);
+    final progress = _progress;
+    return AlertDialog(
+      title: Text('Version ${update.version} ist da'),
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 480),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 12,
+            children: [
+              if (update.notes.isNotEmpty)
+                Text(
+                  update.notes,
+                  maxLines: 8,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: AppColors.textMuted),
+                ),
+              if (!canInstall)
+                const Text(
+                  'Die neue Version findest du hier:\n'
+                  '${AppInfo.repositoryUrl}/releases',
+                ),
+              if (progress != null) ...[
+                LinearProgressIndicator(
+                  value: progress,
+                  color: AppColors.accentBright,
+                  backgroundColor: AppColors.outline,
+                ),
+                Text('Wird geladen … ${(progress * 100).floor()} %'),
+              ],
+              if (_message case final message?) Text(message),
+            ],
+          ),
+        ),
+      ),
+      actionsPadding: const EdgeInsets.all(20),
+      actionsOverflowButtonSpacing: 12,
+      actions: [
+        if (progress != null)
+          AppButton(
+            key: const ValueKey('cancel'),
+            label: 'Abbrechen',
+            autofocus: true,
+            onPressed: () => _cancelToken?.cancel(),
+          )
+        else ...[
+          if (widget.canSkip)
+            AppButton(label: 'Überspringen', onPressed: _skip),
+          AppButton(
+            label: canInstall ? 'Später' : 'Schließen',
+            autofocus: !canInstall,
+            onPressed: () => Navigator.pop(context),
+          ),
+          if (canInstall)
+            AppButton(
+              label: _file == null ? 'Aktualisieren' : 'Installieren',
+              primary: true,
+              autofocus: true,
+              onPressed: () => unawaited(_update()),
+            ),
+        ],
+      ],
+    );
+  }
+}

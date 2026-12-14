@@ -1,0 +1,216 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:denns_iptv/app.dart';
+import 'package:denns_iptv/core/platform/device.dart';
+import 'package:denns_iptv/data/database/app_database.dart';
+import 'package:denns_iptv/data/providers.dart';
+import 'package:denns_iptv/data/repositories/profile_repository.dart';
+import 'package:denns_iptv/core/platform/device_levels.dart';
+import 'package:denns_iptv/core/platform/window_fullscreen.dart';
+import 'package:denns_iptv/features/player/playback.dart';
+import 'package:denns_iptv/features/player/player_engine.dart';
+import 'package:denns_iptv/features/settings/about_screen.dart';
+import 'package:denns_iptv/features/update/update_dialog.dart';
+import 'package:drift/native.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'data/fake_xtream_server.dart';
+import 'fake_player.dart';
+import 'fake_updates.dart';
+
+/// Startet die vollständige App gegen einen nachgestellten Server.
+class AppHarness {
+  AppHarness._(
+    this.tester,
+    this.server,
+    this.db,
+    this.isTv,
+    this.isDesktop,
+    this.usePlayer,
+  );
+
+  static Future<AppHarness> create(
+    WidgetTester tester, {
+    Size size = const Size(960, 540),
+    bool isTv = false,
+    bool isDesktop = false,
+    bool usePlayer = false,
+  }) async {
+    tester.view
+      ..devicePixelRatio = 1
+      ..physicalSize = size;
+    addTearDown(tester.view.reset);
+    FocusManager.instance.highlightStrategy =
+        FocusHighlightStrategy.alwaysTraditional;
+
+    final server = await tester.runAsync(() {
+      // flutter_test blockiert sonst alle Netzwerkzugriffe.
+      HttpOverrides.global = null;
+      return FakeXtreamServer.start();
+    });
+    server!.responses.addAll({
+      'get_live_categories': <Object>[],
+      'get_live_streams': [
+        for (var i = 0; i < 1234; i++) {'stream_id': i, 'name': 'Sender $i'},
+      ],
+      'get_vod_categories': <Object>[],
+      'get_vod_streams': [
+        {'stream_id': 1, 'name': 'Film'},
+      ],
+      'get_series_categories': <Object>[],
+      'get_series': <Object>[],
+    });
+    final harness = AppHarness._(
+      tester,
+      server,
+      AppDatabase(NativeDatabase.memory()),
+      isTv,
+      isDesktop,
+      usePlayer,
+    );
+    addTearDown(harness._dispose);
+    return harness;
+  }
+
+  /// Sendung in Minuten relativ zu jetzt, wie sie der Server liefert.
+  static Map<String, Object> program(String title, int start, int stop) {
+    final now = DateTime.now();
+    String seconds(int minutes) =>
+        '${now.add(Duration(minutes: minutes)).millisecondsSinceEpoch ~/ 1000}';
+    return {
+      'title': base64Encode(utf8.encode(title)),
+      'description': base64Encode(utf8.encode('Über $title')),
+      'start': '2026-01-02 03:04:00',
+      'start_timestamp': seconds(start),
+      'stop_timestamp': seconds(stop),
+    };
+  }
+
+  final WidgetTester tester;
+  final FakeXtreamServer server;
+  final AppDatabase db;
+  final bool isTv;
+  final bool isDesktop;
+
+  /// Öffnet den echten Player-Screen mit nachgestellter Abspieltechnik. Sonst
+  /// landet jede Wiedergabe nur in [played].
+  final bool usePlayer;
+  final engine = FakeEngine();
+  final levels = FakeLevels();
+  final window = FakeWindow();
+  final updates = FakeUpdates();
+  bool hasQuit = false;
+  final passwords = MemoryPasswordStore();
+  final played = <PlaybackRequest>[];
+
+  late final profiles = ProfileRepository(db, passwords);
+
+  Future<void> addProfile(String name) =>
+      complete(profiles.add(name: name, credentials: server.credentials));
+
+  /// Lässt echte und künstliche Testzeit abwechselnd laufen. Nur so kommen
+  /// Netzwerk, Datenbank und Animationen gemeinsam voran.
+  Future<void> _step() async {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 10)),
+    );
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+
+  Future<void> complete(Future<void> action) async {
+    var done = false;
+    Object? error;
+    unawaited(
+      action.then<void>(
+        (_) {
+          done = true;
+        },
+        onError: (Object e) {
+          error = e;
+        },
+      ),
+    );
+    for (var i = 0; i < 300 && !done && error == null; i++) {
+      await _step();
+    }
+    if (!done) fail('Nicht abgeschlossen: $error');
+  }
+
+  Future<void> start() => tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        databaseProvider.overrideWithValue(db),
+        passwordStoreProvider.overrideWithValue(passwords),
+        isTvProvider.overrideWithValue(isTv),
+        isDesktopProvider.overrideWithValue(isDesktop),
+        // libmpv gibt es im Test nicht.
+        if (!usePlayer)
+          playbackLauncherProvider.overrideWithValue(
+            (_, request) async => played.add(request),
+          ),
+        playerEngineProvider.overrideWithValue((_) => engine),
+        deviceLevelsProvider.overrideWithValue(levels),
+        windowFullscreenProvider.overrideWithValue(window),
+        updateServiceProvider.overrideWithValue(updates),
+        quitAppProvider.overrideWithValue(() => hasQuit = true),
+        appVersionProvider.overrideWith((_) async => '1.0.0'),
+      ],
+      retry: (_, _) => null,
+      child: const DennsIptvApp(),
+    ),
+  );
+
+  /// Wartet auf echte Netzwerk- und Datenbankzugriffe, bis [finder] zutrifft.
+  Future<void> waitFor(Finder finder) async {
+    for (var i = 0; i < 300; i++) {
+      await _step();
+      if (finder.evaluate().isNotEmpty) {
+        // Übergänge zu Ende laufen lassen.
+        await tester.pump(const Duration(milliseconds: 500));
+        return;
+      }
+    }
+    final texts = tester
+        .widgetList<Text>(find.byType(Text))
+        .map((text) => text.data);
+    fail('Nicht erschienen: $finder. Sichtbar: $texts');
+  }
+
+  Future<void> press(LogicalKeyboardKey key) async {
+    await tester.sendKeyEvent(key);
+    await tester.pump(const Duration(milliseconds: 400));
+    // Der verlassene Screen gleitet noch hinaus.
+    if (key == LogicalKeyboardKey.escape) {
+      await tester.pump(const Duration(milliseconds: 600));
+    }
+  }
+
+  /// Alle Texte innerhalb des fokussierten Elements.
+  String get focusedText {
+    final context = FocusManager.instance.primaryFocus!.context!;
+    final texts = <String>[];
+    void visit(Element element) {
+      final widget = element.widget;
+      if (widget is Text && widget.data != null) texts.add(widget.data!);
+      element.visitChildren(visit);
+    }
+
+    (context as Element).visitChildren(visit);
+    return texts.join(' ');
+  }
+
+  Future<void> _dispose() async {
+    await tester.pumpWidget(const SizedBox());
+    // Laufende Anfragen zu Ende bringen, samt Wartezeit vor Wiederholungen.
+    for (var i = 0; i < 40; i++) {
+      await _step();
+    }
+    await complete(db.close());
+    await complete(server.close());
+  }
+}

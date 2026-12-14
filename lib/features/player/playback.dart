@@ -1,0 +1,179 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../data/database/app_database.dart';
+import '../../data/providers.dart';
+import '../../data/repositories/user_data_repository.dart';
+import '../../data/xtream/xtream_credentials.dart';
+import '../catalog/catalog_providers.dart';
+import '../live/live_providers.dart';
+import 'player_screen.dart';
+
+/// Was der Player abspielen soll.
+class PlaybackRequest {
+  const PlaybackRequest({
+    required this.uri,
+    required this.title,
+    required this.isLive,
+    this.subtitle,
+    this.startAt = Duration.zero,
+    this.watched,
+    this.next,
+    this.channel,
+    this.zap,
+  });
+
+  PlaybackRequest.live(
+    XtreamCredentials credentials,
+    Channel channel, {
+    EpgProgram? program,
+    List<Channel> lineup = const [],
+  }) : this(
+         uri: credentials.liveUri(channel.streamId),
+         title: channel.name,
+         subtitle: program?.title,
+         isLive: true,
+         channel: channel,
+         zap: (step) {
+           final index = lineup.indexWhere(
+             (other) => other.streamId == channel.streamId,
+           );
+           if (index < 0 || lineup.length < 2) return null;
+           return PlaybackRequest.live(
+             credentials,
+             lineup[(index + step) % lineup.length],
+             lineup: lineup,
+           );
+         },
+       );
+
+  /// Die Sendung muss eine Serverzeit haben, siehe `ProgramAccess.hasCatchUp`.
+  PlaybackRequest.catchUp(
+    XtreamCredentials credentials,
+    Channel channel,
+    EpgProgram program,
+  ) : this(
+        uri: credentials.catchUpUri(
+          channel.streamId,
+          serverStart: program.serverStart!,
+          duration: program.stop.difference(program.start),
+        ),
+        title: program.title,
+        subtitle: channel.name,
+        isLive: false,
+      );
+
+  PlaybackRequest.movie(
+    XtreamCredentials credentials,
+    WatchedItem item, {
+    Duration startAt = Duration.zero,
+  }) : this(
+         uri: credentials.movieUri(item.itemId, item.extension),
+         title: item.title,
+         isLive: false,
+         startAt: startAt,
+         watched: item,
+       );
+
+  /// [next] liefert die folgende Folge, erst wenn sie gebraucht wird.
+  PlaybackRequest.episode(
+    XtreamCredentials credentials,
+    WatchedItem item, {
+    Duration startAt = Duration.zero,
+    PlaybackRequest? Function()? next,
+  }) : this(
+         uri: credentials.episodeUri(item.itemId, item.extension),
+         title: item.title,
+         subtitle: item.label,
+         isLive: false,
+         startAt: startAt,
+         watched: item,
+         next: next,
+       );
+
+  /// Derselbe Titel von vorn.
+  PlaybackRequest restarted() => PlaybackRequest(
+    uri: uri,
+    title: title,
+    subtitle: subtitle,
+    isLive: isLive,
+    watched: watched,
+    next: next,
+    channel: channel,
+    zap: zap,
+  );
+
+  /// Enthält die Zugangsdaten und darf nirgends angezeigt werden.
+  final Uri uri;
+  final String title;
+  final String? subtitle;
+
+  /// Live-Streams lassen sich nicht anhalten oder spulen.
+  final bool isLive;
+  final Duration startAt;
+
+  /// Wofür die Abspielposition gespeichert wird, `null` bei Live und Catch-up.
+  final WatchedItem? watched;
+  final PlaybackRequest? Function()? next;
+
+  /// Nur bei Live.
+  final Channel? channel;
+
+  /// Liefert den Sender, der in der Liste so viele Plätze weiter steht.
+  final PlaybackRequest? Function(int step)? zap;
+}
+
+typedef PlaybackLauncher = Future<void> Function(
+  BuildContext context,
+  PlaybackRequest request,
+);
+
+/// Öffnet den Player. Als Provider, damit Tests ohne libmpv auskommen.
+final playbackLauncherProvider = Provider<PlaybackLauncher>(
+  (ref) =>
+      (context, request) => Navigator.push(
+        context,
+        MaterialPageRoute<void>(builder: (_) => PlayerScreen(request)),
+      ),
+);
+
+extension PlayChannel on WidgetRef {
+  /// Umgeschaltet wird in der Liste, aus der gestartet wurde.
+  List<Channel> _lineup() {
+    final filter = read(catalogFilterProvider(MediaKind.live)).value;
+    if (filter == null) return const [];
+    return read(channelsProvider(filter)).value ?? const [];
+  }
+
+  Future<void> playLive(
+    BuildContext context,
+    Channel channel, {
+    EpgProgram? program,
+    List<Channel>? lineup,
+  }) async {
+    final session = read(sessionProvider).value;
+    if (session == null) return;
+    await read(playbackLauncherProvider)(
+      context,
+      PlaybackRequest.live(
+        session.credentials,
+        channel,
+        program: program,
+        lineup: lineup ?? _lineup(),
+      ),
+    );
+  }
+
+  Future<void> playCatchUp(
+    BuildContext context,
+    Channel channel,
+    EpgProgram program,
+  ) async {
+    final session = read(sessionProvider).value;
+    if (session == null) return;
+    await read(playbackLauncherProvider)(
+      context,
+      PlaybackRequest.catchUp(session.credentials, channel, program),
+    );
+  }
+}

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Denn's IPTV
+Comment=Xtream-Codes-Player
+Exec=denns_iptv
+Icon=denns-iptv
+Terminal=false
+Categories=AudioVideo;Video;Player;TV;

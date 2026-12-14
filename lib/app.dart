@@ -1,0 +1,98 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'core/constants/app_info.dart';
+import 'core/theme/app_theme.dart';
+import 'core/widgets/app_button.dart';
+import 'core/widgets/app_page.dart';
+import 'core/widgets/app_shortcuts.dart';
+import 'data/database/app_database.dart';
+import 'data/providers.dart';
+import 'features/auth/login_screen.dart';
+import 'features/auth/profiles_screen.dart';
+import 'features/dashboard/dashboard_screen.dart';
+
+class DennsIptvApp extends StatefulWidget {
+  const DennsIptvApp({super.key});
+
+  @override
+  State<DennsIptvApp> createState() => _DennsIptvAppState();
+}
+
+class _DennsIptvAppState extends State<DennsIptvApp> {
+  final _navigatorKey = GlobalKey<NavigatorState>();
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      navigatorKey: _navigatorKey,
+      title: AppInfo.name,
+      debugShowCheckedModeBanner: false,
+      locale: const Locale('de'),
+      supportedLocales: const [Locale('de')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      theme: AppTheme.dark,
+      shortcuts: appShortcuts,
+      actions: {
+        ...WidgetsApp.defaultActions,
+        BackIntent: BackAction(_navigatorKey),
+      },
+      home: const _Root(),
+    );
+  }
+}
+
+/// Zeigt je nach Anmeldung Dashboard, Profilauswahl oder Login.
+class _Root extends ConsumerWidget {
+  const _Root();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final active = ref.watch(activeProfileProvider);
+    final profiles = ref.watch(profilesProvider);
+
+    // Abmelden oder Löschen in den Einstellungen führt zurück zur Auswahl.
+    ref.listen(activeProfileProvider, (previous, next) {
+      if (previous?.value != null && next.hasValue && next.value == null) {
+        Navigator.popUntil(context, (route) => route.isFirst);
+      }
+    });
+
+    if (active.hasError || profiles.hasError) {
+      return _StartError(onRetry: () => ref.invalidate(databaseProvider));
+    }
+    return switch ((active, profiles)) {
+      (AsyncData(value: final Profile profile), _) => DashboardScreen(
+        key: ValueKey(profile.id),
+        profile: profile,
+      ),
+      (AsyncData(), AsyncData(value: [])) => const LoginScreen(),
+      (AsyncData(), AsyncData(:final value)) => ProfilesScreen(profiles: value),
+      _ => const AppPage(child: Center(child: AppLogo(size: 96))),
+    };
+  }
+}
+
+class _StartError extends StatelessWidget {
+  const _StartError({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) => AppPage(
+    child: Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text('Die gespeicherten Daten konnten nicht geöffnet werden.'),
+          const SizedBox(height: 16),
+          AppButton(
+            label: 'Erneut versuchen',
+            autofocus: true,
+            onPressed: onRetry,
+          ),
+        ],
+      ),
+    ),
+  );
+}

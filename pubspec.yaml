@@ -1,0 +1,75 @@
+name: denns_iptv
+description: "Schlanker Xtream-Codes-Player für TV, Smartphone und Desktop."
+publish_to: 'none'
+# Bei Releases ersetzt der Git-Tag diese Version.
+version: 1.0.0+10000
+
+environment:
+  sdk: ^3.14.0
+  flutter: ^3.50.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  # Zustand & Netzwerk
+  flutter_riverpod: ^3.5.0
+  dio: ^5.11.1
+
+  # Lokale Daten
+  drift: ^2.36.0
+  drift_flutter: ^0.3.1
+  flutter_secure_storage: ^11.2.0
+  path: ^1.9.1
+  path_provider: ^2.1.6
+  crypto: ^3.0.8
+
+  # Video-Player
+  media_kit: ^1.2.6
+  media_kit_video: ^2.0.1
+  media_kit_libs_video: ^1.0.7
+  screen_brightness: ^2.1.12
+  volume_controller: ^3.7.1
+
+  # Oberfläche
+  cached_network_image: ^4.1.1
+  intl: ^0.20.3
+  material_ui: ^1.13.0
+  # 0.5.x: ab 0.6 wird für jeden Testlauf ein C-Compiler benötigt.
+  window_manager: ^0.5.2
+
+  # Geräteerkennung & Updater
+  device_info_plus: ^13.3.0
+  package_info_plus: ^10.2.2
+  pub_semver: ^2.2.1
+  open_filex: ^5.0.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  build_runner: ^2.17.1
+  drift_dev: ^2.36.0
+  flutter_launcher_icons: ^0.14.4
+
+flutter:
+  uses-material-design: true
+  assets:
+    - LICENSE
+    - assets/branding/icon_256.png
+
+flutter_launcher_icons:
+  image_path: assets/branding/icon_1024.png
+  android: true
+  min_sdk_android: 24
+  adaptive_icon_background: '#0B0E18'
+  adaptive_icon_foreground: assets/branding/icon_foreground.png
+  ios: true
+  remove_alpha_ios: true
+  windows:
+    generate: true
+    icon_size: 256
+  macos:
+    generate: true

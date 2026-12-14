@@ -1,0 +1,92 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/theme/app_theme.dart';
+import '../../core/utils/time_text.dart';
+import '../../core/widgets/app_button.dart';
+import '../../data/database/app_database.dart';
+import '../../data/repositories/program_access.dart';
+import '../player/playback.dart';
+
+enum _Choice { live, catchUp }
+
+/// Zeigt Details einer Sendung und startet auf Wunsch die Wiedergabe.
+Future<void> showProgram(
+  BuildContext context,
+  WidgetRef ref,
+  Channel channel,
+  EpgProgram program,
+) async {
+  final now = DateTime.now();
+  final isLive = program.isLiveAt(now);
+  final hasCatchUp = program.hasCatchUp(channel, now);
+  final isMissed = !isLive && !hasCatchUp && !program.start.isAfter(now);
+  const muted = TextStyle(color: AppColors.textMuted);
+  final choice = await showDialog<_Choice>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(program.title),
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 520),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '${channel.name} · ${dayText(program.start)}, '
+                '${timeRangeText(program.start, program.stop)}',
+                style: muted,
+              ),
+              if (program.description case final description?) ...[
+                const SizedBox(height: 12),
+                Text(description),
+              ],
+              if (isMissed) ...[
+                const SizedBox(height: 12),
+                const Text(
+                  'Diese Sendung ist nicht im Archiv verfügbar.',
+                  style: muted,
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+      actionsPadding: const EdgeInsets.all(20),
+      actionsOverflowButtonSpacing: 12,
+      actions: [
+        if (isLive)
+          AppButton(
+            label: 'Live ansehen',
+            icon: Icons.play_arrow_rounded,
+            primary: true,
+            autofocus: true,
+            onPressed: () => Navigator.pop(context, _Choice.live),
+          ),
+        if (hasCatchUp)
+          AppButton(
+            label: isLive ? 'Von Anfang' : 'Aufzeichnung ansehen',
+            icon: Icons.history_rounded,
+            primary: !isLive,
+            autofocus: !isLive,
+            onPressed: () => Navigator.pop(context, _Choice.catchUp),
+          ),
+        AppButton(
+          label: 'Schließen',
+          autofocus: !isLive && !hasCatchUp,
+          onPressed: () => Navigator.pop(context),
+        ),
+      ],
+    ),
+  );
+  if (choice == null || !context.mounted) return;
+  switch (choice) {
+    case _Choice.live:
+      unawaited(ref.playLive(context, channel, program: program));
+    case _Choice.catchUp:
+      unawaited(ref.playCatchUp(context, channel, program));
+  }
+}
