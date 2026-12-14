@@ -356,8 +356,8 @@ void main() {
     expect(position().pixels, greaterThan(before));
     await app.press(_back);
     expect(app.focusedText, 'MIT-Lizenz');
-    // In der breiten Testschrift stehen die Knöpfe untereinander.
-    await app.press(_down);
+    // Die Knöpfe stehen nebeneinander.
+    await app.press(_right);
     expect(app.focusedText, 'Verwendete Software');
     await app.press(_ok);
     await app.waitFor(find.byWidgetPredicate((w) => w is FocusCard));

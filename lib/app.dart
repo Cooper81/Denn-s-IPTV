@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/constants/app_info.dart';
+import 'core/platform/device.dart';
 import 'core/theme/app_theme.dart';
 import 'core/widgets/app_button.dart';
 import 'core/widgets/app_logo.dart';
@@ -38,6 +39,18 @@ class _DennsIptvAppState extends State<DennsIptvApp> {
         ...WidgetsApp.defaultActions,
         BackIntent: BackAction(_navigatorKey),
       },
+      // Auf dem Fernseher wirkt die Schrift aus Sofa-Entfernung größer als
+      // gedacht, deshalb etwas kleiner.
+      builder: (context, child) => Consumer(
+        builder: (context, ref, _) => ref.watch(isTvProvider)
+            ? MediaQuery(
+                data: MediaQuery.of(
+                  context,
+                ).copyWith(textScaler: const TextScaler.linear(0.82)),
+                child: child!,
+              )
+            : child!,
+      ),
       home: const _Root(),
     );
   }
