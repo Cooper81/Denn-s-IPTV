@@ -47,7 +47,9 @@ if ($UploadSecrets) {
   $password = (Get-Content $properties | Where-Object { $_ -like 'storePassword=*' }) -replace '^storePassword=', ''
   gh secret set ANDROID_KEYSTORE_PASSWORD --repo $Repository --body $password
   if ($LASTEXITCODE -ne 0) { throw 'Secret ANDROID_KEYSTORE_PASSWORD konnte nicht gesetzt werden.' }
-  [Convert]::ToBase64String([IO.File]::ReadAllBytes($keystore)) | gh secret set ANDROID_KEYSTORE_BASE64 --repo $Repository
+  # Nicht per Pipe: PowerShell hängt dort Zeichen an, die base64 ablehnt.
+  $encoded = [Convert]::ToBase64String([IO.File]::ReadAllBytes($keystore))
+  gh secret set ANDROID_KEYSTORE_BASE64 --repo $Repository --body $encoded
   if ($LASTEXITCODE -ne 0) { throw 'Secret ANDROID_KEYSTORE_BASE64 konnte nicht gesetzt werden.' }
   Write-Host "Secrets in $Repository hinterlegt."
 }
