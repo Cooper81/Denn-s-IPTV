@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Denn's IPTV – schlanker Xtream-Codes-Player</title>
+<meta name="description" content="Denn's IPTV ist ein schlanker Player für Xtream-Codes-Zugänge: Live-TV, Filme und Serien mit voller Fernbedienung auf Fire TV, Android TV, Handy, Windows und Linux.">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<style>
+  :root{--bg:#05060d;--glass:rgba(24,26,43,.7);--line:rgba(255,255,255,.12);--text:#f5f6fd;--muted:#a3a7cb;--cyan:#22d3ee;--violet:#8b5cf6;--pink:#ec4899}
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:radial-gradient(ellipse at 0% 100%,#0b2e36 0,transparent 55%),radial-gradient(ellipse at 100% 0%,#261b4b 0,transparent 55%),var(--bg);background-attachment:fixed;color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  a{color:var(--cyan)}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+  header{display:flex;align-items:center;gap:12px;padding:20px 0}
+  header img{width:44px;height:44px}
+  .brand{font-weight:900;letter-spacing:.09em;text-transform:uppercase}
+  .brand span{font-weight:300;background:linear-gradient(90deg,var(--cyan),var(--violet),var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent;margin-left:.3em}
+  nav{margin-left:auto;display:flex;gap:18px;font-size:15px}
+  nav a{color:var(--muted);text-decoration:none}
+  nav a:hover{color:var(--text)}
+  .hero{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center;padding:56px 0 40px}
+  .hero img{width:min(100%,280px);justify-self:center;filter:drop-shadow(0 0 40px rgba(139,92,246,.55))}
+  h1{font-size:clamp(32px,5vw,52px);line-height:1.1;margin:0 0 16px}
+  .grad{background:linear-gradient(90deg,var(--cyan),var(--violet),var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .lead{color:var(--muted);font-size:18px;margin:0 0 24px}
+  .pill{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:4px 14px;font-size:12px;font-weight:700;letter-spacing:.16em;color:var(--cyan);margin-bottom:18px}
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:12px 26px;border-radius:999px;font-weight:700;text-decoration:none;color:#fff;background:linear-gradient(90deg,#0e9db5,#7c4deb,#d6337f)}
+  .btn.ghost{background:var(--glass);border:1px solid var(--line)}
+  .btns{display:flex;flex-wrap:wrap;gap:12px}
+  section{padding:40px 0}
+  h2{font-size:28px;margin:0 0 8px;display:flex;align-items:center;gap:12px}
+  h2::before{content:"";width:5px;height:26px;border-radius:3px;background:linear-gradient(var(--cyan),var(--violet))}
+  .sub{color:var(--muted);margin:0 0 24px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+  .card{background:var(--glass);border:1px solid var(--line);border-radius:20px;padding:20px}
+  .card h3{margin:0 0 6px;font-size:18px}
+  .card p{margin:0;color:var(--muted);font-size:15px}
+  .dl{display:flex;flex-direction:column;gap:10px}
+  .dl a{display:flex;justify-content:space-between;gap:12px;align-items:center;text-decoration:none;color:var(--text);background:rgba(8,9,20,.6);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+  .dl a:hover{border-color:var(--cyan)}
+  .dl small{color:var(--muted)}
+  ol{padding-left:20px;color:var(--muted)} ol li{margin:6px 0} ol b{color:var(--text)}
+  code{background:rgba(255,255,255,.08);border-radius:6px;padding:1px 6px;font-size:14px}
+  footer{border-top:1px solid var(--line);margin-top:40px;padding:24px 0 40px;color:var(--muted);font-size:14px}
+  @media(max-width:760px){.hero{grid-template-columns:1fr;text-align:center;padding-top:24px}.hero img{order:-1;width:160px}.btns{justify-content:center}nav{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img src="logo.svg" alt="">
+    <div class="brand">Denn's<span>IPTV</span></div>
+    <nav><a href="#funktionen">Funktionen</a><a href="#download">Download</a><a href="#firetv">Fire TV</a><a href="https://github.com/Cooper81/Denn-s-IPTV">GitHub</a></nav>
+  </header>
+
+  <div class="hero">
+    <div>
+      <div class="pill">LIVE TV · FILME · SERIEN</div>
+      <h1>Dein Xtream-Zugang, <span class="grad">schlank</span> und schnell.</h1>
+      <p class="lead">Ein Player für den Zugang deines Anbieters: Live-TV mit Programmführer, Filme und Serien. Bedienbar mit der Fernbedienung, leicht genug für schwache Fire TV Sticks.</p>
+      <div class="btns">
+        <a class="btn" href="#download">Herunterladen</a>
+        <a class="btn ghost" href="https://github.com/Cooper81/Denn-s-IPTV">Quellcode</a>
+      </div>
+    </div>
+    <img src="logo.svg" alt="Logo von Denn's IPTV">
+  </div>
+
+  <section id="funktionen">
+    <h2>Funktionen</h2>
+    <p class="sub">Alles, was man für den Alltag braucht, ohne Ballast.</p>
+    <div class="grid">
+      <div class="card"><h3>Live-TV mit Vorschau</h3><p>Kategorien, Senderliste und Sendersuche. Erstes OK zeigt eine Vorschau, zweites OK das Vollbild.</p></div>
+      <div class="card"><h3>TV-Guide</h3><p>Programmübersicht mit Wechsel der Tage und Aufzeichnungen, wenn dein Anbieter Catch-up bietet.</p></div>
+      <div class="card"><h3>Filme und Serien</h3><p>Stöbern, Favoriten und „Weitersehen“ mit gemerkter Position. Nächste Folge startet von selbst.</p></div>
+      <div class="card"><h3>Komplett per D-Pad</h3><p>Jede Funktion ist mit der Fernbedienung erreichbar. Auch Maus, Tastatur und Touch funktionieren.</p></div>
+      <div class="card"><h3>Mehrere Profile</h3><p>Beliebig viele Zugänge. Zugangsdaten liegen verschlüsselt auf dem Gerät.</p></div>
+      <div class="card"><h3>Kindersicherung</h3><p>Kategorien ausblenden oder mit PIN sperren.</p></div>
+      <div class="card"><h3>Leicht</h3><p>Wenig Arbeitsspeicher, statischer Hintergrund und ein sparsamer Puffer für Fire TV Sticks.</p></div>
+      <div class="card"><h3>Überall</h3><p>Fire TV, Android TV, Android-Handys, Windows und Linux.</p></div>
+    </div>
+  </section>
+
+  <section id="download">
+    <h2>Download</h2>
+    <p class="sub" id="ver">Aktuelle Version von GitHub.</p>
+    <div class="dl" id="links">
+      <a data-key="armeabi-v7a.apk" href="https://github.com/Cooper81/Denn-s-IPTV/releases/latest"><span>Android / Fire TV (32 Bit)<br><small>Fire TV Cube, Sticks und ältere Geräte</small></span><span>APK</span></a>
+      <a data-key="arm64-v8a.apk" href="https://github.com/Cooper81/Denn-s-IPTV/releases/latest"><span>Android / Fire TV (64 Bit)<br><small>Neuere Handys und Fire-TV-Geräte</small></span><span>APK</span></a>
+      <a data-key="windows-x64-setup.exe" href="https://github.com/Cooper81/Denn-s-IPTV/releases/latest"><span>Windows<br><small>Installationsprogramm</small></span><span>EXE</span></a>
+      <a data-key="windows-x64.zip" href="https://github.com/Cooper81/Denn-s-IPTV/releases/latest"><span>Windows portabel<br><small>Entpacken und starten</small></span><span>ZIP</span></a>
+      <a data-key="linux-x86_64.AppImage" href="https://github.com/Cooper81/Denn-s-IPTV/releases/latest"><span>Linux<br><small>AppImage, ausführbar machen und starten</small></span><span>AppImage</span></a>
+    </div>
+    <p class="sub" style="margin-top:14px">Prüfsummen stehen in <code>SHA256SUMS.txt</code> im Release.</p>
+  </section>
+
+  <section id="firetv">
+    <h2>Auf dem Fire TV installieren</h2>
+    <p class="sub">Die App kommt nicht aus dem Amazon-Store, du installierst die APK selbst.</p>
+    <ol>
+      <li><b>Einstellungen → Mein Fire TV → Entwickleroptionen:</b> „Apps unbekannter Herkunft“ erlauben (bei neueren Geräten für die Downloader-App).</li>
+      <li>Installiere die App <b>Downloader</b> aus dem Amazon-Store.</li>
+      <li>Öffne in Downloader die Adresse <code>github.com/Cooper81/Denn-s-IPTV/releases/latest</code> und lade die <b>32-Bit-APK</b> herunter.</li>
+      <li>Installieren, öffnen, Zugangsdaten deines Anbieters eingeben. Fertig.</li>
+    </ol>
+  </section>
+
+  <section id="hinweis">
+    <h2>Gut zu wissen</h2>
+    <p class="sub">Denn's IPTV ist nur ein Player. Es enthält keine Sender, Filme oder Zugänge. Du brauchst einen eigenen Xtream-Codes-Zugang eines Anbieters, zu dessen Nutzung du berechtigt bist. Es gibt weder Werbung noch Tracking: Die App spricht nur mit deinem Anbieter und fragt bei GitHub nach neuen Versionen.</p>
+  </section>
+
+  <footer>
+    © 2026 Cooper81 · MIT-Lizenz · <a href="https://github.com/Cooper81/Denn-s-IPTV">Quellcode auf GitHub</a> · <a href="https://github.com/Cooper81/Denn-s-IPTV/issues">Fehler melden</a>
+  </footer>
+</div>
+<script>
+  fetch('https://api.github.com/repos/Cooper81/Denn-s-IPTV/releases/latest')
+    .then(function(r){return r.ok?r.json():null})
+    .then(function(rel){
+      if(!rel||!rel.assets)return;
+      document.getElementById('ver').textContent='Aktuelle Version: '+rel.tag_name;
+      document.querySelectorAll('#links a').forEach(function(a){
+        var hit=rel.assets.find(function(x){return x.name.endsWith(a.dataset.key)});
+        if(hit)a.href=hit.browser_download_url;
+      });
+    }).catch(function(){});
+</script>
+</body>
+</html>
