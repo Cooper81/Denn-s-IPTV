@@ -35,10 +35,11 @@ class AppButton extends StatelessWidget {
       onTap: busy ? () {} : onPressed,
       autofocus: autofocus,
       focusNode: focusNode,
-      borderRadius: const BorderRadius.all(Radius.circular(12)),
-      color: primary ? AppColors.accent : AppColors.surfaceHigh,
+      borderRadius: const BorderRadius.all(Radius.circular(26)),
+      color: AppColors.surfaceHigh,
+      gradient: primary ? AppGradients.button : null,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 11),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
@@ -80,12 +81,22 @@ class AppIconButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.color,
+    this.bordered = false,
+    this.gradient,
+    this.focusNode,
+    this.onHighlight,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback? onPressed;
   final Color? color;
+
+  /// Mit Fläche und Kante, zum Beispiel in Kopfzeilen und im Player.
+  final bool bordered;
+  final Gradient? gradient;
+  final FocusNode? focusNode;
+  final VoidCallback? onHighlight;
 
   @override
   Widget build(BuildContext context) => Tooltip(
@@ -94,11 +105,14 @@ class AppIconButton extends StatelessWidget {
     child: FocusCard(
       onTap: onPressed,
       semanticLabel: label,
-      borderRadius: const BorderRadius.all(Radius.circular(24)),
-      color: Colors.transparent,
+      focusNode: focusNode,
+      onHighlight: onHighlight,
+      gradient: gradient,
+      borderRadius: const BorderRadius.all(Radius.circular(32)),
+      color: bordered ? const Color(0x99181A2B) : Colors.transparent,
       focusedScale: 1.1,
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: EdgeInsets.all(gradient == null ? 9 : 13),
         child: Icon(icon, size: 24, color: color),
       ),
     ),

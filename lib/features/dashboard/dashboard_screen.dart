@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
@@ -5,9 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/constants/app_info.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_button.dart';
+import '../../core/widgets/app_logo.dart';
 import '../../core/widgets/app_page.dart';
 import '../../core/widgets/clock.dart';
 import '../../core/widgets/focus_card.dart';
@@ -78,23 +79,21 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final wide = MediaQuery.sizeOf(context).width >= 600;
+    final width = MediaQuery.sizeOf(context).width;
+    final wide = width >= 900;
     return Row(
       children: [
-        const AppLogo(),
+        const AppLogo(size: 48),
         const SizedBox(width: 12),
-        Expanded(
-          child: Text(
-            AppInfo.name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.titleLarge
-                ?.copyWith(fontWeight: FontWeight.w800),
+        const Expanded(
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: AppWordmark(size: 22),
           ),
         ),
         if (wide) ...[const Clock(), const SizedBox(width: 20)],
         ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: wide ? 260 : 160),
+          constraints: BoxConstraints(maxWidth: wide ? 280 : 150),
           child: FocusCard(
             semanticLabel: 'Konto ${profile.name}, ${profile.statusText}',
             borderRadius: const BorderRadius.all(Radius.circular(28)),
@@ -120,6 +119,27 @@ class _Header extends StatelessWidget {
                   ],
                 ),
               ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 6),
+        Consumer(
+          builder: (context, ref, _) => AppIconButton(
+            icon: Icons.refresh_rounded,
+            label: 'Katalog aktualisieren',
+            bordered: true,
+            onPressed: () => unawaited(
+              ref.read(catalogSyncControllerProvider.notifier).refresh(),
+            ),
+          ),
+        ),
+        Consumer(
+          builder: (context, ref, _) => AppIconButton(
+            icon: Icons.logout_rounded,
+            label: 'Profil wechseln',
+            bordered: true,
+            onPressed: () => unawaited(
+              ref.read(profileRepositoryProvider).signOut(),
             ),
           ),
         ),
@@ -182,7 +202,7 @@ class _Tiles extends ConsumerWidget {
       title: 'Live-TV',
       subtitle: subtitle(MediaKind.live, 'Sender'),
       icon: Icons.live_tv_rounded,
-      colors: const [Color(0xFF2F6BFF), Color(0xFF1497B8)],
+      colors: const [AppColors.cyan, Color(0xFF3B82F6)],
       large: true,
       autofocus: true,
       loading: sync.pending.contains(MediaKind.live),
@@ -192,7 +212,7 @@ class _Tiles extends ConsumerWidget {
       title: 'Filme',
       subtitle: subtitle(MediaKind.movie, 'Filme'),
       icon: Icons.movie_rounded,
-      colors: const [Color(0xFF7A3FF2), Color(0xFFC2409C)],
+      colors: const [AppColors.violet, AppColors.pink],
       large: true,
       loading: sync.pending.contains(MediaKind.movie),
       onTap: () => openVod(context, MediaKind.movie),
@@ -201,7 +221,7 @@ class _Tiles extends ConsumerWidget {
       title: 'Serien',
       subtitle: subtitle(MediaKind.series, 'Serien'),
       icon: Icons.video_library_rounded,
-      colors: const [Color(0xFFD0403A), Color(0xFFC4650F)],
+      colors: const [Color(0xFF34D399), Color(0xFF0D9488)],
       large: true,
       loading: sync.pending.contains(MediaKind.series),
       onTap: () => openVod(context, MediaKind.series),

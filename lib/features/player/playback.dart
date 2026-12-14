@@ -7,6 +7,7 @@ import '../../data/repositories/user_data_repository.dart';
 import '../../data/xtream/xtream_credentials.dart';
 import '../catalog/catalog_providers.dart';
 import '../live/live_providers.dart';
+import 'player_engine.dart';
 import 'player_screen.dart';
 
 /// Was der Player abspielen soll.
@@ -21,6 +22,7 @@ class PlaybackRequest {
     this.next,
     this.channel,
     this.zap,
+    this.adopted,
   });
 
   PlaybackRequest.live(
@@ -28,7 +30,9 @@ class PlaybackRequest {
     Channel channel, {
     EpgProgram? program,
     List<Channel> lineup = const [],
+    PlayerEngine? adopted,
   }) : this(
+         adopted: adopted,
          uri: credentials.liveUri(channel.streamId),
          title: channel.name,
          subtitle: program?.title,
@@ -119,6 +123,10 @@ class PlaybackRequest {
   /// Nur bei Live.
   final Channel? channel;
 
+  /// Eine Vorschau, die schon läuft. Der Player übernimmt sie samt Verbindung
+  /// und gibt sie am Ende frei.
+  final PlayerEngine? adopted;
+
   /// Liefert den Sender, der in der Liste so viele Plätze weiter steht.
   final PlaybackRequest? Function(int step)? zap;
 }
@@ -150,6 +158,7 @@ extension PlayChannel on WidgetRef {
     Channel channel, {
     EpgProgram? program,
     List<Channel>? lineup,
+    PlayerEngine? adopted,
   }) async {
     final session = read(sessionProvider).value;
     if (session == null) return;
@@ -160,6 +169,7 @@ extension PlayChannel on WidgetRef {
         channel,
         program: program,
         lineup: lineup ?? _lineup(),
+        adopted: adopted,
       ),
     );
   }

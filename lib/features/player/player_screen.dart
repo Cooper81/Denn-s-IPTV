@@ -89,13 +89,14 @@ class _PlayerState extends ConsumerState<_Player> {
     super.initState();
     final settings =
         ref.read(playerSettingsProvider).value ?? const PlayerSettings();
-    _engine = ref.read(playerEngineProvider)(settings);
+    _engine = widget.request.adopted ?? ref.read(playerEngineProvider)(settings);
     _controller = PlaybackController(
       _engine,
       widget.request,
       settings: settings,
       onSettingsChanged: ref.read(playerSettingsProvider.notifier).change,
       userData: ref.read(currentSessionProvider)?.userData,
+      adopt: widget.request.adopted != null,
     )..addListener(_onPlaybackChanged);
     _lifecycle = AppLifecycleListener(onStateChange: _onLifecycle);
     unawaited(

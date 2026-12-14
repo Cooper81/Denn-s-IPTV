@@ -3,18 +3,22 @@ import 'package:material_ui/material_ui.dart';
 
 import '../platform/device.dart';
 import '../theme/app_theme.dart';
+import 'app_background.dart';
 import 'app_button.dart';
 import 'network_picture.dart';
 
 /// Hintergrund und Ränder jeder Seite. Fernseher schneiden oft den Bildrand ab,
 /// dort ist der Abstand deshalb größer.
 class AppPage extends ConsumerWidget {
-  const AppPage({super.key, required this.child, this.title, this.backdrop});
+  const AppPage({super.key, required this.child, this.title, this.trailing, this.backdrop});
 
   final Widget child;
 
   /// Mit Titel erscheint eine Kopfzeile samt Zurück-Knopf.
   final String? title;
+
+  /// Rechts in der Kopfzeile, zum Beispiel ein Suchfeld.
+  final Widget? trailing;
 
   /// Bild hinter dem Inhalt, stark abgedunkelt.
   final String? backdrop;
@@ -24,15 +28,9 @@ class AppPage extends ConsumerWidget {
     final isTv = ref.watch(isTvProvider);
     final canPop = ModalRoute.canPopOf(context) ?? false;
     return Scaffold(
-      body: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [AppColors.backgroundTop, AppColors.background],
-          ),
-        ),
-        child: _Backdrop(
+      body: Stack(
+        fit: StackFit.expand,
+        children: [const AppBackground(), _Backdrop(
           url: backdrop,
           child: SafeArea(
             minimum: isTv
@@ -50,19 +48,36 @@ class AppPage extends ConsumerWidget {
                             AppIconButton(
                               icon: Icons.arrow_back_rounded,
                               label: 'Zurück',
+                              bordered: true,
                               onPressed: () => Navigator.maybePop(context),
                             ),
-                            const SizedBox(width: 8),
+                            const SizedBox(width: 14),
                           ],
+                          Container(
+                            width: 5,
+                            height: 26,
+                            decoration: const BoxDecoration(
+                              borderRadius: BorderRadius.all(
+                                Radius.circular(3),
+                              ),
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [AppColors.cyan, AppColors.violet],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
                           Expanded(
                             child: Text(
                               title!,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: Theme.of(context).textTheme.headlineSmall
-                                  ?.copyWith(fontWeight: FontWeight.w700),
+                                  ?.copyWith(fontWeight: FontWeight.w800),
                             ),
                           ),
+                          ?trailing,
                         ],
                       ),
                       const SizedBox(height: 16),
@@ -70,7 +85,7 @@ class AppPage extends ConsumerWidget {
                     ],
                   ),
           ),
-        ),
+        )],
       ),
     );
   }
@@ -101,21 +116,4 @@ class _Backdrop extends StatelessWidget {
             child,
           ],
         );
-}
-
-class AppLogo extends StatelessWidget {
-  const AppLogo({super.key, this.size = 40});
-
-  final double size;
-
-  @override
-  Widget build(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.circular(size / 4),
-    child: Image.asset(
-      'assets/branding/icon_256.png',
-      width: size,
-      height: size,
-      excludeFromSemantics: true,
-    ),
-  );
 }

@@ -65,6 +65,7 @@ void main() {
     await app.start();
     await app.waitFor(find.text('Server-URL'));
     await tester.enterText(find.byType(TextFormField).at(1), 'ftp://x');
+    await tester.ensureVisible(find.widgetWithText(GestureDetector, 'Anmelden'));
     await tester.tap(find.widgetWithText(GestureDetector, 'Anmelden'));
     await tester.pump();
     expect(find.text('Die Server-Adresse ist ungültig.'), findsOneWidget);
@@ -133,6 +134,7 @@ void main() {
     await tester.tap(_iconButton('Anna bearbeiten'));
     await app.waitFor(find.text('Profil bearbeiten'));
     await tester.enterText(find.byType(TextFormField).first, 'Zoe');
+    await tester.ensureVisible(find.text('Speichern'));
     await tester.tap(find.text('Speichern'));
     await app.waitFor(_iconButton('Zoe löschen'));
     expect(app.passwords.values[1], 'geheim');

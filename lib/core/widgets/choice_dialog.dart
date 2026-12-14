@@ -36,9 +36,8 @@ Future<T?> choose<T>(
                 autofocus: key == selected,
                 focusedScale: 1.02,
                 borderRadius: const BorderRadius.all(Radius.circular(12)),
-                color: key == selected
-                    ? AppColors.accent
-                    : AppColors.surfaceHigh,
+                color: AppColors.surfaceHigh,
+                gradient: key == selected ? AppGradients.selected : null,
                 onTap: () => Navigator.pop(context, key),
                 child: Padding(
                   padding: const EdgeInsets.all(14),

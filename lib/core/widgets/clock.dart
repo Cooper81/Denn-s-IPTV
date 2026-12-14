@@ -37,12 +37,21 @@ class _ClockState extends State<Clock> {
   }
 
   @override
-  Widget build(BuildContext context) => Text(
-    DateFormat('HH:mm').format(DateTime.now()),
-    style: const TextStyle(
-      color: AppColors.textMuted,
-      fontSize: 18,
-      fontWeight: FontWeight.w600,
-    ),
-  );
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Text(
+          DateFormat('HH:mm').format(now),
+          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+        ),
+        Text(
+          DateFormat('EEEE, d. MMMM yyyy', 'de').format(now),
+          style: const TextStyle(color: AppColors.textMuted, fontSize: 13),
+        ),
+      ],
+    );
+  }
 }

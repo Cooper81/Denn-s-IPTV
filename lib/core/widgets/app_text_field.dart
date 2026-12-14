@@ -17,18 +17,21 @@ class AppTextField extends ConsumerStatefulWidget {
     required this.label,
     this.hint,
     this.autofocus = false,
+    this.icon,
     this.obscure = false,
     this.enabled = true,
     this.keyboardType,
     this.textInputAction = TextInputAction.next,
     this.validator,
     this.onSubmitted,
+    this.onChanged,
   });
 
   final TextEditingController controller;
   final String label;
   final String? hint;
   final bool autofocus;
+  final IconData? icon;
   final bool obscure;
   final bool enabled;
   final TextInputType? keyboardType;
@@ -37,6 +40,7 @@ class AppTextField extends ConsumerStatefulWidget {
 
   /// Ersetzt den Sprung zum nächsten Feld.
   final VoidCallback? onSubmitted;
+  final ValueChanged<String>? onChanged;
 
   @override
   ConsumerState<AppTextField> createState() => _AppTextFieldState();
@@ -92,11 +96,13 @@ class _AppTextFieldState extends ConsumerState<AppTextField> {
         keyboardType: widget.keyboardType,
         textInputAction: widget.textInputAction,
         validator: widget.validator,
+        onChanged: widget.onChanged,
         // Eigene Behandlung, damit der Fokus nicht vorher verloren geht.
         onEditingComplete: _submit,
         decoration: InputDecoration(
           labelText: widget.label,
           hintText: widget.hint,
+          prefixIcon: widget.icon == null ? null : Icon(widget.icon, size: 22),
         ),
       ),
     );
@@ -125,7 +131,7 @@ class _AppTextFieldState extends ConsumerState<AppTextField> {
             borderRadius: const BorderRadius.all(Radius.circular(12)),
             border: Border.all(
               color: _outer.hasPrimaryFocus
-                  ? AppColors.text
+                  ? AppColors.cyan
                   : Colors.transparent,
               width: 3,
             ),

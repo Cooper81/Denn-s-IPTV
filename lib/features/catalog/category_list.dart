@@ -24,7 +24,7 @@ List<_Entry> _entries(WidgetRef ref, MediaKind kind) => [
   (
     filter: const FavoriteItems(),
     name: 'Favoriten',
-    icon: Icons.star_rounded,
+    icon: Icons.favorite_rounded,
     count: ref.watch(favoriteIdsProvider(kind)).value?.length,
     locked: false,
   ),
@@ -43,7 +43,7 @@ List<_Entry> _entries(WidgetRef ref, MediaKind kind) => [
     (
       filter: CategoryItems(category.id),
       name: category.name,
-      icon: category.locked ? Icons.lock_rounded : null,
+      icon: category.locked ? Icons.lock_rounded : Icons.folder_open_rounded,
       count: category.count,
       locked: category.locked,
     ),
@@ -106,15 +106,17 @@ class _CategoryListState extends ConsumerState<CategoryList> {
             child: FocusCard(
               autofocus: isSelected,
               focusedScale: 1.02,
-              borderRadius: const BorderRadius.all(Radius.circular(12)),
-              color: isSelected ? AppColors.accent : Colors.transparent,
+              borderRadius: const BorderRadius.all(Radius.circular(14)),
+              color: Colors.transparent,
+              gradient: isSelected ? AppGradients.selectedFaint : null,
+              outline: isSelected ? AppGradients.outlineBrand : null,
               onTap: () => unawaited(_select(entry, isSelected: isSelected)),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: Row(
                   children: [
                     if (entry.icon case final icon?) ...[
-                      Icon(icon, size: 18),
+                      Icon(icon, size: 18, color: AppColors.textMuted),
                       const SizedBox(width: 8),
                     ],
                     Expanded(

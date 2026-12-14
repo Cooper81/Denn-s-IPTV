@@ -27,6 +27,7 @@ class PlaybackController extends ChangeNotifier {
     required this._settings,
     required this.onSettingsChanged,
     this.userData,
+    this._adopt = false,
   }) : _request = request {
     _engine
       ..onCompleted = _onCompleted
@@ -51,6 +52,9 @@ class PlaybackController extends ChangeNotifier {
 
   final PlayerEngine _engine;
   final UserDataRepository? userData;
+
+  /// Der Stream läuft schon und wird beim ersten Mal nicht neu geöffnet.
+  bool _adopt;
   final ValueChanged<PlayerSettings> onSettingsChanged;
 
   /// Angezeigte Position, beim Spulen schon das Ziel.
@@ -143,6 +147,11 @@ class PlaybackController extends ChangeNotifier {
   }
 
   Future<void> _open(int token, Duration from) async {
+    if (_adopt) {
+      _adopt = false;
+      if (token == _openToken && !_disposed) _accepting = true;
+      return;
+    }
     await _engine.open(
       _request.uri,
       _settings,

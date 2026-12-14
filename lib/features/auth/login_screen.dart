@@ -1,12 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/constants/app_info.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_button.dart';
+import '../../core/widgets/app_logo.dart';
 import '../../core/widgets/app_page.dart';
 import '../../core/widgets/app_text_field.dart';
 import '../../core/widgets/focus_card.dart';
+import '../../core/widgets/glass.dart';
 import '../../data/database/app_database.dart';
 import '../../data/providers.dart';
 import '../../data/xtream/xtream_credentials.dart';
@@ -114,8 +115,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           child: LayoutBuilder(
             builder: (context, constraints) {
               final form = ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 460),
-                child: _buildForm(),
+                constraints: const BoxConstraints(maxWidth: 480),
+                child: GlassPanel(
+                  borderRadius: const BorderRadius.all(Radius.circular(24)),
+                  outline: AppGradients.outlineBrand,
+                  padding: const EdgeInsets.all(24),
+                  child: _buildForm(),
+                ),
               );
               if (constraints.maxWidth < 760) return Center(child: form);
               return Row(
@@ -139,7 +145,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        const Text(
+          'Xtream Codes Login',
+          style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 4),
+        const Text(
+          'Gib die Zugangsdaten deines Anbieters ein.',
+          style: TextStyle(color: AppColors.textMuted),
+        ),
+        const SizedBox(height: 20),
         AppTextField(
+          icon: Icons.label_outline_rounded,
           controller: _name,
           label: 'Profilname',
           hint: 'z. B. Wohnzimmer',
@@ -147,6 +164,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         ),
         const SizedBox(height: 12),
         AppTextField(
+          icon: Icons.dns_outlined,
           controller: _server,
           label: 'Server-URL',
           hint: 'http://server.de:8080',
@@ -155,12 +173,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         ),
         const SizedBox(height: 12),
         AppTextField(
+          icon: Icons.person_outline_rounded,
           controller: _username,
           label: 'Benutzername',
           validator: _required,
         ),
         const SizedBox(height: 12),
         AppTextField(
+          icon: Icons.lock_outline_rounded,
           controller: _password,
           label: 'Passwort',
           hint: _isNew ? null : 'Unverändert lassen',
@@ -192,9 +212,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     color: AppColors.textMuted,
                   ),
                   const SizedBox(width: 8),
-                  Text(
-                    _showPassword ? 'Passwort verbergen' : 'Passwort zeigen',
-                    style: const TextStyle(color: AppColors.textMuted),
+                  Flexible(
+                    child: Text(
+                      _showPassword ? 'Passwort verbergen' : 'Passwort zeigen',
+                      style: const TextStyle(color: AppColors.textMuted),
+                    ),
                   ),
                 ],
               ),
@@ -231,6 +253,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               ? 'Anmelden'
               : 'Speichern',
           primary: true,
+          icon: _busy ? null : Icons.login_rounded,
           busy: _busy,
           onPressed: _submit,
         ),
@@ -244,21 +267,27 @@ class _Welcome extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final texts = Theme.of(context).textTheme;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const AppLogo(size: 88),
+        const AppLogo(size: 128),
         const SizedBox(height: 20),
-        Text(
-          AppInfo.name,
-          style: texts.headlineLarge?.copyWith(fontWeight: FontWeight.w800),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          'Melde dich mit den Xtream-Zugangsdaten deines Anbieters an.',
-          style: texts.bodyLarge?.copyWith(color: AppColors.textMuted),
+        const AppWordmark(size: 34),
+        const SizedBox(height: 14),
+        GlassPanel(
+          borderRadius: const BorderRadius.all(Radius.circular(20)),
+          outline: AppGradients.outlineBrand,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+          child: const Text(
+            'LIVE TV  ·  FILME  ·  SERIEN',
+            style: TextStyle(
+              color: AppColors.cyan,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.6,
+            ),
+          ),
         ),
       ],
     );

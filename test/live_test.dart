@@ -77,8 +77,15 @@ void main() {
 
     await app.press(_down);
     expect(app.focusedText, contains('Sender 2'));
+    // Erstes OK startet die Vorschau, zweites das Vollbild.
     await app.press(_ok);
+    expect(app.played, isEmpty);
+    expect(app.engine.opened.single.path, '/live/anna/geheim/2.ts');
+    expect(find.text('Nochmal tippen für Vollbild'), findsOneWidget);
+    await app.press(_ok);
+    expect(app.engine.disposed, isFalse, reason: 'geht an den Player');
     expect(app.played.single.title, 'Sender 2');
+    expect(app.played.single.adopted, same(app.engine));
     expect(app.played.single.subtitle, 'Läuft');
     expect(app.played.single.isLive, isTrue);
     expect(app.played.single.uri.path, '/live/anna/geheim/2.ts');

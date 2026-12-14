@@ -5,18 +5,20 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/platform/device.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/utils/time_text.dart';
-import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_page.dart';
+import '../../core/widgets/app_text_field.dart';
 import '../../core/widgets/focus_column.dart';
+import '../../core/widgets/glass.dart';
 import '../../core/widgets/message_view.dart';
 import '../../data/database/app_database.dart';
+import '../../data/providers.dart';
 import '../catalog/catalog_providers.dart';
 import '../catalog/category_list.dart';
-import '../epg/channel_program_screen.dart';
-import '../epg/program_progress.dart';
-import 'channel_logo.dart';
+import '../player/playback.dart';
+import '../player/player_engine.dart';
+import '../player/player_settings.dart';
 import 'channel_tile.dart';
+import 'live_preview.dart';
 import 'live_providers.dart';
 
 Future<void> openLive(BuildContext context) => Navigator.push(
@@ -36,17 +38,44 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
   final _channels = FocusColumnController();
   final _details = FocusColumnController();
   final _highlighted = ValueNotifier<Channel?>(null);
+  final _search = TextEditingController();
+  late final AppLifecycleListener _lifecycle;
+
+  /// Vorschau im Detailbereich. Viele Anbieter erlauben nur eine Verbindung,
+  /// deshalb gibt es höchstens eine und sie endet mit dem Vollbild.
+  PlayerEngine? _engine;
+  Channel? _previewed;
 
   /// Der Fokus soll in die Senderliste springen, sobald sie geladen ist.
   bool _enterPending = true;
+  String _query = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onHide: _stopPreview);
+  }
 
   @override
   void dispose() {
+    _lifecycle.dispose();
+    final engine = _engine;
+    if (engine != null) unawaited(engine.dispose());
     _categories.dispose();
     _channels.dispose();
     _details.dispose();
     _highlighted.dispose();
+    _search.dispose();
     super.dispose();
+  }
+
+  void _stopPreview() {
+    final engine = _engine;
+    if (engine == null) return;
+    _engine = null;
+    _previewed = null;
+    unawaited(engine.dispose());
+    if (mounted) setState(() {});
   }
 
   void _select(CatalogFilter filter) {
@@ -68,11 +97,60 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
     _channels.enter(toFirst: true);
   }
 
+  Future<void> _preview(Channel channel) async {
+    final session = ref.read(sessionProvider).value;
+    if (session == null) return;
+    final settings =
+        ref.read(playerSettingsProvider).value ?? const PlayerSettings();
+    final engine = _engine ??= ref.read(playerEngineProvider)(settings);
+    setState(() => _previewed = channel);
+    unawaited(engine.setVolume(settings.volume));
+    await engine.open(session.credentials.liveUri(channel.streamId), settings);
+  }
+
+  /// Erst tippen startet die Vorschau, nochmal tippen das Vollbild.
+  void _open(Channel channel, EpgProgram? program, {required bool preview}) {
+    if (preview && _previewed?.streamId != channel.streamId) {
+      unawaited(_preview(channel));
+      return;
+    }
+    _fullscreen(channel, program);
+  }
+
+  void _fullscreen(Channel channel, [EpgProgram? program]) {
+    // Der Player übernimmt die laufende Vorschau samt Verbindung.
+    final adopted = _previewed?.streamId == channel.streamId ? _engine : null;
+    if (adopted != null) {
+      _engine = null;
+      _previewed = null;
+      setState(() {});
+    } else {
+      _stopPreview();
+    }
+    unawaited(
+      ref.playLive(context, channel, program: program, adopted: adopted),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final isTv = ref.watch(isTvProvider);
     return AppPage(
       title: 'Live-TV',
+      trailing: MediaQuery.sizeOf(context).width < 600
+          ? null
+          : SizedBox(
+              width: 280,
+              child: AppTextField(
+                controller: _search,
+                label: 'Sender suchen',
+                hint: 'Sender suchen …',
+                icon: Icons.search_rounded,
+                textInputAction: TextInputAction.search,
+                onChanged: (value) => setState(() => _query = value.trim()),
+                onSubmitted: () => _channels.enter(toFirst: true),
+              ),
+            ),
       child: LayoutBuilder(
         builder: (context, constraints) {
           final showCategories = constraints.maxWidth >= 600;
@@ -80,7 +158,10 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
           final list = _ChannelList(
             highlighted: _highlighted,
             showActions: !isTv || !showDetails,
+            query: _query,
             onShown: _onChannelsShown,
+            onOpen: (channel, program) =>
+                _open(channel, program, preview: showDetails),
           );
           if (!showCategories) {
             return Column(
@@ -96,37 +177,54 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               SizedBox(
-                width: showDetails ? 220 : 190,
-                child: FocusColumn(
-                  controller: _categories,
-                  right: _channels,
-                  child: CategoryList(
-                    kind: MediaKind.live,
-                    onSelected: _select,
+                width: showDetails ? 230 : 190,
+                child: GlassPanel(
+                  child: FocusColumn(
+                    controller: _categories,
+                    right: _channels,
+                    child: CategoryList(
+                      kind: MediaKind.live,
+                      onSelected: _select,
+                    ),
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 12),
               Expanded(
-                child: FocusColumn(
-                  controller: _channels,
-                  left: _categories,
-                  right: _details,
-                  child: list,
+                child: GlassPanel(
+                  child: FocusColumn(
+                    controller: _channels,
+                    left: _categories,
+                    right: _details,
+                    child: list,
+                  ),
                 ),
               ),
               if (showDetails) ...[
                 const SizedBox(width: 12),
                 SizedBox(
-                  width: constraints.maxWidth * 0.3,
-                  child: FocusColumn(
-                    controller: _details,
-                    left: _channels,
-                    child: ValueListenableBuilder(
-                      valueListenable: _highlighted,
-                      builder: (context, channel, _) => channel == null
-                          ? const SizedBox()
-                          : _Details(channel, showActions: isTv),
+                  width: constraints.maxWidth * 0.36,
+                  child: GlassPanel(
+                    outline: AppGradients.outlineBrand,
+                    child: FocusColumn(
+                      controller: _details,
+                      left: _channels,
+                      child: ValueListenableBuilder(
+                        valueListenable: _highlighted,
+                        builder: (context, channel, _) => channel == null
+                            ? const SizedBox()
+                            : LiveDetails(
+                                channel: channel,
+                                engine: _engine,
+                                previewed: _previewed,
+                                showActions: isTv,
+                                onFullscreen: () {
+                                  if (_previewed case final previewed?) {
+                                    _fullscreen(previewed);
+                                  }
+                                },
+                              ),
+                      ),
                     ),
                   ),
                 ),
@@ -143,14 +241,18 @@ class _ChannelList extends ConsumerWidget {
   const _ChannelList({
     required this.highlighted,
     required this.showActions,
+    required this.query,
     required this.onShown,
+    required this.onOpen,
   });
 
   final ValueNotifier<Channel?> highlighted;
   final bool showActions;
+  final String query;
 
   /// Nach jedem Aufbau, die Zeilen sind dann anwählbar.
   final ValueChanged<List<Channel>> onShown;
+  final void Function(Channel channel, EpgProgram? program) onOpen;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -164,24 +266,34 @@ class _ChannelList extends ConsumerWidget {
         onRetry: () => ref.invalidate(channelsProvider(filter)),
       );
     }
-    final items = channels.value;
-    if (items == null) {
+    final all = channels.value;
+    if (all == null) {
       return const Center(child: CircularProgressIndicator());
     }
+    final needle = query.toLowerCase();
+    final items = needle.isEmpty
+        ? all
+        : [
+            for (final channel in all)
+              if (channel.name.toLowerCase().contains(needle)) channel,
+          ];
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (context.mounted) onShown(items);
     });
     if (items.isEmpty) {
       return MessageView(
-        filter is FavoriteItems
-            ? 'Noch keine Favoriten. Markiere Sender mit dem Stern.'
+        needle.isNotEmpty
+            ? 'Kein Sender passt zur Suche.'
+            : filter is FavoriteItems
+            ? 'Noch keine Favoriten. Markiere Sender mit dem Herz.'
             : 'Hier gibt es keine Sender.',
         icon: Icons.tv_off_rounded,
       );
     }
     return ListView.builder(
       // Jede Kategorie beginnt oben.
-      key: ValueKey(filter),
+      key: ValueKey((filter, needle)),
+      padding: const EdgeInsets.symmetric(vertical: 4),
       itemExtent: ChannelTile.height,
       itemCount: items.length,
       itemBuilder: (context, index) {
@@ -189,122 +301,12 @@ class _ChannelList extends ConsumerWidget {
         return ChannelTile(
           channel,
           key: ValueKey(channel.streamId),
+          number: channel.number ?? index + 1,
           showActions: showActions,
           onHighlight: () => highlighted.value = channel,
+          onOpen: (program) => onOpen(channel, program),
         );
       },
-    );
-  }
-}
-
-/// Laufende und nächste Sendung des gewählten Senders.
-class _Details extends ConsumerWidget {
-  const _Details(this.channel, {required this.showActions});
-
-  final Channel channel;
-  final bool showActions;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final programs = ref.watch(nowNextProvider(channel));
-    final now = ref.watch(currentMinuteProvider);
-    final current = programs.value?.now;
-    final next = programs.value?.next;
-    final favorite =
-        ref
-            .watch(favoriteIdsProvider(MediaKind.live))
-            .value
-            ?.contains(channel.streamId) ??
-        false;
-    const muted = TextStyle(color: AppColors.textMuted);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ChannelLogo(channel, width: 120, height: 64),
-                const SizedBox(height: 12),
-                Text(
-                  channel.name,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                if (current != null) ...[
-                  Text(
-                    timeRangeText(current.start, current.stop),
-                    style: muted,
-                  ),
-                  Text(
-                    current.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  ProgramProgress(current, now: now),
-                  if (current.description case final text?) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      text,
-                      maxLines: 4,
-                      overflow: TextOverflow.ellipsis,
-                      style: muted,
-                    ),
-                  ],
-                ] else if (next == null && !programs.isLoading)
-                  const Text('Keine Programmdaten', style: muted),
-                if (next != null) ...[
-                  const SizedBox(height: 12),
-                  Text('Danach · ${timeText(next.start)}', style: muted),
-                  Text(
-                    next.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
-        if (showActions)
-          Padding(
-            padding: const EdgeInsets.all(8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 10,
-              children: [
-                AppButton(
-                  label: channel.archiveDays > 0
-                      ? 'Programm & Archiv'
-                      : 'Programm',
-                  icon: Icons.event_note_rounded,
-                  onPressed: () => openChannelProgram(context, channel),
-                ),
-                AppButton(
-                  label: favorite ? 'Favorit entfernen' : 'Zu Favoriten',
-                  icon: favorite
-                      ? Icons.star_rounded
-                      : Icons.star_border_rounded,
-                  onPressed: () => unawaited(
-                    ref.toggleFavorite(MediaKind.live, channel.streamId),
-                  ),
-                ),
-              ],
-            ),
-          ),
-      ],
     );
   }
 }

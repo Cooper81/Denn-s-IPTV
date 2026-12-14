@@ -140,7 +140,7 @@ class FavoriteButton extends ConsumerWidget {
         false;
     return AppButton(
       label: favorite ? 'Favorit entfernen' : 'Zu Favoriten',
-      icon: favorite ? Icons.star_rounded : Icons.star_border_rounded,
+      icon: favorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
       onPressed: () => ref.toggleFavorite(item.kind, item.id),
     );
   }

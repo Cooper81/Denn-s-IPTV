@@ -8,6 +8,7 @@ import '../../core/utils/time_text.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/choice_dialog.dart';
 import '../../core/widgets/focus_card.dart';
+import '../../core/widgets/glass.dart';
 import '../../data/database/app_database.dart';
 import '../catalog/catalog_providers.dart';
 import '../epg/program_progress.dart';
@@ -206,8 +207,8 @@ class PlayerControls extends ConsumerWidget {
                 if (channel != null)
                   _ControlButton(
                     icon: isFavorite
-                        ? Icons.star_rounded
-                        : Icons.star_border_rounded,
+                        ? Icons.favorite_rounded
+                        : Icons.favorite_border_rounded,
                     label: 'Favorit',
                     onTap: () => unawaited(
                       ref.toggleFavorite(MediaKind.live, channel.streamId),
@@ -330,9 +331,18 @@ class _Header extends StatelessWidget {
           AppIconButton(
             icon: Icons.arrow_back_rounded,
             label: 'Zurück',
+            bordered: true,
             onPressed: onBack,
           ),
-        if (channel != null) ChannelLogo(channel, width: 72, height: 44),
+        if (channel != null)
+          Container(
+            padding: const EdgeInsets.all(4),
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.all(Radius.circular(9)),
+            ),
+            child: ChannelLogo(channel, width: 56, height: 36),
+          ),
         Expanded(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -360,11 +370,28 @@ class _Header extends StatelessWidget {
           ),
         ),
         if (request.isLive)
-          const Text(
-            'LIVE',
-            style: TextStyle(
-              color: AppColors.error,
-              fontWeight: FontWeight.w800,
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              color: Color(0x33EF4444),
+              borderRadius: BorderRadius.all(Radius.circular(14)),
+            ),
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 6,
+                children: [
+                  Icon(Icons.circle, size: 9, color: AppColors.error),
+                  Text(
+                    'LIVE',
+                    style: TextStyle(
+                      color: AppColors.error,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
       ],
@@ -386,9 +413,12 @@ class _NowNext extends ConsumerWidget {
     final current = programs.value?.now;
     final next = programs.value?.next;
     return SizedBox(
-      height: 62,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.end,
+      height: 96,
+      child: GlassPanel(
+        borderRadius: const BorderRadius.all(Radius.circular(18)),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 4,
         children: [
@@ -419,6 +449,7 @@ class _NowNext extends ConsumerWidget {
             ProgramProgress(current, now: now),
           ],
         ],
+      ),
       ),
     );
   }
@@ -474,7 +505,7 @@ class _SeekBarState extends State<_SeekBar> {
                       value: within(position),
                       secondaryTrackValue: within(widget.engine.buffered.value),
                       max: total,
-                      activeColor: AppColors.accentBright,
+                      activeColor: AppColors.violet,
                       inactiveColor: const Color(0x40FFFFFF),
                       secondaryActiveColor: const Color(0x66FFFFFF),
                       onChanged: (value) {
@@ -518,8 +549,8 @@ class _ControlButton extends StatelessWidget {
     focusNode: focusNode,
     onTap: onTap,
     semanticLabel: semanticLabel,
-    borderRadius: const BorderRadius.all(Radius.circular(12)),
-    color: const Color(0x33FFFFFF),
+    borderRadius: const BorderRadius.all(Radius.circular(18)),
+    color: const Color(0xB3181A2B),
     child: SizedBox(
       width: 78,
       child: Padding(

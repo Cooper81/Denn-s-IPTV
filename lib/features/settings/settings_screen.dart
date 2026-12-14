@@ -64,7 +64,7 @@ class _Section extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: const BoxDecoration(
-      color: AppColors.surface,
+      color: AppColors.glass,
       borderRadius: AppTheme.radius,
     ),
     child: Padding(

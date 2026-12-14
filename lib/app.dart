@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'core/constants/app_info.dart';
 import 'core/theme/app_theme.dart';
 import 'core/widgets/app_button.dart';
+import 'core/widgets/app_logo.dart';
 import 'core/widgets/app_page.dart';
 import 'core/widgets/app_shortcuts.dart';
 import 'data/database/app_database.dart';

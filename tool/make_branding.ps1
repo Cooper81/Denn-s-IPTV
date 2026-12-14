@@ -6,33 +6,41 @@ $out = Join-Path $root 'assets\branding'
 $bannerDir = Join-Path $root 'android\app\src\main\res\drawable-xhdpi'
 New-Item -ItemType Directory -Force $out, $bannerDir | Out-Null
 
-$dark = [Drawing.Color]::FromArgb(255, 11, 14, 24)
-$blue = [Drawing.Color]::FromArgb(255, 63, 124, 255)
-$cyan = [Drawing.Color]::FromArgb(255, 37, 211, 214)
+$dark = [Drawing.Color]::FromArgb(255, 5, 6, 13)
+$cyan = [Drawing.Color]::FromArgb(255, 34, 211, 238)
+$violet = [Drawing.Color]::FromArgb(255, 139, 92, 246)
+$pink = [Drawing.Color]::FromArgb(255, 236, 72, 153)
 
-function New-RoundedPath([single]$x, [single]$y, [single]$w, [single]$h, [single]$r) {
-  $p = New-Object Drawing.Drawing2D.GraphicsPath
-  $d = 2 * $r
-  $p.AddArc($x, $y, $d, $d, 180, 90)
-  $p.AddArc($x + $w - $d, $y, $d, $d, 270, 90)
-  $p.AddArc($x + $w - $d, $y + $h - $d, $d, $d, 0, 90)
-  $p.AddArc($x, $y + $h - $d, $d, $d, 90, 90)
-  $p.CloseFigure()
-  $p
-}
-
-# Bildschirm mit Play-Dreieck, zentriert um (cx, cy); s ist die Breite.
+# Sechseck mit drei Streifen im Verlauf Cyan, Violett, Pink; s ist die Breite.
 function Add-Mark($g, [single]$cx, [single]$cy, [single]$s) {
-  $h = $s * 0.68
-  $rect = New-Object Drawing.RectangleF ($cx - $s / 2), ($cy - $h / 2), $s, $h
-  $brush = New-Object Drawing.Drawing2D.LinearGradientBrush $rect, $blue, $cyan, 30
-  $g.FillPath($brush, (New-RoundedPath $rect.X $rect.Y $s $h ($s * 0.13)))
-  $t = $s * 0.17
-  $points = [Drawing.PointF[]]@(
-    (New-Object Drawing.PointF ($cx - $t * 0.75), ($cy - $t)),
-    (New-Object Drawing.PointF ($cx + $t * 1.05), $cy),
-    (New-Object Drawing.PointF ($cx - $t * 0.75), ($cy + $t)))
-  $g.FillPolygon([Drawing.Brushes]::White, $points)
+  $rect = New-Object Drawing.RectangleF ($cx - $s / 2), ($cy - $s / 2), $s, $s
+  $brush = New-Object Drawing.Drawing2D.LinearGradientBrush $rect, $cyan, $pink, 35
+  $blend = New-Object Drawing.Drawing2D.ColorBlend 3
+  $blend.Colors = [Drawing.Color[]]@($cyan, $violet, $pink)
+  $blend.Positions = [single[]]@(0, 0.5, 1)
+  $brush.InterpolationColors = $blend
+  $r = $s * 0.44
+  $points = New-Object 'System.Collections.Generic.List[Drawing.PointF]'
+  for ($i = 0; $i -lt 6; $i++) {
+    $a = [Math]::PI / 3 * $i - [Math]::PI / 2
+    $points.Add((New-Object Drawing.PointF ($cx + $r * [Math]::Cos($a)), ($cy + $r * [Math]::Sin($a))))
+  }
+  $hex = $points.ToArray()
+  # weicher Schein
+  for ($k = 4; $k -ge 1; $k--) {
+    $glow = New-Object Drawing.Pen ([Drawing.Color]::FromArgb(22, $violet)), ($s * 0.05 * $k)
+    $glow.LineJoin = 'Round'
+    $g.DrawPolygon($glow, $hex)
+  }
+  $g.FillPolygon((New-Object Drawing.SolidBrush ([Drawing.Color]::FromArgb(255, 8, 9, 20))), $hex)
+  $pen = New-Object Drawing.Pen $brush, ($s * 0.05)
+  $pen.LineJoin = 'Round'
+  $g.DrawPolygon($pen, $hex)
+  $bar = New-Object Drawing.Pen $brush, ($s * 0.065)
+  $bar.StartCap = 'Round'; $bar.EndCap = 'Round'
+  foreach ($x in -0.14, 0, 0.14) {
+    $g.DrawLine($bar, ($cx + $s * ($x + 0.06)), ($cy - $s * 0.19), ($cx + $s * ($x - 0.06)), ($cy + $s * 0.19))
+  }
 }
 
 function New-Canvas([int]$w, [int]$h, $color) {
@@ -46,18 +54,18 @@ function New-Canvas([int]$w, [int]$h, $color) {
 
 foreach ($size in 1024, 256) {
   $bmp, $g = New-Canvas $size $size $dark
-  Add-Mark $g ($size / 2) ($size / 2) ($size * 0.7)
+  Add-Mark $g ($size / 2) ($size / 2) ($size * 0.8)
   $bmp.Save((Join-Path $out "icon_$size.png")); $g.Dispose(); $bmp.Dispose()
 }
 
 # Adaptives Android-Icon: Motiv bleibt innerhalb der sicheren Zone.
 $bmp, $g = New-Canvas 1024 1024 ([Drawing.Color]::Transparent)
-Add-Mark $g 512 512 560
+Add-Mark $g 512 512 620
 $bmp.Save((Join-Path $out 'icon_foreground.png')); $g.Dispose(); $bmp.Dispose()
 
 # Der TV-Launcher erwartet 320x180 Pixel in xhdpi.
 $bmp, $g = New-Canvas 320 180 $dark
-Add-Mark $g 72 90 92
+Add-Mark $g 72 90 96
 $font = New-Object Drawing.Font 'Segoe UI Semibold', 27, ([Drawing.FontStyle]::Regular), ([Drawing.GraphicsUnit]::Pixel)
 $g.DrawString("Denn's IPTV", $font, [Drawing.Brushes]::White, 130, 71)
 $bmp.Save((Join-Path $bannerDir 'tv_banner.png')); $g.Dispose(); $bmp.Dispose()

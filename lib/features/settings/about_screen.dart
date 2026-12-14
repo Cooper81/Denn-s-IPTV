@@ -7,6 +7,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import '../../core/constants/app_info.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_button.dart';
+import '../../core/widgets/app_logo.dart';
 import '../../core/widgets/app_page.dart';
 import '../../core/widgets/focus_card.dart';
 import '../../core/widgets/message_view.dart';
@@ -46,10 +47,7 @@ class AboutScreen extends ConsumerWidget {
               children: [
                 const AppLogo(size: 88),
                 const SizedBox(height: 14),
-                const Text(
-                  AppInfo.name,
-                  style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800),
-                ),
+                const AppWordmark(size: 28),
                 Text(version == null ? '' : 'Version $version', style: muted),
                 const SizedBox(height: 16),
                 const Text(

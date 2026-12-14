@@ -92,6 +92,12 @@ Future<void> _openLive(AppHarness app) async {
   await app.tester.tap(find.text('Live-TV'));
   await app.waitFor(find.text('Sender 2'));
   await app.tester.tap(find.text('Sender 2').first);
+  if (app.tester.view.physicalSize.width >= 820) {
+    // Erst tippen startet die Vorschau, nochmal tippen das Vollbild.
+    await app.tester.pump();
+    expect(app.engine.opened, hasLength(1));
+    await app.tester.tap(find.text('Sender 2').first);
+  }
   await app.waitFor(find.byType(PlayerScreen));
   await app.waitFor(find.byKey(const ValueKey('video')));
 }
@@ -169,7 +175,7 @@ void main() {
     }
     expect(app.focusedText, 'Favorit');
     await app.press(_ok);
-    await app.waitFor(find.byIcon(Icons.star_rounded));
+    await app.waitFor(find.byIcon(Icons.favorite_rounded));
     await app.press(_back);
     expect(_opacity(tester), 0);
     expect(find.byType(PlayerScreen), findsOneWidget);

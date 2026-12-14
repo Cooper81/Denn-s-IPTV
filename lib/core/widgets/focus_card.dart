@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
+import 'glass.dart';
 
 /// Grundbaustein für alles Anwählbare. Fokus per Fernbedienung oder Tastatur
 /// zeigt einen Rahmen und vergrößert leicht, Maus und Touch funktionieren auch.
@@ -13,7 +14,9 @@ class FocusCard extends StatefulWidget {
     this.focusNode,
     this.borderRadius = AppTheme.radius,
     this.focusedScale = 1.04,
-    this.color = AppColors.surface,
+    this.color = AppColors.glass,
+    this.outline,
+    this.fillOnFocus = true,
     this.gradient,
     this.semanticLabel,
     this.onHighlight,
@@ -29,6 +32,13 @@ class FocusCard extends StatefulWidget {
   final double focusedScale;
   final Color color;
   final Gradient? gradient;
+
+  /// Angewählt wird die Fläche mit dem Verlauf gefüllt, sonst nur umrandet.
+  final bool fillOnFocus;
+
+  /// Kante im Ruhezustand. Ohne Angabe eine unauffällige, bei durchsichtigen
+  /// Karten gar keine.
+  final Gradient? outline;
   final String? semanticLabel;
 
   /// Meldet, wenn die Karte angewählt oder mit der Maus überfahren wird.
@@ -40,6 +50,9 @@ class FocusCard extends StatefulWidget {
 
 class _FocusCardState extends State<FocusCard> {
   static const _duration = Duration(milliseconds: 140);
+  static const _whiteOutline = LinearGradient(
+    colors: [Colors.white, Colors.white],
+  );
 
   /// Zeitpunkt des letzten Fokuswechsels, gemeinsam für alle Karten.
   static DateTime _lastFocusChange = DateTime(0);
@@ -66,6 +79,14 @@ class _FocusCardState extends State<FocusCard> {
   @override
   Widget build(BuildContext context) {
     final enabled = widget.onTap != null;
+    // Auf farbigen Flächen ginge ein bunter Rahmen unter.
+    final hasFill = widget.gradient != null;
+    final outline = _focused
+        ? (hasFill ? _whiteOutline : AppGradients.brand)
+        : widget.outline ??
+              (hasFill || widget.color == Colors.transparent
+                  ? null
+                  : AppGradients.outline);
     return Semantics(
       button: true,
       enabled: enabled,
@@ -94,31 +115,47 @@ class _FocusCardState extends State<FocusCard> {
             scale: _focused ? widget.focusedScale : 1,
             duration: _duration,
             curve: Curves.easeOut,
-            child: AnimatedContainer(
-              duration: _duration,
+            child: CustomPaint(
+              foregroundPainter: outline == null
+                  ? null
+                  : OutlinePainter(
+                      gradient: outline,
+                      borderRadius: widget.borderRadius,
+                      width: _focused ? 3 : 1,
+                    ),
+              child: DecoratedBox(
               decoration: BoxDecoration(
-                color: widget.gradient == null ? widget.color : null,
-                gradient: widget.gradient,
+                color: hasFill || (_focused && widget.fillOnFocus) ? null : widget.color,
+                gradient:
+                    widget.gradient ??
+                    (_focused && widget.fillOnFocus ? AppGradients.selected : null),
                 borderRadius: widget.borderRadius,
                 boxShadow: [
                   if (_focused)
                     BoxShadow(
-                      color: AppColors.accent.withValues(alpha: 0.5),
+                      color: AppColors.violet.withValues(alpha: 0.45),
                       blurRadius: 24,
                     ),
                 ],
               ),
-              foregroundDecoration: BoxDecoration(
-                borderRadius: widget.borderRadius,
-                color: _hovered && !_focused
-                    ? Colors.white.withValues(alpha: 0.06)
-                    : null,
-                border: Border.all(
-                  color: _focused ? Colors.white : Colors.transparent,
-                  width: 3,
+              child: DecoratedBox(
+                position: DecorationPosition.foreground,
+                decoration: BoxDecoration(
+                  borderRadius: widget.borderRadius,
+                  color: _hovered && !_focused
+                      ? Colors.white.withValues(alpha: 0.06)
+                      : null,
+                ),
+                // Platz für den Rahmen, damit er den Inhalt nicht verdeckt.
+                child: Padding(
+                  padding: const EdgeInsets.all(3),
+                  child: Opacity(
+                    opacity: enabled ? 1 : 0.5,
+                    child: widget.child,
+                  ),
                 ),
               ),
-              child: Opacity(opacity: enabled ? 1 : 0.5, child: widget.child),
+            ),
             ),
           ),
         ),
