@@ -47,8 +47,8 @@
   ol{padding-left:20px;color:var(--muted)} ol li{margin:6px 0} ol b{color:var(--text)}
   code{background:rgba(255,255,255,.08);border-radius:6px;padding:1px 6px;font-size:14px}
   footer{border-top:1px solid var(--line);margin-top:40px;padding:24px 0 40px;color:var(--muted);font-size:14px}
-  .shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
-  .shots figure{margin:0}
+  .shots{display:flex;flex-wrap:wrap;justify-content:center;gap:16px}
+  .shots figure{margin:0;flex:0 1 calc((100% - 32px)/3);min-width:280px}
   .shots a{display:block;border:1px solid var(--line);border-radius:16px;overflow:hidden;line-height:0}
   .shots a:hover{border-color:var(--cyan)}
   .shots img{width:100%;height:auto}
