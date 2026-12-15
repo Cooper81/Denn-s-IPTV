@@ -78,7 +78,7 @@ Future<AppHarness> _start(
   await app.addProfile('Anna');
   await app.start();
   // Auf kleinen Displays sind nicht alle Kacheln sichtbar.
-  await app.waitFor(find.text('5 Sender'));
+  await app.waitForCatalog();
   return app;
 }
 
@@ -89,7 +89,7 @@ Future<void> _settle(AppHarness app) async {
 }
 
 Future<void> _openLive(AppHarness app) async {
-  await app.tester.tap(find.text('Live-TV'));
+  await app.tester.tap(find.text('LIVE-TV'));
   await app.waitFor(find.text('Sender 2'));
   await app.tester.tap(find.text('Sender 2').first);
   if (app.tester.view.physicalSize.width >= 820) {
@@ -103,7 +103,7 @@ Future<void> _openLive(AppHarness app) async {
 }
 
 Future<void> _openMovie(AppHarness app) async {
-  await app.tester.tap(find.text('Filme'));
+  await app.tester.tap(find.text('FILME'));
   await app.waitFor(find.text('Film'));
   await app.tester.tap(find.text('Film'));
   await app.waitFor(find.text('Abspielen'));
@@ -390,7 +390,7 @@ void main() {
         duration: _hour,
       ),
     );
-    await tester.tap(find.text('Serien'));
+    await tester.tap(find.text('SERIEN'));
     await app.waitFor(find.text('Die Serie'));
     await tester.tap(find.text('Die Serie'));
     await app.waitFor(find.text('S1 F1 weitersehen'));

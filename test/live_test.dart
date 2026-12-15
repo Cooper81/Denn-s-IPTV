@@ -57,12 +57,12 @@ Future<AppHarness> _start(
   _fillServer(app);
   await app.addProfile('Anna');
   await app.start();
-  await app.waitFor(find.text('102 Sender'));
+  await app.waitForCatalog();
   return app;
 }
 
 Future<void> _openLive(AppHarness app) async {
-  await app.tester.tap(find.text('Live-TV'));
+  await app.tester.tap(find.text('LIVE-TV'));
   await app.waitFor(find.text('Sender 1'));
   await app.waitFor(find.text('Läuft'));
 }
@@ -185,6 +185,7 @@ void main() {
   testWidgets('TV-Guide mit der Fernbedienung', (tester) async {
     final app = await _start(tester, isTv: true);
     await app.press(_down);
+    await app.press(_right);
     expect(app.focusedText, 'TV-Guide');
     await app.press(_ok);
     await app.waitFor(find.text('Läuft'));

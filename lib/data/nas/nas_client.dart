@@ -49,5 +49,29 @@ abstract class NasClient {
   /// Liest die Bytes von [start] bis [end] (ausschließlich).
   Stream<Uint8List> read(String path, int start, int end);
 
+  /// Legt den Ordner samt fehlender Elternordner an. Ein vorhandener Ordner
+  /// ist kein Fehler. Unter "/" selbst lässt sich nichts anlegen, dort liegen
+  /// nur die Freigaben.
+  Future<void> makeDirectories(String path);
+
+  /// Größe der Datei oder `null`, wenn es sie nicht gibt.
+  Future<int?> sizeOrNull(String path);
+
+  /// Öffnet die Datei zum Schreiben. Mit [truncate] wird sie vorher geleert.
+  Future<NasWriter> openWrite(String path, {required bool truncate});
+
+  /// Benennt die Datei um und ersetzt dabei eine vorhandene.
+  Future<void> rename(String from, String to);
+
+  /// Löscht die Datei. Eine fehlende Datei ist kein Fehler.
+  Future<void> delete(String path);
+
+  Future<void> close();
+}
+
+/// Schreibzugriff auf eine Datei auf dem NAS.
+abstract class NasWriter {
+  Future<void> write(Uint8List data, int offset);
+
   Future<void> close();
 }

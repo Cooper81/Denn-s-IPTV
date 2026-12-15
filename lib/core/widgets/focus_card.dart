@@ -60,9 +60,49 @@ class _FocusCardState extends State<FocusCard> {
   bool _focused = false;
   bool _hovered = false;
 
+  /// Eigener Fokusknoten, damit ein Tippen oder Klicken die Karte fokussiert.
+  /// Nur so merkt sich der Screen darunter die Stelle und findet sie nach dem
+  /// Zurückkommen wieder, statt den Fokus auf das erste Element zu setzen.
+  FocusNode? _ownNode;
+  FocusNode get _node => widget.focusNode ?? (_ownNode ??= FocusNode());
+
+  @override
+  void dispose() {
+    _ownNode?.dispose();
+    super.dispose();
+  }
+
+  void _tapped() {
+    final onTap = widget.onTap;
+    if (onTap == null) return;
+    if (!_node.hasFocus) _node.requestFocus();
+    onTap();
+  }
+
+  /// Liegt die Karte ganz im sichtbaren Bereich ihrer Liste?
+  bool _fullyVisible() {
+    final viewport = Scrollable.maybeOf(context)?.context.findRenderObject();
+    final box = context.findRenderObject();
+    if (viewport is! RenderBox || box is! RenderBox || !box.attached) {
+      return false;
+    }
+    final rect = box.localToGlobal(Offset.zero, ancestor: viewport) & box.size;
+    final visible = Offset.zero & viewport.size;
+    if (visible.contains(rect.topLeft) && visible.contains(rect.bottomRight)) {
+      return true;
+    }
+    // Mit Maus oder Finger genügt es, wenn die Mitte zu sehen ist.
+    return FocusManager.instance.highlightMode == FocusHighlightMode.touch &&
+        visible.contains(rect.center);
+  }
+
   void _onFocusChange(bool focused) {
     if (!focused) return;
     widget.onHighlight?.call();
+    // Eine Karte, die schon ganz zu sehen ist, bleibt wo sie ist. So springt
+    // die Liste nicht, wenn der Fokus nach dem Schließen eines Screens
+    // zurückkehrt oder man mit der Maus klickt.
+    if (_fullyVisible()) return;
     // Bei gedrückt gehaltener Taste ohne Animation: Sonst käme die Liste nicht
     // hinterher und der Fokus spränge aus ihr heraus.
     final now = DateTime.now();
@@ -94,7 +134,7 @@ class _FocusCardState extends State<FocusCard> {
       child: FocusableActionDetector(
         enabled: enabled,
         autofocus: widget.autofocus,
-        focusNode: widget.focusNode,
+        focusNode: _node,
         mouseCursor: enabled
             ? SystemMouseCursors.click
             : SystemMouseCursors.basic,
@@ -110,7 +150,7 @@ class _FocusCardState extends State<FocusCard> {
           ),
         },
         child: GestureDetector(
-          onTap: widget.onTap,
+          onTap: _tapped,
           child: AnimatedScale(
             scale: _focused ? widget.focusedScale : 1,
             duration: _duration,

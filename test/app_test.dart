@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app_harness.dart';
 
-const _up = LogicalKeyboardKey.arrowUp;
 const _down = LogicalKeyboardKey.arrowDown;
 const _left = LogicalKeyboardKey.arrowLeft;
 const _right = LogicalKeyboardKey.arrowRight;
@@ -55,8 +54,8 @@ void main() {
     await app.press(_down);
     expect(app.focusedText, 'Anmelden');
     await app.press(_ok);
-    await app.waitFor(find.text('1.234 Sender'));
-    expect(app.focusedText, contains('Live-TV'));
+    await app.waitForCatalog();
+    expect(app.focusedText, contains('LIVE-TV'));
     expect(find.text('Wohnzimmer'), findsOneWidget);
   });
 
@@ -77,19 +76,20 @@ void main() {
     final app = await AppHarness.create(tester, isTv: true);
     await app.addProfile('Anna');
     await app.start();
-    await app.waitFor(find.text('1.234 Sender'));
+    await app.waitForCatalog();
 
-    expect(app.focusedText, contains('Live-TV'));
+    expect(app.focusedText, contains('LIVE-TV'));
     await app.press(_right);
-    expect(app.focusedText, contains('Filme'));
+    expect(app.focusedText, contains('FILME'));
     await app.press(_right);
-    expect(app.focusedText, contains('Serien'));
+    expect(app.focusedText, contains('SERIEN'));
     await app.press(_down);
-    expect(app.focusedText, 'Einstellungen');
-    await app.press(_left);
     expect(app.focusedText, 'Suche');
-    await app.press(_up);
-    await app.press(_up);
+    await app.press(_left);
+    expect(app.focusedText, 'Downloads');
+    await app.press(_left);
+    expect(app.focusedText, 'TV-Guide');
+    await app.press(_left);
     expect(app.focusedText, contains('Anna'));
   });
 
@@ -97,10 +97,11 @@ void main() {
     final app = await AppHarness.create(tester, isTv: true);
     await app.addProfile('Anna');
     await app.start();
-    await app.waitFor(find.text('1.234 Sender'));
-    await app.press(_right);
-    await app.press(_right);
+    await app.waitForCatalog();
     await app.press(_down);
+    await app.press(_right);
+    await app.press(_right);
+    expect(app.focusedText, 'Downloads');
 
     await tester.sendKeyDownEvent(_ok);
     for (var i = 0; i < 10; i++) {
@@ -109,12 +110,24 @@ void main() {
     }
     await tester.sendKeyUpEvent(_ok);
     await tester.pump();
-    expect(app.focusedText, 'Profil wechseln');
-    expect(find.text('Gültig bis'), findsOneWidget);
+    // Nur ein Downloads-Screen, nicht mehrere übereinander.
+    expect(find.text('Neue Downloads speichern auf:'), findsOneWidget);
 
     await app.press(LogicalKeyboardKey.escape);
-    await app.waitFor(find.text('1.234 Sender'));
-    expect(app.focusedText, 'Einstellungen');
+    await app.waitForCatalog();
+    expect(app.focusedText, 'Downloads');
+  });
+
+  testWidgets('Profilkarte unten links öffnet die Profilauswahl', (
+    tester,
+  ) async {
+    final app = await AppHarness.create(tester);
+    await app.addProfile('Anna');
+    await app.addProfile('Bert');
+    await app.start();
+    await app.waitForCatalog();
+    await tester.tap(find.textContaining('Gültig bis'));
+    await app.waitFor(find.text('Wer schaut?'));
   });
 
   testWidgets('Profil wechseln, bearbeiten und löschen', (tester) async {
@@ -122,12 +135,12 @@ void main() {
     await app.addProfile('Anna');
     await app.addProfile('Bert');
     await app.start();
-    await app.waitFor(find.text('1.234 Sender'));
+    await app.waitForCatalog();
 
-    await tester.tap(find.text('Einstellungen'));
+    await tester.tap(_iconButton('Einstellungen'));
     await app.waitFor(find.text('Profil wechseln'));
-    expect(find.text('01.01.2100'), findsOneWidget);
-    expect(find.text('1 von 2'), findsOneWidget);
+    expect(find.textContaining('01.01.2100'), findsOneWidget);
+    expect(find.textContaining('1 von 2'), findsOneWidget);
     await tester.tap(find.text('Profil wechseln'));
     await app.waitFor(find.text('Wer schaut?'));
 
@@ -147,7 +160,7 @@ void main() {
     expect(find.text('Zoe'), findsNothing);
 
     await tester.tap(find.text('Bert'));
-    await app.waitFor(find.text('1.234 Sender'));
+    await app.waitForCatalog();
   });
 
   testWidgets('Fehler beim Laden und erneuter Versuch', (tester) async {
@@ -157,18 +170,21 @@ void main() {
     app.server.responses['get_live_streams'] = '<html>';
     await app.start();
     await app.waitFor(find.textContaining('kein gültiges Xtream-Format'));
-    await app.waitFor(find.text('1 Filme'));
+    await app.waitForCatalog();
 
     app.server.responses['get_live_streams'] = channels;
-    await tester.tap(find.text('Einstellungen'));
-    await app.waitFor(find.text('Jetzt aktualisieren'));
-    await tester.ensureVisible(find.text('Jetzt aktualisieren'));
+    await tester.tap(_iconButton('Einstellungen'));
+    const title = 'Senderliste & Mediathek aktualisieren';
+    await app.waitFor(find.text(title));
+    // Läuft noch das erste Laden, reagiert die Kachel nicht.
+    await app.waitGone(find.textContaining('Lädt'));
+    await tester.ensureVisible(find.text(title));
     await tester.pump(const Duration(milliseconds: 300));
-    await tester.tap(find.text('Jetzt aktualisieren'));
+    await tester.tap(find.text(title));
     await app.waitFor(find.textContaining('Lädt'));
-    await app.waitFor(find.text('Jetzt aktualisieren'));
+    await app.waitGone(find.textContaining('Lädt'));
     await app.press(LogicalKeyboardKey.escape);
-    await app.waitFor(find.text('1.234 Sender'));
+    await app.waitForCatalog();
   });
 
   testWidgets('Abgelaufenes Konto wird angezeigt', (tester) async {
@@ -193,8 +209,8 @@ void main() {
       await app.start();
       await app.waitFor(find.text('Server-URL'));
       await app.addProfile('Ein ziemlich langer Profilname im Wohnzimmer');
-      await app.waitFor(find.text('1.234 Sender'));
-      await tester.tap(find.textContaining('Ein ziemlich'));
+      await app.waitForCatalog();
+      await tester.tap(_iconButton('Einstellungen'));
       await app.waitFor(find.text('Profil wechseln'));
       await tester.ensureVisible(find.text('Profil wechseln'));
       await tester.pump(const Duration(milliseconds: 300));

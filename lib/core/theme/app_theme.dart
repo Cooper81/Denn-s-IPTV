@@ -14,6 +14,10 @@ abstract final class AppColors {
   static const violet = Color(0xFF8B5CF6);
   static const pink = Color(0xFFEC4899);
 
+  /// Hervorhebung für ausgewählte Chips und Schalter.
+  static const mint = Color(0xFF4FE3C1);
+  static const onMint = Color(0xFF05241E);
+
   static const accent = Color(0xFF6D5AE6);
   static const accentBright = cyan;
   static const text = Color(0xFFF5F6FD);

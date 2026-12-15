@@ -11,6 +11,7 @@ import '../../core/widgets/focus_card.dart';
 import '../../core/widgets/message_view.dart';
 import '../../data/nas/nas_client.dart';
 import '../../data/nas/nas_server.dart';
+import '../../data/nas/smb_nas_client.dart';
 import '../downloads/downloads_screen.dart' show sizeText;
 import '../player/playback.dart';
 import 'nas_providers.dart';
@@ -182,11 +183,24 @@ class _ServerDialogState extends ConsumerState<_ServerDialog> {
   }
 
   Future<void> _save() async {
-    final host = _host.text.trim();
-    if (host.isEmpty) {
+    // Auch "\\nas\Filme", "smb://nas/Filme" und "nas/Filme" gehen: der erste
+    // Teil ist der Server, der zweite die Freigabe.
+    final parts = _host.text
+        .trim()
+        .replaceAll('\\', '/')
+        .replaceFirst(RegExp('^smb://', caseSensitive: false), '')
+        .split('/')
+        .where((p) => p.isNotEmpty)
+        .toList();
+    if (parts.isEmpty) {
       setState(() => _error = 'Bitte Adresse oder Name des Servers eingeben.');
       return;
     }
+    final host = parts.first;
+    final typedShare = _share.text.trim().replaceAll(RegExp(r'^/+|/+$'), '');
+    final share = typedShare.isNotEmpty
+        ? typedShare
+        : (parts.length > 1 ? parts[1] : '');
     final old = widget.server;
     await ref
         .read(nasServersProvider.notifier)
@@ -196,7 +210,7 @@ class _ServerDialogState extends ConsumerState<_ServerDialog> {
             name: _name.text.trim().isEmpty ? host : _name.text.trim(),
             host: host,
             username: _user.text.trim(),
-            share: _share.text.trim().replaceAll(RegExp(r'^/+|/+$'), ''),
+            share: share,
           ),
           password: _password.text,
         );
@@ -319,8 +333,7 @@ class _NasBrowserState extends ConsumerState<NasBrowser> {
         builder: (context, snapshot) {
           if (snapshot.hasError) {
             return MessageView(
-              'Verbindung zum NAS fehlgeschlagen. Prüfe Adresse, Freigabe und '
-              'Passwort.',
+              nasErrorText(snapshot.error),
               icon: Icons.error_outline_rounded,
               onRetry: () => setState(() => _entries = _load()),
             );

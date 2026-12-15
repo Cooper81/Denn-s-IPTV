@@ -8,6 +8,7 @@ import 'package:denns_iptv/data/nas/nas_server.dart';
 import 'package:denns_iptv/data/repositories/settings_repository.dart';
 import 'package:denns_iptv/features/nas/nas_providers.dart';
 import 'package:drift/native.dart';
+import 'package:denns_iptv/core/widgets/app_button.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -45,8 +46,28 @@ class _FakeNas implements NasClient {
   }
 
   @override
+  Future<void> makeDirectories(String path) => throw UnimplementedError();
+
+  @override
+  Future<int?> sizeOrNull(String path) => throw UnimplementedError();
+
+  @override
+  Future<NasWriter> openWrite(String path, {required bool truncate}) =>
+      throw UnimplementedError();
+
+  @override
+  Future<void> rename(String from, String to) => throw UnimplementedError();
+
+  @override
+  Future<void> delete(String path) => throw UnimplementedError();
+
+  @override
   Future<void> close() async => closed = true;
 }
+
+// find.byTooltip kennt nur das alte Tooltip aus package:flutter.
+Finder _iconButton(String label) =>
+    find.byWidgetPredicate((w) => w is AppIconButton && w.label == label);
 
 void main() {
   group('Einrichtung', () {
@@ -161,8 +182,8 @@ void main() {
     );
     await app.addProfile('Anna');
     await app.start();
-    await app.waitFor(find.text('1.234 Sender'));
-    await tester.tap(find.text('Einstellungen'));
+    await app.waitForCatalog();
+    await tester.tap(_iconButton('Einstellungen'));
     await app.waitFor(find.text('NAS öffnen'));
     await tester.ensureVisible(find.text('NAS öffnen'));
     await tester.pump(const Duration(milliseconds: 300));

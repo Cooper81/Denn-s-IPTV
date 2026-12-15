@@ -34,8 +34,8 @@ void main() {
     });
     await app.addProfile('Anna');
     await app.start();
-    await app.waitFor(find.text('Serien'));
-    await tester.tap(find.text('Serien'));
+    await app.waitFor(find.text('SERIEN'));
+    await tester.tap(find.text('SERIEN'));
     await app.waitFor(find.text('Die Serie'));
     await tester.tap(find.text('Die Serie'));
     await app.waitFor(find.text('Staffel 1 herunterladen'));

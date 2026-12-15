@@ -117,14 +117,14 @@ void main() {
     final app = await AppHarness.create(tester, isTv: true);
     await app.addProfile('Anna');
     await app.start();
-    await app.waitFor(find.text('1.234 Sender'));
-    expect(app.focusedText, contains('Live-TV'));
+    await app.waitForCatalog();
+    expect(app.focusedText, contains('LIVE-TV'));
     expect(pressRemoteKey('right'), isTrue);
     await tester.pump(const Duration(milliseconds: 300));
-    expect(app.focusedText, contains('Filme'));
+    expect(app.focusedText, contains('FILME'));
     expect(pressRemoteKey('down'), isTrue);
     await tester.pump(const Duration(milliseconds: 300));
-    expect(app.focusedText, isNot(contains('Filme')));
+    expect(app.focusedText, isNot(contains('FILME')));
     expect(pressRemoteKey('gibtsnicht'), isFalse);
     // OK öffnet wie auf der Fernbedienung.
     expect(pressRemoteKey('up'), isTrue);

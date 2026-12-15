@@ -18,15 +18,25 @@ Future<void> openRecordings(BuildContext context) => Navigator.push(
   MaterialPageRoute<void>(builder: (_) => const RecordingsScreen()),
 );
 
-class RecordingsScreen extends ConsumerWidget {
+class RecordingsScreen extends StatelessWidget {
   const RecordingsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) =>
+      const AppPage(title: 'Aufnahmen', child: RecordingsList());
+}
+
+/// Die Liste der Aufnahmen, auch in der Downloads-Seite eingebettet.
+class RecordingsList extends ConsumerWidget {
+  const RecordingsList({super.key, this.autofocus = true});
+
+  /// Der erste Eintrag übernimmt beim Öffnen den Fokus.
+  final bool autofocus;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final manager = ref.watch(recordingManagerProvider);
-    return AppPage(
-      title: 'Aufnahmen',
-      child: manager == null
+    return manager == null
           ? const SizedBox()
           : ValueListenableBuilder(
               valueListenable: manager.entries,
@@ -59,15 +69,18 @@ class RecordingsScreen extends ConsumerWidget {
                           Padding(
                             key: ValueKey(entry.id),
                             padding: const EdgeInsets.only(bottom: 10),
-                            child: _Row(entry, manager, autofocus: i == 0),
+                            child: _Row(
+                              entry,
+                              manager,
+                              autofocus: autofocus && i == 0,
+                            ),
                           ),
                       ],
                     ),
                   ),
                 );
               },
-            ),
-    );
+            );
   }
 }
 

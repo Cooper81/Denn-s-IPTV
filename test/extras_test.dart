@@ -57,7 +57,7 @@ Future<AppHarness> _start(
   await app.addProfile('Anna');
   await prepare?.call(app);
   await app.start();
-  await app.waitFor(find.text('1 Serien'));
+  await app.waitForCatalog();
   return app;
 }
 
@@ -86,18 +86,25 @@ Future<void> _type(AppHarness app, String digits) async {
   }
 }
 
+/// Text auf der Seite, sonst ein Symbolknopf mit diesem Namen.
+Finder _finder(String text) =>
+    find.text(text).evaluate().isEmpty &&
+        _iconButton(text).evaluate().isNotEmpty
+    ? _iconButton(text)
+    : find.text(text);
+
 Future<void> _tap(AppHarness app, String text) async {
-  if (find.text(text).evaluate().isEmpty) {
+  if (_finder(text).evaluate().isEmpty) {
     // Auf kleinen Bildschirmen baut die Liste Kacheln erst beim Scrollen.
     await app.tester.scrollUntilVisible(
-      find.text(text),
+      _finder(text),
       200,
       scrollable: find.byType(Scrollable).first,
     );
   }
-  await app.tester.ensureVisible(find.text(text).first);
+  await app.tester.ensureVisible(_finder(text).first);
   await app.tester.pump(const Duration(milliseconds: 300));
-  await app.tester.tap(find.text(text).first);
+  await app.tester.tap(_finder(text).first);
 }
 
 void main() {
@@ -141,8 +148,8 @@ void main() {
 
     // Auf den Sender kommt man erst mit der PIN.
     await app.press(_back);
-    await app.waitFor(find.text('1 Serien'));
-    await _tap(app, 'Live-TV');
+    await app.waitForCatalog();
+    await _tap(app, 'LIVE-TV');
     await app.waitFor(find.text('Stern News'));
     await _tap(app, 'Erwachsene');
     await app.waitFor(find.text('PIN eingeben'));
@@ -214,7 +221,7 @@ void main() {
     await app.waitFor(find.text('Ausgeblendet'));
     await app.press(_back);
     await app.press(_back);
-    await _tap(app, 'Live-TV');
+    await _tap(app, 'LIVE-TV');
     await app.waitFor(find.text('Stern News'));
     await _tap(app, 'Nachrichten');
     await app.waitFor(find.text('Alle Sender'));
@@ -322,7 +329,7 @@ void main() {
     await app.start();
     await tester.pumpWidget(const SizedBox());
     await app.start();
-    await app.waitFor(find.text('1 Serien'));
+    await app.waitForCatalog();
     final checks = app.updates.checks;
     await tester.pump(const Duration(seconds: 5));
     await tester.pump(const Duration(seconds: 1));

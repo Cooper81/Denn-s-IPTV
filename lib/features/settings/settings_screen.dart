@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -6,12 +8,15 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_page.dart';
 import '../../core/widgets/choice_dialog.dart';
+import '../../core/widgets/focus_card.dart';
 import '../../data/catalog_sync_controller.dart';
 import '../../data/database/app_database.dart';
 import '../../data/providers.dart';
 import '../auth/account_status.dart';
 import '../auth/profiles_screen.dart';
 import '../catalog/catalog_providers.dart';
+import '../downloads/download_folder.dart';
+import '../downloads/downloads_screen.dart';
 import '../favorites/favorites_transfer.dart';
 import '../favorites/folder_dialogs.dart';
 import '../parental/categories_screen.dart';
@@ -42,23 +47,28 @@ class SettingsScreen extends ConsumerWidget {
               alignment: Alignment.topCenter,
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 820),
-                // Keine ListView: Sie baut Abschnitte erst kurz vor dem
+                // Keine ListView: Sie baut Einträge erst kurz vor dem
                 // Sichtbarwerden, die Fernbedienung fände sie dann nicht.
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 32),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
-                    spacing: 16,
+                    spacing: 10,
                     children: [
-                      _AccountSection(profile),
-                      const _CatalogSection(),
-                      const _PlaybackSection(),
-                      const _FavoritesSection(),
-                      const _NasSection(),
-                      const _RecordingsSection(),
-                      const _RemoteSection(),
-                      const _ParentalSection(),
-                      const _AppSection(),
+                      const _Header('Konto'),
+                      ..._account(context, ref, profile),
+                      const _Header('Wiedergabe'),
+                      ..._playback(context, ref),
+                      const _Header('Favoriten'),
+                      ..._favorites(context, ref),
+                      const _Header('Downloads, Aufnahmen und NAS'),
+                      ..._downloads(context, ref),
+                      const _Header('Handy als Fernbedienung'),
+                      ..._remote(context, ref),
+                      const _Header('Kindersicherung und Kategorien'),
+                      ..._parental(context, ref),
+                      const _Header('Info'),
+                      ..._info(context),
                     ],
                   ),
                 ),
@@ -68,456 +78,427 @@ class SettingsScreen extends ConsumerWidget {
   }
 }
 
-class _Section extends StatelessWidget {
-  const _Section({required this.title, required this.children});
+/// Kleine Überschrift über einer Gruppe von Einstellungen.
+class _Header extends StatelessWidget {
+  const _Header(this.text);
 
-  final String title;
-  final List<Widget> children;
+  final String text;
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: const BoxDecoration(
-      color: AppColors.glass,
-      borderRadius: AppTheme.radius,
-    ),
-    child: Padding(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            title,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 16),
-          ...children,
-        ],
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(8, 14, 8, 0),
+    child: Text(
+      text.toUpperCase(),
+      style: const TextStyle(
+        color: Color(0xFFA78BFA),
+        fontSize: 12,
+        fontWeight: FontWeight.w800,
+        letterSpacing: 1.2,
       ),
     ),
   );
 }
 
-class _AccountSection extends ConsumerWidget {
-  const _AccountSection(this.profile);
+/// Eine Einstellung: Symbol, Titel, Erklärung und rechts optional ein
+/// Schalter. Bedienbar mit Touch, Maus und Fernbedienung.
+class _Tile extends StatelessWidget {
+  const _Tile({
+    required this.icon,
+    required this.title,
+    required this.onPressed,
+    this.subtitle,
+    this.switchValue,
+    this.autofocus = false,
+    this.danger = false,
+  });
 
-  final Profile profile;
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final VoidCallback onPressed;
+
+  /// Gesetzt: Die Kachel zeigt rechts einen Schalter mit diesem Zustand.
+  final bool? switchValue;
+  final bool autofocus;
+  final bool danger;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => _Section(
-    title: 'Konto',
-    children: [
-      Row(
+  Widget build(BuildContext context) => FocusCard(
+    autofocus: autofocus,
+    focusedScale: 1.01,
+    borderRadius: const BorderRadius.all(Radius.circular(16)),
+    onTap: onPressed,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      child: Row(
+        spacing: 16,
         children: [
-          ProfileAvatar(profile.name),
-          const SizedBox(width: 16),
+          Icon(
+            icon,
+            size: 22,
+            color: danger ? AppColors.error : AppColors.textMuted,
+          ),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 3,
               children: [
                 Text(
-                  profile.name,
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w600,
+                  title,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: danger ? AppColors.error : null,
                   ),
                 ),
-                Text(
-                  '${profile.username} · ${profile.serverHost}',
-                  style: const TextStyle(color: AppColors.textMuted),
-                ),
+                if (subtitle != null)
+                  Text(
+                    subtitle!,
+                    style: const TextStyle(
+                      color: AppColors.textMuted,
+                      fontSize: 13,
+                    ),
+                  ),
               ],
             ),
           ),
-          StatusBadge(profile),
+          if (switchValue != null) _Switch(switchValue!),
         ],
       ),
-      const SizedBox(height: 20),
-      Wrap(
-        spacing: 40,
-        runSpacing: 12,
-        children: [
-          _Fact('Gültig bis', profile.expiryText),
-          _Fact('Verbindungen', profile.connectionsText),
-        ],
-      ),
-      const SizedBox(height: 20),
-      Wrap(
-        spacing: 12,
-        runSpacing: 12,
-        children: [
-          AppButton(
-            label: 'Profil wechseln',
-            icon: Icons.switch_account_rounded,
-            autofocus: true,
-            onPressed: ref.read(profileRepositoryProvider).signOut,
-          ),
-          AppButton(
-            label: 'Bearbeiten',
-            icon: Icons.edit_rounded,
-            onPressed: () => openLogin(context, profile: profile),
-          ),
-          AppButton(
-            label: 'Löschen',
-            icon: Icons.delete_outline_rounded,
-            danger: true,
-            onPressed: () => confirmDeleteProfile(context, ref, profile),
-          ),
-        ],
-      ),
-    ],
+    ),
   );
 }
 
-class _Fact extends StatelessWidget {
-  const _Fact(this.label, this.value);
+class _Switch extends StatelessWidget {
+  const _Switch(this.on);
 
-  final String label;
-  final String value;
+  final bool on;
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(
-        label,
-        style: const TextStyle(color: AppColors.textMuted, fontSize: 13),
-      ),
-      const SizedBox(height: 2),
-      Text(
-        value,
-        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-      ),
-    ],
+  Widget build(BuildContext context) => Container(
+    width: 50,
+    height: 28,
+    padding: const EdgeInsets.all(3),
+    alignment: on ? Alignment.centerRight : Alignment.centerLeft,
+    decoration: BoxDecoration(
+      color: on ? AppColors.mint : AppColors.outline,
+      borderRadius: BorderRadius.circular(14),
+    ),
+    child: const DecoratedBox(
+      decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+      child: SizedBox(width: 22, height: 22),
+    ),
   );
 }
 
-class _PlaybackSection extends ConsumerWidget {
-  const _PlaybackSection();
-
-  static const _brightness = [
-    'Sehr dunkel',
-    'Dunkel',
-    'Normal',
-    'Hell',
-    'Sehr hell',
-  ];
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final settings =
-        ref.watch(playerSettingsProvider).value ?? const PlayerSettings();
-    final controller = ref.read(playerSettingsProvider.notifier);
-    Future<void> pick<T>(
-      String title,
-      Map<T, String> options,
-      T selected,
-      PlayerSettings Function(PlayerSettings, T) apply,
-    ) async {
-      final value = await choose(
-        context,
-        title: title,
-        options: options,
-        selected: selected,
-      );
-      if (value != null) controller.change(apply(settings, value));
-    }
-
-    return _Section(
-      title: 'Wiedergabe und Darstellung',
-      children: [
-        const Text(
-          'Bei Bildfehlern oder schwarzem Bild hilft der Software-Decoder. '
-          'Stockt ein Live-Sender im WLAN, probiere HLS.',
-          style: TextStyle(color: AppColors.textMuted),
-        ),
-        const SizedBox(height: 16),
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-            AppButton(
-              label: 'Decoder: ${settings.decoder.label}',
-              icon: Icons.memory_rounded,
-              onPressed: () => pick(
-                'Decoder',
-                {for (final d in VideoDecoder.values) d: d.label},
-                settings.decoder,
-                (s, v) => s.copyWith(decoder: v),
-              ),
-            ),
-            AppButton(
-              label: 'Live-Format: ${settings.liveFormat.label}',
-              icon: Icons.settings_input_antenna_rounded,
-              onPressed: () => pick(
-                'Live-Format',
-                {for (final f in LiveFormat.values) f: f.label},
-                settings.liveFormat,
-                (s, v) => s.copyWith(liveFormat: v),
-              ),
-            ),
-            AppButton(
-              label: settings.autoNext
-                  ? 'Nächste Folge: automatisch'
-                  : 'Nächste Folge: nur auf Wunsch',
-              icon: Icons.skip_next_rounded,
-              onPressed: () => controller.change(
-                settings.copyWith(autoNext: !settings.autoNext),
-              ),
-            ),
-            AppButton(
-              label: '„Intro“ springt ${settings.introSkipSeconds} s',
-              icon: Icons.fast_forward_rounded,
-              onPressed: () => pick(
-                'Intro überspringen',
-                {
-                  for (final s in const [30, 60, 85, 90, 120])
-                    s: '$s Sekunden',
-                },
-                const [30, 60, 85, 90, 120].contains(settings.introSkipSeconds)
-                    ? settings.introSkipSeconds
-                    : 85,
-                (s, v) => s.copyWith(introSkipSeconds: v),
-              ),
-            ),
-            AppButton(
-              label: 'Hintergrund: ${_brightness[settings.backdropBrightness]}',
-              icon: Icons.brightness_6_rounded,
-              onPressed: () => pick(
-                'Helligkeit des Hintergrunds',
-                {for (final (i, n) in _brightness.indexed) i: n},
-                settings.backdropBrightness,
-                (s, v) => s.copyWith(backdropBrightness: v),
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-class _FavoritesSection extends ConsumerWidget {
-  const _FavoritesSection();
-
-  Future<void> _restore(
-    void Function(String) say,
-    WidgetRef ref,
-    Future<String?> Function() source,
-    String missing,
-  ) async {
-    String? text;
-    try {
-      text = await source();
-    } on Object {
-      text = null;
-    }
-    if (text == null) return say(missing);
-    final result = await ref.restoreBackup(text);
-    say(
-      result == null
-          ? 'Das ist keine Sicherung von Denn\'s IPTV.'
-          : '${result.favorites} Favoriten und ${result.folders} Ordner '
-                'eingespielt.',
-    );
-  }
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final folders = ref.watch(foldersProvider).value?.length ?? 0;
-    final messenger = ScaffoldMessenger.of(context);
-    void say(String text) => messenger
+void _say(BuildContext context, String text) =>
+    ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(text)));
-    return _Section(
-      title: 'Favoriten und Ordner',
-      children: [
-        Text(
-          folders == 0
-              ? 'Sortiere Sender, Filme und Serien in eigene Ordner. Du '
-                    'findest sie neben den Kategorien.'
-              : '$folders ${folders == 1 ? 'Ordner' : 'Ordner'} neben den '
-                    'Kategorien. Favoriten und Ordner lassen sich sichern '
-                    'und auf anderen Geräten einspielen.',
-          style: const TextStyle(color: AppColors.textMuted),
-        ),
-        const SizedBox(height: 16),
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-            AppButton(
-              label: 'Ordner verwalten',
-              icon: Icons.folder_special_rounded,
-              onPressed: () => manageFolders(context, ref),
-            ),
-            AppButton(
-              label: 'In Datei sichern',
-              icon: Icons.file_download_rounded,
-              onPressed: () async {
-                final text = await ref.createBackup();
-                try {
-                  final file = await ref.read(backupFileProvider)();
-                  await file.writeAsString(text);
-                  say('Gesichert in ${file.path}');
-                } on Object {
-                  say('Die Datei konnte nicht geschrieben werden.');
-                }
-              },
-            ),
-            AppButton(
-              label: 'Aus Datei einspielen',
-              icon: Icons.file_upload_rounded,
-              onPressed: () => _restore(say, ref, () async {
-                final file = await ref.read(backupFileProvider)();
-                return await file.exists() ? file.readAsString() : null;
-              }, 'Keine Sicherung gefunden.'),
-            ),
-            AppButton(
-              label: 'In Zwischenablage kopieren',
-              icon: Icons.content_copy_rounded,
-              onPressed: () async {
-                await ref
-                    .read(clipboardProvider)
-                    .write(await ref.createBackup());
-                say('Kopiert. Auf dem anderen Gerät einspielen.');
-              },
-            ),
-            AppButton(
-              label: 'Aus Zwischenablage einspielen',
-              icon: Icons.content_paste_rounded,
-              onPressed: () => _restore(
-                say,
-                ref,
-                ref.read(clipboardProvider).read,
-                'Die Zwischenablage ist leer.',
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
+
+const _syncNames = {
+  MediaKind.live: 'Sender',
+  MediaKind.movie: 'Filme',
+  MediaKind.series: 'Serien',
+};
+
+List<Widget> _account(BuildContext context, WidgetRef ref, Profile profile) {
+  final status = ref.watch(catalogSyncControllerProvider);
+  final errors = [
+    for (final MapEntry(:key, :value) in status.errors.entries)
+      '${_syncNames[key]}: $value',
+  ];
+  return [
+    _Tile(
+      autofocus: true,
+      icon: Icons.manage_accounts_outlined,
+      title: 'Profil wechseln',
+      subtitle:
+          '${profile.name} · ${profile.username} · ${profile.serverHost}\n'
+          'Gültig bis ${profile.expiryText} · ${profile.connectionsText}',
+      onPressed: ref.read(profileRepositoryProvider).signOut,
+    ),
+    _Tile(
+      icon: Icons.edit_outlined,
+      title: 'Profil bearbeiten',
+      subtitle: 'Adresse, Benutzername oder Passwort ändern',
+      onPressed: () => openLogin(context, profile: profile),
+    ),
+    _Tile(
+      icon: Icons.delete_outline_rounded,
+      title: 'Profil löschen',
+      danger: true,
+      onPressed: () => confirmDeleteProfile(context, ref, profile),
+    ),
+    _Tile(
+      icon: Icons.sync_rounded,
+      title: 'Senderliste & Mediathek aktualisieren',
+      subtitle: status.isRunning
+          ? 'Lädt ${_syncNames[status.pending.first]} …'
+          : errors.isNotEmpty
+          ? errors.join('\n')
+          : 'Beim Start, wenn die Daten älter als 12 Stunden sind',
+      onPressed: status.isRunning
+          ? () {}
+          : ref.read(catalogSyncControllerProvider.notifier).refresh,
+    ),
+  ];
 }
 
-class _NasSection extends StatelessWidget {
-  const _NasSection();
+const _brightness = ['Sehr dunkel', 'Dunkel', 'Normal', 'Hell', 'Sehr hell'];
 
-  @override
-  Widget build(BuildContext context) => _Section(
-    title: 'NAS-Mediathek',
-    children: [
-      const Text(
-        'Spiele eigene Videos von einem NAS oder PC im Heimnetz ab. Das '
-        'funktioniert mit jeder SMB-Freigabe, in Windows als „Freigabe“ '
-        'bekannt.',
-        style: TextStyle(color: AppColors.textMuted),
+List<Widget> _playback(BuildContext context, WidgetRef ref) {
+  final settings =
+      ref.watch(playerSettingsProvider).value ?? const PlayerSettings();
+  final controller = ref.read(playerSettingsProvider.notifier);
+  Future<void> pick<T>(
+    String title,
+    Map<T, String> options,
+    T selected,
+    PlayerSettings Function(PlayerSettings, T) apply,
+  ) async {
+    final value = await choose(
+      context,
+      title: title,
+      options: options,
+      selected: selected,
+    );
+    if (value != null) controller.change(apply(settings, value));
+  }
+
+  const introChoices = [30, 60, 85, 90, 120];
+  return [
+    _Tile(
+      icon: Icons.memory_rounded,
+      title: 'Decoder',
+      subtitle: '${settings.decoder.label}. Bei Bildfehlern oder schwarzem '
+          'Bild den Software-Decoder wählen.',
+      onPressed: () => pick(
+        'Decoder',
+        {for (final d in VideoDecoder.values) d: d.label},
+        settings.decoder,
+        (s, v) => s.copyWith(decoder: v),
       ),
-      const SizedBox(height: 16),
-      Align(
-        alignment: Alignment.centerLeft,
-        child: AppButton(
-          label: 'NAS öffnen',
-          icon: Icons.dns_rounded,
-          onPressed: () => openNas(context),
-        ),
+    ),
+    _Tile(
+      icon: Icons.settings_input_antenna_rounded,
+      title: 'Live-Stream-Format',
+      subtitle: '${settings.liveFormat.label}. Stockt ein Sender im WLAN, '
+          'probiere HLS.',
+      onPressed: () => pick(
+        'Live-Format',
+        {for (final f in LiveFormat.values) f: f.label},
+        settings.liveFormat,
+        (s, v) => s.copyWith(liveFormat: v),
       ),
-    ],
+    ),
+    _Tile(
+      icon: Icons.skip_next_rounded,
+      title: 'Nächste Folge automatisch abspielen',
+      switchValue: settings.autoNext,
+      onPressed: () =>
+          controller.change(settings.copyWith(autoNext: !settings.autoNext)),
+    ),
+    _Tile(
+      icon: Icons.brightness_6_rounded,
+      title: 'Helligkeit des Hintergrunds',
+      subtitle:
+          '${_brightness[settings.backdropBrightness]}  '
+          '${'●' * (settings.backdropBrightness + 1)}'
+          '${'○' * (4 - settings.backdropBrightness)}',
+      onPressed: () => pick(
+        'Helligkeit des Hintergrunds',
+        {for (final (i, n) in _brightness.indexed) i: n},
+        settings.backdropBrightness,
+        (s, v) => s.copyWith(backdropBrightness: v),
+      ),
+    ),
+    _Tile(
+      icon: Icons.fast_forward_rounded,
+      title: '„Intro überspringen“ springt',
+      subtitle: '${settings.introSkipSeconds} Sekunden vor',
+      onPressed: () => pick(
+        'Intro überspringen',
+        {for (final s in introChoices) s: '$s Sekunden'},
+        introChoices.contains(settings.introSkipSeconds)
+            ? settings.introSkipSeconds
+            : 85,
+        (s, v) => s.copyWith(introSkipSeconds: v),
+      ),
+    ),
+  ];
+}
+
+Future<void> _restore(
+  BuildContext context,
+  WidgetRef ref,
+  Future<String?> Function() source,
+  String missing,
+) async {
+  String? text;
+  try {
+    text = await source();
+  } on Object {
+    text = null;
+  }
+  if (!context.mounted) return;
+  if (text == null) return _say(context, missing);
+  final result = await ref.restoreBackup(text);
+  if (!context.mounted) return;
+  _say(
+    context,
+    result == null
+        ? 'Das ist keine Sicherung von Denn\'s IPTV.'
+        : '${result.favorites} Favoriten und ${result.folders} Ordner '
+              'eingespielt.',
   );
 }
 
-class _RecordingsSection extends StatelessWidget {
-  const _RecordingsSection();
-
-  @override
-  Widget build(BuildContext context) => _Section(
-    title: 'Aufnahmen',
-    children: [
-      const Text(
-        'Nimm Sendungen auf, die du im TV-Guide vormerkst oder bei einem '
-        'Sender mit „Jetzt aufnehmen“ startest. Aufgenommen wird nur, solange '
-        'die App geöffnet ist und dein Anbieter eine freie Verbindung hat. Die '
-        'Dateien liegen im Speicher des Geräts.',
-        style: TextStyle(color: AppColors.textMuted),
+List<Widget> _favorites(BuildContext context, WidgetRef ref) {
+  final folders = ref.watch(foldersProvider).value?.length ?? 0;
+  return [
+    _Tile(
+      icon: Icons.folder_special_rounded,
+      title: 'Favoriten & Ordner',
+      subtitle: folders == 0
+          ? 'Sortiere Sender, Filme und Serien in eigene Ordner'
+          : '$folders Ordner neben den Kategorien',
+      onPressed: () => manageFolders(context, ref),
+    ),
+    _Tile(
+      icon: Icons.file_download_rounded,
+      title: 'In Datei sichern',
+      subtitle: 'Favoriten und Ordner als Datei speichern',
+      onPressed: () async {
+        final text = await ref.createBackup();
+        try {
+          final file = await ref.read(backupFileProvider)();
+          await file.writeAsString(text);
+          if (context.mounted) _say(context, 'Gesichert in ${file.path}');
+        } on Object {
+          if (context.mounted) {
+            _say(context, 'Die Datei konnte nicht geschrieben werden.');
+          }
+        }
+      },
+    ),
+    _Tile(
+      icon: Icons.file_upload_rounded,
+      title: 'Aus Datei einspielen',
+      subtitle: 'Die zuletzt gesicherte Datei laden',
+      onPressed: () => _restore(context, ref, () async {
+        final file = await ref.read(backupFileProvider)();
+        return await file.exists() ? file.readAsString() : null;
+      }, 'Keine Sicherung gefunden.'),
+    ),
+    _Tile(
+      icon: Icons.content_copy_rounded,
+      title: 'In Zwischenablage kopieren',
+      subtitle: 'Zum Einspielen auf einem anderen Gerät',
+      onPressed: () async {
+        await ref.read(clipboardProvider).write(await ref.createBackup());
+        if (context.mounted) {
+          _say(context, 'Kopiert. Auf dem anderen Gerät einspielen.');
+        }
+      },
+    ),
+    _Tile(
+      icon: Icons.content_paste_rounded,
+      title: 'Aus Zwischenablage einspielen',
+      subtitle: 'Eine kopierte Sicherung laden',
+      onPressed: () => _restore(
+        context,
+        ref,
+        ref.read(clipboardProvider).read,
+        'Die Zwischenablage ist leer.',
       ),
-      const SizedBox(height: 16),
-      Align(
-        alignment: Alignment.centerLeft,
-        child: AppButton(
-          label: 'Aufnahmen öffnen',
-          icon: Icons.fiber_manual_record_rounded,
-          onPressed: () => openRecordings(context),
-        ),
+    ),
+  ];
+}
+
+List<Widget> _downloads(BuildContext context, WidgetRef ref) {
+  final folder = ref.watch(downloadFolderLabelProvider).value ?? '…';
+  final onNas = ref.watch(nasDownloadTargetProvider).value != null;
+  Future<void> show(Future<String?> action) async {
+    final message = await action;
+    if (message != null && context.mounted) _say(context, message);
+  }
+
+  return [
+    _Tile(
+      icon: Icons.folder_open_rounded,
+      title: 'Download-Ziel',
+      subtitle: folder,
+      onPressed: () => unawaited(show(chooseDownloadFolder(context, ref))),
+    ),
+    if (onNas) ...[
+      _Tile(
+        icon: Icons.movie_outlined,
+        title: 'Ordner für Filme',
+        subtitle: 'Auf dem NAS ändern',
+        onPressed: () =>
+            unawaited(show(changeNasFolder(context, ref, series: false))),
+      ),
+      _Tile(
+        icon: Icons.tv_rounded,
+        title: 'Ordner für Serien',
+        subtitle: 'Auf dem NAS ändern, jede Serie bekommt einen Unterordner',
+        onPressed: () =>
+            unawaited(show(changeNasFolder(context, ref, series: true))),
       ),
     ],
-  );
+    _Tile(
+      icon: Icons.download_rounded,
+      title: 'Downloads',
+      subtitle: 'Geladene Filme und Folgen ansehen',
+      onPressed: () => openDownloads(context),
+    ),
+    _Tile(
+      icon: Icons.fiber_manual_record_rounded,
+      title: 'Aufnahmen',
+      subtitle: 'Geplante und fertige Aufnahmen, solange die App läuft',
+      onPressed: () => openRecordings(context),
+    ),
+    _Tile(
+      icon: Icons.dns_rounded,
+      title: 'NAS öffnen',
+      subtitle: 'Videos von einer SMB-Freigabe im Heimnetz abspielen',
+      onPressed: () => openNas(context),
+    ),
+  ];
 }
 
-class _RemoteSection extends ConsumerWidget {
-  const _RemoteSection();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final remote = ref.watch(remoteProvider);
-    final controller = ref.read(remoteProvider.notifier);
-    final messenger = ScaffoldMessenger.of(context);
-    return _Section(
-      title: 'Handy als Fernbedienung',
-      children: [
-        Text(
-          remote == null
-              ? 'Steuere die App vom Handy aus: Steuerkreuz, OK, Kanal und '
-                    'Texteingabe. Dafür muss das Handy im selben WLAN sein.'
-              : 'Öffne diese Adresse im Browser deines Handys und gib die PIN '
-                    'ein. Die Verbindung endet, wenn du sie ausschaltest oder '
-                    'die App schließt.',
-          style: const TextStyle(color: AppColors.textMuted),
-        ),
-        if (remote != null) ...[
-          const SizedBox(height: 14),
-          Wrap(
-            spacing: 40,
-            runSpacing: 12,
-            children: [
-              _Fact('Adresse', remote.url),
-              _Fact('PIN', remote.pin),
-            ],
-          ),
-        ],
-        const SizedBox(height: 16),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: AppButton(
-            label: remote == null ? 'Fernbedienung starten' : 'Beenden',
-            icon: remote == null
-                ? Icons.phonelink_ring_rounded
-                : Icons.phonelink_erase_rounded,
-            onPressed: () async {
-              if (remote != null) return controller.stop();
-              if (!await controller.start()) {
-                messenger
-                  ..hideCurrentSnackBar()
-                  ..showSnackBar(
-                    const SnackBar(
-                      content: Text('Kein Heimnetz gefunden. Bist du im WLAN?'),
-                    ),
-                  );
-              }
-            },
-          ),
-        ),
-      ],
-    );
-  }
+List<Widget> _remote(BuildContext context, WidgetRef ref) {
+  final remote = ref.watch(remoteProvider);
+  final controller = ref.read(remoteProvider.notifier);
+  return [
+    _Tile(
+      icon: remote == null
+          ? Icons.phonelink_ring_rounded
+          : Icons.phonelink_erase_rounded,
+      title: remote == null ? 'Fernbedienung starten' : 'Fernbedienung beenden',
+      subtitle: remote == null
+          ? 'Steuerkreuz, OK, Kanal und Texteingabe vom Handy im selben WLAN'
+          : 'Adresse im Handy-Browser öffnen: ${remote.url}\n'
+                'PIN: ${remote.pin}',
+      onPressed: () async {
+        if (remote != null) return controller.stop();
+        if (!await controller.start() && context.mounted) {
+          _say(context, 'Kein Heimnetz gefunden. Bist du im WLAN?');
+        }
+      },
+    ),
+  ];
 }
 
-class _ParentalSection extends ConsumerWidget {
-  const _ParentalSection();
+List<Widget> _parental(BuildContext context, WidgetRef ref) {
+  final hasPin = ref.watch(hasPinProvider).value ?? false;
 
-  Future<void> _changePin(BuildContext context) async {
+  Future<void> changePin() async {
     if (await askPin(context) && context.mounted) await createPin(context);
   }
 
-  Future<void> _removePin(BuildContext context, WidgetRef ref) async {
+  Future<void> removePin() async {
     if (!await askPin(context) || !context.mounted) return;
     final confirmed = await confirm(
       context,
@@ -530,115 +511,40 @@ class _ParentalSection extends ConsumerWidget {
     if (context.mounted) ref.invalidate(hasPinProvider);
   }
 
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final hasPin = ref.watch(hasPinProvider).value ?? false;
-    return _Section(
-      title: 'Kategorien und Jugendschutz',
-      children: [
-        const Text(
-          'Blende Kategorien aus, die du nicht brauchst, oder sperre sie mit '
-          'einer PIN. Gesperrte Titel fehlen dann auch in der Suche, in den '
-          'Favoriten und unter „Weitersehen“.',
-          style: TextStyle(color: AppColors.textMuted),
-        ),
-        const SizedBox(height: 16),
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-            AppButton(
-              label: 'Kategorien verwalten',
-              icon: Icons.tune_rounded,
-              onPressed: () => openCategories(context),
-            ),
-            AppButton(
-              label: hasPin ? 'PIN ändern' : 'PIN festlegen',
-              icon: Icons.lock_rounded,
-              onPressed: () => _changePin(context),
-            ),
-            if (hasPin)
-              AppButton(
-                label: 'PIN entfernen',
-                icon: Icons.lock_open_rounded,
-                danger: true,
-                onPressed: () => _removePin(context, ref),
-              ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-class _AppSection extends StatelessWidget {
-  const _AppSection();
-
-  @override
-  Widget build(BuildContext context) => _Section(
-    title: 'App',
-    children: [
-      Wrap(
-        spacing: 12,
-        runSpacing: 12,
-        children: [
-          AppButton(
-            label: 'Nach Updates suchen',
-            icon: Icons.system_update_rounded,
-            onPressed: () => checkForUpdate(context),
-          ),
-          AppButton(
-            label: 'Über ${AppInfo.name}',
-            icon: Icons.info_outline_rounded,
-            onPressed: () => openAbout(context),
-          ),
-        ],
+  return [
+    _Tile(
+      icon: Icons.category_outlined,
+      title: 'Kategorien verwalten',
+      subtitle: 'Ausblenden oder mit PIN sperren: Live-TV, Filme und Serien',
+      onPressed: () => openCategories(context),
+    ),
+    _Tile(
+      icon: Icons.pin_outlined,
+      title: hasPin ? 'PIN ändern' : 'PIN festlegen',
+      subtitle: 'Schützt gesperrte Kategorien',
+      onPressed: changePin,
+    ),
+    if (hasPin)
+      _Tile(
+        icon: Icons.lock_open_rounded,
+        title: 'PIN entfernen',
+        danger: true,
+        onPressed: removePin,
       ),
-    ],
-  );
+  ];
 }
 
-class _CatalogSection extends ConsumerWidget {
-  const _CatalogSection();
-
-  static const _names = {
-    MediaKind.live: 'Sender',
-    MediaKind.movie: 'Filme',
-    MediaKind.series: 'Serien',
-  };
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final status = ref.watch(catalogSyncControllerProvider);
-    return _Section(
-      title: 'Senderliste und Mediathek',
-      children: [
-        const Text(
-          'Sender, Filme und Serien werden beim Start aktualisiert, wenn sie '
-          'älter als 12 Stunden sind.',
-          style: TextStyle(color: AppColors.textMuted),
-        ),
-        for (final MapEntry(:key, :value) in status.errors.entries)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              '${_names[key]}: $value',
-              style: const TextStyle(color: AppColors.error),
-            ),
-          ),
-        const SizedBox(height: 16),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: AppButton(
-            label: status.isRunning
-                ? 'Lädt ${_names[status.pending.first]} …'
-                : 'Jetzt aktualisieren',
-            icon: Icons.refresh_rounded,
-            busy: status.isRunning,
-            onPressed: ref.read(catalogSyncControllerProvider.notifier).refresh,
-          ),
-        ),
-      ],
-    );
-  }
-}
+List<Widget> _info(BuildContext context) => [
+  _Tile(
+    icon: Icons.system_update_rounded,
+    title: 'Nach Updates suchen',
+    subtitle: 'Neue Versionen von GitHub laden und installieren',
+    onPressed: () => checkForUpdate(context),
+  ),
+  _Tile(
+    icon: Icons.info_outline_rounded,
+    title: 'Über ${AppInfo.name}',
+    subtitle: '${AppInfo.copyright} · MIT-Lizenz',
+    onPressed: () => openAbout(context),
+  ),
+];

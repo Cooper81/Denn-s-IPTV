@@ -1,9 +1,7 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_theme.dart';
@@ -64,7 +62,7 @@ class DashboardScreen extends ConsumerWidget {
                 ): () =>
                     openSearch(context),
               },
-              child: const UpdateCheck(child: _Tiles()),
+              child: UpdateCheck(child: _Tiles(profile)),
             ),
           ),
         ],
@@ -92,38 +90,7 @@ class _Header extends StatelessWidget {
             child: AppWordmark(size: 22),
           ),
         ),
-        if (wide) ...[const Clock(), const SizedBox(width: 20)],
-        ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: wide ? 280 : 150),
-          child: FocusCard(
-            semanticLabel: 'Konto ${profile.name}, ${profile.statusText}',
-            borderRadius: const BorderRadius.all(Radius.circular(28)),
-            onTap: () => openSettings(context),
-            child: ExcludeSemantics(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(6, 6, 16, 6),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    ProfileAvatar(profile.name, size: 32),
-                    const SizedBox(width: 10),
-                    Flexible(
-                      child: Text(
-                        profile.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Icon(Icons.circle, size: 10, color: profile.statusColor),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(width: 6),
+        if (wide) ...[const Clock(), const SizedBox(width: 16)],
         Consumer(
           builder: (context, ref, _) => AppIconButton(
             icon: Icons.refresh_rounded,
@@ -134,15 +101,19 @@ class _Header extends StatelessWidget {
             ),
           ),
         ),
-        Consumer(
-          builder: (context, ref, _) => AppIconButton(
-            icon: Icons.logout_rounded,
-            label: 'Profil wechseln',
-            bordered: true,
-            onPressed: () => unawaited(
-              ref.read(profileRepositoryProvider).signOut(),
-            ),
-          ),
+        const SizedBox(width: 6),
+        AppIconButton(
+          icon: Icons.play_circle_outline_rounded,
+          label: 'Weitersehen',
+          bordered: true,
+          onPressed: () => openContinueWatching(context),
+        ),
+        const SizedBox(width: 6),
+        AppIconButton(
+          icon: Icons.settings_rounded,
+          label: 'Einstellungen',
+          bordered: true,
+          onPressed: () => openSettings(context),
         ),
       ],
     );
@@ -180,8 +151,136 @@ class _Notice extends StatelessWidget {
   );
 }
 
+/// Das aktive Konto unten links: Name, Laufzeit und Zustand.
+class _ProfileTile extends StatelessWidget {
+  const _ProfileTile(this.profile, {required this.onTap});
+
+  final Profile profile;
+
+  /// Öffnet die Profilauswahl.
+  final VoidCallback onTap;
+
+  static const _edge = LinearGradient(
+    colors: [Color(0x9922D3EE), Color(0x998B5CF6)],
+  );
+
+  Widget _chip(Widget child, Color color) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: 0.16),
+      borderRadius: BorderRadius.circular(10),
+      border: Border.all(color: color.withValues(alpha: 0.35)),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+      child: child,
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) =>
+        _card(context, wide: constraints.maxWidth >= 400),
+  );
+
+  Widget _card(BuildContext context, {required bool wide}) => FocusCard(
+    semanticLabel: 'Profil wechseln, ${profile.name}, ${profile.statusText}',
+    onTap: onTap,
+    focusedScale: 1.03,
+    borderRadius: const BorderRadius.all(Radius.circular(22)),
+    fillOnFocus: false,
+    color: AppColors.surface.withValues(alpha: 0.55),
+    outline: _edge,
+    child: ExcludeSemantics(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        child: Row(
+          children: [
+            ProfileAvatar(profile.name, size: 38),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    profile.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 15,
+                    ),
+                  ),
+                  Text(
+                    'Gültig bis ${profile.expiryText}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: AppColors.textMuted,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (wide) ...[
+              const SizedBox(width: 8),
+              _chip(
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 5,
+                  children: [
+                    const Icon(
+                      Icons.devices_rounded,
+                      size: 14,
+                      color: AppColors.textMuted,
+                    ),
+                    Text(
+                      '${profile.activeConnections}/${profile.maxConnections}',
+                      style: const TextStyle(
+                        color: AppColors.textMuted,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+                AppColors.textMuted,
+              ),
+              const SizedBox(width: 6),
+              _chip(
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 5,
+                  children: [
+                    Icon(
+                      Icons.check_circle_rounded,
+                      size: 14,
+                      color: profile.statusColor,
+                    ),
+                    Text(
+                      profile.statusText,
+                      style: TextStyle(
+                        color: profile.statusColor,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+                profile.statusColor,
+              ),
+            ],
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
 class _Tiles extends ConsumerWidget {
-  const _Tiles();
+  const _Tiles(this.profile);
+
+  final Profile profile;
 
   static const _gap = 14.0;
 
@@ -190,18 +289,13 @@ class _Tiles extends ConsumerWidget {
     final counts = ref.watch(catalogCountsProvider).value ?? const {};
     final sync = ref.watch(catalogSyncControllerProvider);
 
-    String subtitle(MediaKind kind, String unit) {
-      final count = counts[kind] ?? 0;
-      if (count > 0) {
-        return '${NumberFormat.decimalPattern('de').format(count)} $unit';
-      }
-      if (sync.pending.contains(kind)) return 'Wird geladen …';
-      return sync.errors[kind] ?? 'Keine Einträge';
-    }
+    /// Der feste Text, bei einem Ladefehler ohne Daten die Fehlermeldung.
+    String subtitle(MediaKind kind, String text) =>
+        (counts[kind] ?? 0) == 0 ? sync.errors[kind] ?? text : text;
 
     final live = DashboardTile(
       title: 'Live-TV',
-      subtitle: subtitle(MediaKind.live, 'Sender'),
+      subtitle: subtitle(MediaKind.live, 'Live-Sender & Catch-up'),
       icon: Icons.live_tv_rounded,
       colors: const [AppColors.cyan, Color(0xFF3B82F6)],
       large: true,
@@ -211,49 +305,43 @@ class _Tiles extends ConsumerWidget {
     );
     final movies = DashboardTile(
       title: 'Filme',
-      subtitle: subtitle(MediaKind.movie, 'Filme'),
+      subtitle: subtitle(MediaKind.movie, 'Filme auf Abruf'),
       icon: Icons.movie_rounded,
-      colors: const [AppColors.violet, AppColors.pink],
+      colors: const [AppColors.pink, AppColors.violet],
       large: true,
       loading: sync.pending.contains(MediaKind.movie),
       onTap: () => openVod(context, MediaKind.movie),
     );
     final series = DashboardTile(
       title: 'Serien',
-      subtitle: subtitle(MediaKind.series, 'Serien'),
+      subtitle: subtitle(MediaKind.series, 'Staffeln & Folgen'),
       icon: Icons.video_library_rounded,
       colors: const [Color(0xFF34D399), Color(0xFF0D9488)],
       large: true,
       loading: sync.pending.contains(MediaKind.series),
       onTap: () => openVod(context, MediaKind.series),
     );
-    final small = [
-      DashboardTile(
-        title: 'TV-Guide',
-        icon: Icons.calendar_view_day_rounded,
-        onTap: () => openGuide(context),
-      ),
-      DashboardTile(
-        title: 'Weitersehen',
-        icon: Icons.play_circle_outline_rounded,
-        onTap: () => openContinueWatching(context),
-      ),
-      DashboardTile(
-        title: 'Downloads',
-        icon: Icons.download_for_offline_rounded,
-        onTap: () => openDownloads(context),
-      ),
-      DashboardTile(
-        title: 'Suche',
-        icon: Icons.search_rounded,
-        onTap: () => openSearch(context),
-      ),
-      DashboardTile(
-        title: 'Einstellungen',
-        icon: Icons.settings_rounded,
-        onTap: () => openSettings(context),
-      ),
-    ];
+    void switchProfile() =>
+        unawaited(ref.read(profileRepositoryProvider).signOut());
+
+    final guide = DashboardTile(
+      title: 'TV-Guide',
+      icon: Icons.calendar_view_day_rounded,
+      colors: const [Color(0xFFFBBF24), Color(0xFFF59E0B)],
+      onTap: () => openGuide(context),
+    );
+    final downloads = DashboardTile(
+      title: 'Downloads',
+      icon: Icons.download_rounded,
+      colors: const [Color(0xFF818CF8), Color(0xFF6366F1)],
+      onTap: () => openDownloads(context),
+    );
+    final search = DashboardTile(
+      title: 'Suche',
+      icon: Icons.search_rounded,
+      colors: const [Color(0xFF60A5FA), Color(0xFF3B82F6)],
+      onTap: () => openSearch(context),
+    );
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -267,42 +355,59 @@ class _Tiles extends ConsumerWidget {
                 SizedBox(height: 124, child: tile),
                 const SizedBox(height: _gap),
               ],
-              for (final tile in small) ...[
+              SizedBox(height: 72, child: _ProfileTile(profile, onTap: switchProfile)),
+              const SizedBox(height: _gap),
+              for (final tile in [guide, downloads, search]) ...[
                 SizedBox(height: 64, child: tile),
                 const SizedBox(height: _gap),
               ],
             ],
           );
         }
-        // Nutzt die volle Höhe, auf flachen Bildschirmen wird gescrollt.
-        final height = math.max(constraints.maxHeight, 270.0);
+        // Die Kacheln bleiben handlich und stehen in der Mitte, auch auf
+        // hohen Bildschirmen. Auf flachen wird gescrollt.
+        final tileWidth = (constraints.maxWidth - 2 * _gap - 20) / 3;
+        final large = (tileWidth * 0.5).clamp(120.0, constraints.maxHeight * 0.5);
+        final small = (constraints.maxHeight * 0.13).clamp(60.0, 78.0);
         return SingleChildScrollView(
-          child: Container(
-            height: height,
-            padding: padding,
-            child: Column(
-              children: [
-                Expanded(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    spacing: _gap,
-                    children: [
-                      Expanded(flex: 4, child: live),
-                      Expanded(flex: 3, child: movies),
-                      Expanded(flex: 3, child: series),
-                    ],
-                  ),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: Padding(
+              padding: padding,
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: _gap,
+                  children: [
+                    SizedBox(
+                      height: large,
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: _gap,
+                        children: [
+                          Expanded(child: live),
+                          Expanded(child: movies),
+                          Expanded(child: series),
+                        ],
+                      ),
+                    ),
+                    SizedBox(
+                      height: small,
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: _gap,
+                        children: [
+                          Expanded(flex: 2, child: _ProfileTile(profile, onTap: switchProfile)),
+                          Expanded(child: guide),
+                          Expanded(child: downloads),
+                          Expanded(child: search),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: _gap),
-                SizedBox(
-                  height: math.min(height * 0.24, 110),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    spacing: _gap,
-                    children: [for (final tile in small) Expanded(child: tile)],
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         );

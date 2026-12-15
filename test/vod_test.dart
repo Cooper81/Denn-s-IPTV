@@ -79,14 +79,21 @@ Future<AppHarness> _start(
   _fillServer(app);
   await app.addProfile('Anna');
   await app.start();
-  await app.waitFor(find.text('1 Serien'));
+  await app.waitForCatalog();
   return app;
 }
 
+/// Text auf der Seite, sonst ein Symbolknopf mit diesem Namen.
+Finder _finder(String text) =>
+    find.text(text).evaluate().isEmpty &&
+        _iconButton(text).evaluate().isNotEmpty
+    ? _iconButton(text)
+    : find.text(text);
+
 Future<void> _tap(AppHarness app, String text) async {
-  await app.tester.ensureVisible(find.text(text).first);
+  await app.tester.ensureVisible(_finder(text).first);
   await app.tester.pump(const Duration(milliseconds: 300));
-  await app.tester.tap(find.text(text).first);
+  await app.tester.tap(_finder(text).first);
 }
 
 WatchedItem _episode(int season, int number) => WatchedItem.episode(
@@ -100,6 +107,10 @@ WatchedItem _episode(int season, int number) => WatchedItem.episode(
 );
 
 const _hour = Duration(hours: 1);
+
+// find.byTooltip kennt nur das alte Tooltip aus package:flutter.
+Finder _iconButton(String label) =>
+    find.byWidgetPredicate((w) => w is AppIconButton && w.label == label);
 
 void main() {
   testWidgets('Filme mit der Fernbedienung: Gitter, Details, Fortsetzen', (
@@ -145,10 +156,10 @@ void main() {
     await app.press(_back);
     await app.press(_back);
     await app.press(_down);
+    expect(app.focusedText, 'TV-Guide');
+    await app.press(_right);
     expect(app.focusedText, 'Downloads');
-    await app.press(_left);
-    expect(app.focusedText, 'Weitersehen');
-    await app.press(_ok);
+    await app.tester.tap(_iconButton('Weitersehen'));
     await app.waitFor(find.text('Noch 47 Min.'));
     await app.press(_ok);
     await app.press(_ok);
@@ -160,7 +171,7 @@ void main() {
     tester,
   ) async {
     final app = await _start(tester, isTv: true);
-    await tester.tap(find.text('Filme'));
+    await tester.tap(find.text('FILME'));
     await app.waitFor(find.text('Film 300'));
 
     // Gehaltene Taste lädt weitere Seiten nach.
@@ -205,7 +216,7 @@ void main() {
 
   testWidgets('Serie: Staffeln, Folgen und nächste Folge', (tester) async {
     final app = await _start(tester, isTv: true);
-    await tester.tap(find.text('Serien'));
+    await tester.tap(find.text('SERIEN'));
     await app.waitFor(find.text('Die Serie'));
     await app.press(_ok);
     await app.waitFor(find.text('S1 F1 abspielen'));
@@ -250,7 +261,7 @@ void main() {
         duration: _hour,
       ),
     );
-    await tester.tap(find.text('Weitersehen'));
+    await tester.tap(_iconButton('Weitersehen'));
     await app.waitFor(find.text('S1 F3 · Teil 3'));
 
     await app.press(_ok);
@@ -279,7 +290,7 @@ void main() {
     final series = app.server.responses['get_series_info'];
     app.server.responses['get_vod_info'] = '<html>';
     app.server.responses['get_series_info'] = '<html>';
-    await tester.tap(find.text('Filme'));
+    await tester.tap(find.text('FILME'));
     await app.waitFor(find.text('Film 300'));
     await tester.tap(find.text('Film 300'));
     await app.waitFor(find.textContaining('nicht verfügbar'));
@@ -288,7 +299,7 @@ void main() {
     await app.press(_back);
     await app.press(_back);
 
-    await tester.tap(find.text('Serien'));
+    await tester.tap(find.text('SERIEN'));
     await app.waitFor(find.text('Die Serie'));
     await tester.tap(find.text('Die Serie'));
     await app.waitFor(find.text('Erneut versuchen'));
@@ -311,7 +322,7 @@ void main() {
           duration: _hour,
         ),
       );
-      await _tap(app, 'Filme');
+      await _tap(app, 'FILME');
       await app.waitFor(find.text('Film 300'));
       if (size.width < 600) {
         await tester.tap(
@@ -326,7 +337,7 @@ void main() {
       await app.waitFor(find.text('Ein spannender Film.'));
       await app.press(_back);
       await app.press(_back);
-      await _tap(app, 'Serien');
+      await _tap(app, 'SERIEN');
       await app.waitFor(find.text('Die Serie'));
       await _tap(app, 'Die Serie');
       await app.waitFor(find.text('S2 F3 weitersehen'));

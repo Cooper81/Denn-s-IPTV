@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:denns_iptv/app.dart';
 import 'package:denns_iptv/core/platform/device.dart';
+import 'package:denns_iptv/data/catalog_sync_controller.dart';
 import 'package:denns_iptv/data/database/app_database.dart';
 import 'package:denns_iptv/data/providers.dart';
 import 'package:denns_iptv/data/repositories/profile_repository.dart';
@@ -177,6 +178,32 @@ class AppHarness {
   );
 
   /// Wartet auf echte Netzwerk- und Datenbankzugriffe, bis [finder] zutrifft.
+  /// Wartet, bis die Startseite steht und der Katalog geladen ist.
+  Future<void> waitForCatalog() async {
+    await waitFor(find.text('LIVE-TV'));
+    final container = ProviderScope.containerOf(
+      tester.element(find.text('LIVE-TV')),
+    );
+    for (var i = 0; i < 300; i++) {
+      await _step();
+      final counts = container.read(catalogCountsProvider).value;
+      final sync = container.read(catalogSyncControllerProvider);
+      if (counts != null && counts.isNotEmpty && !sync.isRunning) {
+        await tester.pump(const Duration(milliseconds: 500));
+        return;
+      }
+    }
+    fail('Der Katalog wurde nicht geladen.');
+  }
+
+  Future<void> waitGone(Finder finder) async {
+    for (var i = 0; i < 300; i++) {
+      await _step();
+      if (finder.evaluate().isEmpty) return;
+    }
+    fail('Noch da: $finder');
+  }
+
   Future<void> waitFor(Finder finder) async {
     for (var i = 0; i < 300; i++) {
       await _step();

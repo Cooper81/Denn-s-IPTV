@@ -28,8 +28,8 @@ void main() {
     });
     await app.addProfile('Anna');
     await app.start();
-    await app.waitFor(find.text('1 Sender'));
-    await tester.tap(find.text('Live-TV'));
+    await app.waitForCatalog();
+    await tester.tap(find.text('LIVE-TV'));
     await app.waitFor(find.text('Sender 1'));
     await tester.tap(
       find.byWidgetPredicate(

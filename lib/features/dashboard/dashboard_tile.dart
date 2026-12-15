@@ -34,97 +34,147 @@ class DashboardTile extends StatelessWidget {
     colors: colors ?? const [AppColors.cyan, AppColors.violet],
   );
 
+  /// Dünne Kante in der Farbe der Kachel, auch im Ruhezustand.
+  Gradient get _edge {
+    final base = colors ?? const [AppColors.cyan, AppColors.violet];
+    return LinearGradient(
+      colors: [for (final c in base) c.withValues(alpha: large ? 0.55 : 0.6)],
+    );
+  }
+
   @override
   Widget build(BuildContext context) => FocusCard(
     onTap: onTap,
     autofocus: autofocus,
     focusedScale: large ? 1.025 : 1.04,
     borderRadius: const BorderRadius.all(Radius.circular(22)),
-    fillOnFocus: !large,
+    fillOnFocus: false,
+    color: AppColors.surface.withValues(alpha: 0.55),
+    outline: _edge,
     child: large ? _buildLarge() : _buildSmall(),
   );
 
-  Widget _buildLarge() => DecoratedBox(
-    decoration: BoxDecoration(
-      gradient: RadialGradient(
-        center: const Alignment(0, -0.35),
-        radius: 0.9,
-        colors: [
-          (colors?.first ?? AppColors.cyan).withValues(alpha: 0.22),
-          Colors.transparent,
-        ],
+  Widget _buildLarge() {
+    final accent = colors?.first ?? AppColors.cyan;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: RadialGradient(
+          center: const Alignment(0, -0.2),
+          radius: 0.8,
+          colors: [accent.withValues(alpha: 0.16), Colors.transparent],
+        ),
       ),
-    ),
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: Stack(
         children: [
-          Expanded(
-            child: Center(
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: GradientMask(
-                      gradient: _gradient,
-                      child: Icon(icon, size: 72, color: Colors.white),
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        // Leuchten hinter dem Symbol.
+                        Icon(
+                          icon,
+                          size: 56,
+                          color: accent.withValues(alpha: 0.9),
+                          shadows: [
+                            Shadow(
+                              color: accent.withValues(alpha: 0.7),
+                              blurRadius: 28,
+                            ),
+                          ],
+                        ),
+                        GradientMask(
+                          gradient: _gradient,
+                          child: Icon(icon, size: 56, color: Colors.white),
+                        ),
+                        if (loading)
+                          const Positioned(
+                            top: 0,
+                            right: -26,
+                            child: SizedBox.square(
+                              dimension: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
+                          ),
+                      ],
                     ),
-                  ),
-                  if (loading)
-                    const Positioned(
-                      top: 0,
-                      right: 0,
-                      child: SizedBox.square(
-                        dimension: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
+                    const SizedBox(height: 10),
+                    Text(
+                      title.toUpperCase(),
+                      maxLines: 1,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 4,
                       ),
                     ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 6),
-          FittedBox(fit: BoxFit.scaleDown, child: _title(24)),
-          if (subtitle case final subtitle?)
-            Padding(
-              padding: const EdgeInsets.only(top: 2),
-              child: Text(
-                subtitle,
-                maxLines: 2,
-                textAlign: TextAlign.center,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: AppColors.textMuted,
-                  fontSize: 14,
+                    if (subtitle case final subtitle?)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(
+                          subtitle,
+                          maxLines: 1,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: AppColors.textMuted,
+                            fontSize: 13,
+                            letterSpacing: 0.6,
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ),
             ),
-          const SizedBox(height: 12),
-          Center(
-            child: Container(
-              width: 90,
-              height: 3,
-              decoration: BoxDecoration(
-                borderRadius: const BorderRadius.all(Radius.circular(2)),
-                gradient: _gradient,
+          ),
+          // Farbige Linie am unteren Rand, an den Enden auslaufend.
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: FractionallySizedBox(
+              widthFactor: 0.6,
+              child: SizedBox(
+                height: 2.5,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        Colors.transparent,
+                        for (final c in colors ?? const [AppColors.cyan]) c,
+                        Colors.transparent,
+                      ],
+                    ),
+                  ),
+                ),
               ),
             ),
           ),
-          const SizedBox(height: 14),
         ],
       ),
-    ),
-  );
+    );
+  }
 
   Widget _buildSmall() => Padding(
     padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
     child: Row(
       children: [
-        GradientMask(
-          gradient: _gradient,
-          child: Icon(icon, size: 28, color: Colors.white),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: _gradient,
+            borderRadius: const BorderRadius.all(Radius.circular(10)),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(7),
+            child: Icon(icon, size: 22, color: Colors.white),
+          ),
         ),
         const SizedBox(width: 14),
         Expanded(child: _title(17)),
@@ -140,7 +190,7 @@ class DashboardTile extends StatelessWidget {
       color: Colors.white,
       fontSize: size,
       fontWeight: FontWeight.w800,
-      letterSpacing: size > 20 ? 2 : 0.3,
+      letterSpacing: size > 20 ? 4 : 0.3,
     ),
   );
 }

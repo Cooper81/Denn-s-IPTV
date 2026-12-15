@@ -3,8 +3,6 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 
 import '../../data/database/app_database.dart';
 import '../../data/download/download_manager.dart';
@@ -12,17 +10,15 @@ import '../../data/providers.dart';
 import '../../data/repositories/user_data_repository.dart';
 import '../catalog/catalog_providers.dart';
 import '../player/playback.dart';
+import '../nas/nas_providers.dart';
+import 'download_folder.dart';
 
-/// Speicherort der Downloads. Austauschbar für Tests.
+/// Speicherort der Downloads: der gewählte Ordner oder der Standard.
+/// Austauschbar für Tests.
 final downloadDirectoryProvider = Provider<Future<Directory> Function()>(
   (ref) => () async {
-    final base = Platform.isAndroid
-        ? await getExternalStorageDirectory()
-        : await getDownloadsDirectory();
-    final root = base ?? await getApplicationDocumentsDirectory();
-    return Directory(
-      p.join(root.path, Platform.isAndroid ? 'downloads' : 'Denns IPTV'),
-    );
+    final custom = await ref.read(customDownloadFolderProvider.future);
+    return custom == null ? defaultDownloadDirectory() : Directory(custom);
   },
 );
 
@@ -34,6 +30,8 @@ final downloadManagerProvider = Provider<DownloadManager?>((ref) {
     settings: ref.watch(settingsRepositoryProvider),
     profileId: session.profileId,
     directory: ref.watch(downloadDirectoryProvider),
+    nasTarget: () => ref.read(nasDownloadTargetProvider.future),
+    nasClient: (id) => ref.read(nasConnectionsProvider).clientFor(id),
     resolveUri: (entry) => entry.kind == MediaKind.movie
         ? session.credentials.movieUri(entry.itemId, entry.extension)
         : session.credentials.episodeUri(entry.itemId, entry.extension),
@@ -48,7 +46,15 @@ extension DownloadActions on WidgetRef {
   Future<void> playDownload(BuildContext context, DownloadEntry entry) async {
     final manager = read(downloadManagerProvider);
     if (manager == null || !entry.isDone) return;
-    final file = await manager.fileOf(entry);
+    final Uri uri;
+    if (entry.isOnNas) {
+      // Vom NAS über den lokalen Proxy, damit Spulen funktioniert.
+      uri = await read(
+        nasProxyProvider,
+      ).urlFor(entry.nasServerId!, entry.nasPath!);
+    } else {
+      uri = Uri.file((await manager.fileOf(entry)).path);
+    }
     if (!context.mounted) return;
     final item = entry.kind == MediaKind.movie
         ? WatchedItem.movie(
@@ -72,7 +78,7 @@ extension DownloadActions on WidgetRef {
     await read(playbackLauncherProvider)(
       context,
       PlaybackRequest(
-        uri: Uri.file(file.path),
+        uri: uri,
         title: entry.title,
         subtitle: entry.subtitle,
         isLive: false,

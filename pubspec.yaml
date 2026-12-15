@@ -47,7 +47,8 @@ dependencies:
   open_filex: ^5.0.0
 
   # Dateien vom NAS (SMB), reines Dart
-  smb_connect: ^0.0.9
+  dart_smb2: ^0.5.3
+  file_picker: ^13.6.3
 
 dev_dependencies:
   flutter_test:

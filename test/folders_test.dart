@@ -99,8 +99,8 @@ void main() {
       await repository.toggle(folder.id, MediaKind.live, 2);
     }());
     await app.start();
-    await app.waitFor(find.text('3 Sender'));
-    await tester.tap(find.text('Live-TV'));
+    await app.waitForCatalog();
+    await tester.tap(find.text('LIVE-TV'));
     await app.waitFor(find.text('Lieblinge'));
     await tester.tap(find.text('Lieblinge'));
     await app.waitFor(find.text('Sender 2'));
