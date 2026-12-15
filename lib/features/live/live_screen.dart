@@ -199,7 +199,10 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               SizedBox(
-                width: showDetails ? 230 : 190,
+                // Lange Anbieter-Kategorien sollen lesbar bleiben.
+                width: showDetails
+                    ? (constraints.maxWidth * 0.24).clamp(260.0, 360.0)
+                    : (constraints.maxWidth * 0.32).clamp(220.0, 300.0),
                 child: GlassPanel(
                   child: FocusColumn(
                     controller: _categories,

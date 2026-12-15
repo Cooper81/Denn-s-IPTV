@@ -175,7 +175,9 @@ void main() {
     await app.press(_down);
     await app.press(_down);
     await app.press(_ok);
-    await app.waitFor(find.text('Film 291'));
+    // Die Kategorie ist breiter, das Raster hat weniger Spalten: nur der
+    // Anfang ist sichtbar.
+    await app.waitFor(find.text('Film 299'));
     expect(find.text('Film 290'), findsNothing);
     expect(app.focusedText, contains('Film 300'));
 
@@ -191,14 +193,14 @@ void main() {
     await app.waitFor(find.text('A bis Z'));
     await app.waitFor(find.text('Film 291'));
 
-    await tester.tap(find.text('Film 295'));
+    await tester.tap(find.text('Film 291'));
     await app.waitFor(find.text('Zu Favoriten'));
     await tester.tap(find.text('Zu Favoriten'));
     await app.waitFor(find.text('Favorit entfernen'));
     await app.press(_back);
     await tester.tap(find.text('Favoriten'));
-    await app.waitFor(find.text('Film 295'));
-    expect(find.text('Film 296'), findsNothing);
+    await app.waitFor(find.text('Film 291'));
+    expect(find.text('Film 292'), findsNothing);
   });
 
   testWidgets('Serie: Staffeln, Folgen und nächste Folge', (tester) async {

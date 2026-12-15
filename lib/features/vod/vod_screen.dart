@@ -99,7 +99,9 @@ class _VodScreenState extends ConsumerState<VodScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               SizedBox(
-                width: 210,
+                // Anbieter-Kategorien haben lange Namen: ein gutes Drittel der
+                // Breite, damit sie ohne Abkürzung lesbar bleiben.
+                width: (constraints.maxWidth * 0.34).clamp(240.0, 400.0),
                 child: FocusColumn(
                   controller: _categories,
                   right: _items,
