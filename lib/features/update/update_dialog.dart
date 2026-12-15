@@ -10,6 +10,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_button.dart';
 import '../../data/providers.dart';
 import '../../data/update/update_service.dart';
+import '../downloads/downloads_screen.dart' show sizeText;
 
 final updateServiceProvider = Provider((ref) => UpdateService());
 
@@ -191,7 +192,13 @@ class _UpdateDialogState extends ConsumerState<_UpdateDialog> {
     final canInstall = ref.read(updateServiceProvider).canInstall(update);
     final progress = _progress;
     return AlertDialog(
-      title: Text('Version ${update.version} ist da'),
+      title: Row(
+        spacing: 12,
+        children: [
+          const Icon(Icons.system_update_rounded, color: AppColors.accentBright),
+          Expanded(child: Text('Update auf ${update.version}')),
+        ],
+      ),
       content: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 480),
         child: SingleChildScrollView(
@@ -200,13 +207,26 @@ class _UpdateDialogState extends ConsumerState<_UpdateDialog> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 12,
             children: [
-              if (update.notes.isNotEmpty)
+              if (update.installed case final installed?)
                 Text(
-                  update.notes,
-                  maxLines: 8,
-                  overflow: TextOverflow.ellipsis,
+                  'Installiert: $installed',
                   style: const TextStyle(color: AppColors.textMuted),
                 ),
+              if (canInstall && update.size > 0)
+                Text(
+                  'Datei: ${update.fileName} (${sizeText(update.size)})',
+                  style: const TextStyle(color: AppColors.textMuted),
+                ),
+              if (update.notes.isNotEmpty) ...[
+                const Text(
+                  'Das ist neu',
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+                ),
+                Text(
+                  update.notes,
+                  style: const TextStyle(color: AppColors.textMuted),
+                ),
+              ],
               if (!canInstall)
                 const Text(
                   'Die neue Version findest du hier:\n'
@@ -245,8 +265,9 @@ class _UpdateDialogState extends ConsumerState<_UpdateDialog> {
           ),
           if (canInstall)
             AppButton(
-              label: _file == null ? 'Aktualisieren' : 'Installieren',
-              primary: true,
+              label: _file == null ? 'Jetzt aktualisieren' : 'Installieren',
+              icon: Icons.download_rounded,
+              mint: true,
               autofocus: true,
               onPressed: () => unawaited(_update()),
             ),

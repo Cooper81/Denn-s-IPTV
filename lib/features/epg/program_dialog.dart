@@ -9,6 +9,7 @@ import '../../core/widgets/app_button.dart';
 import '../../data/database/app_database.dart';
 import '../../data/repositories/program_access.dart';
 import '../player/playback.dart';
+import '../recordings/record_dialogs.dart';
 import '../recordings/recording_providers.dart';
 
 enum _Choice { live, catchUp, record, unrecord }
@@ -85,7 +86,7 @@ Future<void> showProgram(
             if (canRecord)
               AppButton(
                 label: planned == null
-                    ? (isLive ? 'Aufnehmen' : 'Aufnahme vormerken')
+                    ? (isLive ? 'Jetzt aufnehmen' : 'Aufnahme vormerken')
                     : 'Aufnahme entfernen',
                 icon: planned == null
                     ? Icons.fiber_manual_record_rounded
@@ -112,8 +113,9 @@ Future<void> showProgram(
       unawaited(ref.playLive(context, channel, program: program));
     case _Choice.catchUp:
       unawaited(ref.playCatchUp(context, channel, program));
+    case _Choice.record when isLive:
+      await recordNowDialog(context, ref, channel, current: program);
     case _Choice.record:
-      // Läuft die Sendung schon, beginnt die Aufnahme jetzt.
       await recordings!.schedule(
         streamId: channel.streamId,
         channelName: channel.name,

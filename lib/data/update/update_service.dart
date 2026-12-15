@@ -31,6 +31,7 @@ class AppUpdate {
     required this.file,
     required this.checksums,
     required this.size,
+    this.installed,
   });
 
   final Version version;
@@ -40,6 +41,9 @@ class AppUpdate {
   final Uri file;
   final Uri checksums;
   final int size;
+
+  /// Die laufende Version, zum Anzeigen.
+  final String? installed;
 
   String get fileName => file.pathSegments.last;
 }
@@ -164,6 +168,7 @@ class UpdateService {
       file: isComplete ? file!.url! : page,
       checksums: isComplete ? checksums!.url! : page,
       size: isComplete ? file!.size : 0,
+      installed: '$current',
     );
   }
 

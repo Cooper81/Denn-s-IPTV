@@ -14,6 +14,7 @@ import '../catalog/catalog_providers.dart';
 import '../epg/program_progress.dart';
 import '../live/channel_logo.dart';
 import '../live/live_providers.dart';
+import '../recordings/record_dialogs.dart';
 import 'media_tracks.dart';
 import 'playback_controller.dart';
 import 'player_engine.dart';
@@ -222,6 +223,21 @@ class PlayerControls extends ConsumerWidget {
                     onTap: pick(() => _pickSpeed(context)),
                   ),
                 ],
+                if (channel != null && controller.request.isLive)
+                  _ControlButton(
+                    icon: Icons.fiber_manual_record_rounded,
+                    label: 'Aufnehmen',
+                    onTap: pick(
+                      () => onDialog<void>(
+                        () => recordNowDialog(
+                          context,
+                          ref,
+                          channel,
+                          current: ref.read(nowNextProvider(channel)).value?.now,
+                        ),
+                      ),
+                    ),
+                  ),
                 if (channel != null)
                   _ControlButton(
                     icon: isFavorite

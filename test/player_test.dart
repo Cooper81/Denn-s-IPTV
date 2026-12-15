@@ -173,6 +173,8 @@ void main() {
     for (var i = 0; i < 3; i++) {
       await app.press(_right);
     }
+    expect(app.focusedText, 'Aufnehmen');
+    await app.press(_right);
     expect(app.focusedText, 'Favorit');
     await app.press(_ok);
     await app.waitFor(find.byIcon(Icons.favorite_rounded));

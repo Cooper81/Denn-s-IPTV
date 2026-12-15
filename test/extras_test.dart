@@ -303,14 +303,14 @@ void main() {
       },
     );
     await tester.pump(const Duration(seconds: 5));
-    await app.waitFor(find.text('Version 1.1.0 ist da'));
+    await app.waitFor(find.text('Update auf 1.1.0'));
     expect(find.textContaining('Schneller zappen'), findsOneWidget);
-    expect(app.focusedText, 'Aktualisieren');
+    expect(app.focusedText, 'Jetzt aktualisieren');
     await tester.sendKeyEvent(_ok);
     await tester.pump();
     expect(find.text('Wird geladen … 42 %'), findsOneWidget);
     await app.waitFor(find.text('Der Download wurde unterbrochen.'));
-    expect(app.focusedText, 'Aktualisieren');
+    expect(app.focusedText, 'Jetzt aktualisieren');
     await app.press(_ok);
     expect(app.updates.installed, isNotNull);
     expect(app.hasQuit, isTrue);
@@ -334,12 +334,12 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
     await tester.pump(const Duration(seconds: 1));
     expect(app.updates.checks, checks + 1);
-    expect(find.text('Version 1.1.0 ist da'), findsNothing);
+    expect(find.text('Update auf 1.1.0'), findsNothing);
 
     await _tap(app, 'Einstellungen');
     await app.waitFor(find.text('Nach Updates suchen'));
     await _tap(app, 'Nach Updates suchen');
-    await app.waitFor(find.text('Version 1.1.0 ist da'));
+    await app.waitFor(find.text('Update auf 1.1.0'));
     expect(find.text('Überspringen'), findsNothing);
     await _tap(app, 'Später');
     app.updates.update = null;

@@ -10,6 +10,7 @@ class AppButton extends StatelessWidget {
     required this.onPressed,
     this.icon,
     this.primary = false,
+    this.mint = false,
     this.danger = false,
     this.busy = false,
     this.autofocus = false,
@@ -20,6 +21,9 @@ class AppButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final IconData? icon;
   final bool primary;
+
+  /// Türkise Fläche mit dunkler Schrift, für die wichtigste Aktion.
+  final bool mint;
   final bool danger;
 
   /// Zeigt einen Ladekreis. Der Knopf behält dabei den Fokus, reagiert aber
@@ -30,14 +34,19 @@ class AppButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = danger ? AppColors.error : AppColors.text;
+    final color = danger
+        ? AppColors.error
+        : mint
+        ? AppColors.onMint
+        : AppColors.text;
     return FocusCard(
       onTap: busy ? () {} : onPressed,
       autofocus: autofocus,
       focusNode: focusNode,
       borderRadius: const BorderRadius.all(Radius.circular(26)),
-      color: AppColors.surfaceHigh,
-      gradient: primary ? AppGradients.button : null,
+      color: mint ? AppColors.mint : AppColors.surfaceHigh,
+      gradient: primary && !mint ? AppGradients.button : null,
+      fillOnFocus: !mint,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 11),
         child: Row(

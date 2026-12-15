@@ -478,6 +478,11 @@ class _EpisodeTile extends StatelessWidget {
                   ],
                 ),
               ),
+              if (trailing case final trailing?) ...[
+                const SizedBox(width: 8),
+                // Der Fokus soll die Folge betreten, nicht ihren Knopf.
+                ColumnEntry(isEntry: false, child: trailing),
+              ],
               if (entry?.completed ?? false) ...[
                 const SizedBox(width: 12),
                 const Icon(
@@ -493,9 +498,7 @@ class _EpisodeTile extends StatelessWidget {
       );
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      child: trailing == null
-          ? card
-          : Row(children: [Expanded(child: card), trailing!]),
+      child: card,
     );
   }
 }

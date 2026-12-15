@@ -55,6 +55,15 @@ class LiveDetails extends ConsumerWidget {
           padding: const EdgeInsets.all(8),
           child: _Video(engine: engine, onFullscreen: onFullscreen),
         ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+          child: AppButton(
+            label: 'Jetzt aufnehmen',
+            icon: Icons.fiber_manual_record_rounded,
+            onPressed: () =>
+                recordNowDialog(context, ref, channel, current: current),
+          ),
+        ),
         Expanded(
           child: SingleChildScrollView(
             padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -144,12 +153,6 @@ class LiveDetails extends ConsumerWidget {
                               : 'Programm',
                           icon: Icons.event_note_rounded,
                           onPressed: () => openChannelProgram(context, channel),
-                        ),
-                        AppButton(
-                          label: 'Jetzt aufnehmen',
-                          icon: Icons.fiber_manual_record_rounded,
-                          onPressed: () =>
-                              recordNowDialog(context, ref, channel, current: current),
                         ),
                         AppButton(
                           label: 'Zu Ordner',

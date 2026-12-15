@@ -94,9 +94,9 @@ void main() {
 
     // Rechts liegen die Aktionen des Senders, zurück geht es zur selben Zeile.
     await app.press(_right);
-    expect(app.focusedText, 'Programm & Archiv');
-    await app.press(_down);
     expect(app.focusedText, 'Jetzt aufnehmen');
+    await app.press(_down);
+    expect(app.focusedText, 'Programm & Archiv');
     await app.press(_down);
     expect(app.focusedText, 'Zu Ordner');
     await app.press(_down);

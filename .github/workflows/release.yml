@@ -229,8 +229,16 @@ jobs:
           cat SHA256SUMS.txt
 
       # Erst als Entwurf hochladen: So sieht der In-App-Updater nie ein halbes Release.
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: CHANGELOG.md
+          sparse-checkout-cone-mode: false
+
+      # Der Abschnitt der Version aus CHANGELOG.md; fehlt er, erzeugt GitHub die Hinweise.
       - name: Release veröffentlichen
         run: |
+          awk -v v="$VERSION" '/^## /{on=($2==v);next} on' CHANGELOG.md > notes.md
+          if [ -s notes.md ]; then NOTES="--notes-file notes.md"; else NOTES="--generate-notes"; fi
           gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" \
-            --verify-tag --draft --generate-notes --title "Denn's IPTV $VERSION"
+            --verify-tag --draft $NOTES --title "Denn's IPTV $VERSION"
           gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft=false --latest

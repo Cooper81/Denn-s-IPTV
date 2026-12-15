@@ -63,6 +63,8 @@ void main() {
 
     // Die laufende Sendung lässt sich sofort aufnehmen.
     await tester.tap(find.text('Läuft').last);
-    await app.waitFor(find.text('Aufnehmen'));
+    await app.waitFor(find.text('Jetzt aufnehmen'));
+    await tester.tap(find.text('Jetzt aufnehmen'));
+    await app.waitFor(find.text('30 Minuten'));
   });
 }
