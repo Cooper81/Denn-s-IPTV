@@ -15,6 +15,7 @@ import '../../data/providers.dart';
 import '../auth/account_status.dart';
 import '../auth/profiles_screen.dart';
 import '../catalog/catalog_providers.dart';
+import '../downloads/cover_key_dialog.dart';
 import '../downloads/download_folder.dart';
 import '../downloads/downloads_screen.dart';
 import '../favorites/favorites_transfer.dart';
@@ -447,6 +448,14 @@ List<Widget> _downloads(BuildContext context, WidgetRef ref) {
             unawaited(show(changeNasFolder(context, ref, series: true))),
       ),
     ],
+    _Tile(
+      icon: Icons.image_search_rounded,
+      title: 'Cover aus dem Internet',
+      subtitle: (ref.watch(hasTmdbKeyProvider).value ?? false)
+          ? 'Filme und Serien über TMDB, Serien auch über TVmaze'
+          : 'Serien automatisch. Für Filme einen TMDB-Schlüssel eintragen',
+      onPressed: () => unawaited(show(editCoverKey(context, ref))),
+    ),
     _Tile(
       icon: Icons.download_rounded,
       title: 'Downloads',

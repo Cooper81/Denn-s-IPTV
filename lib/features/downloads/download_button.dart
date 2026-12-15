@@ -8,6 +8,7 @@ import '../../core/widgets/app_button.dart';
 import '../../data/database/app_database.dart';
 import '../../data/download/download_manager.dart';
 import 'download_providers.dart';
+import 'downloads_screen.dart' show sizeText;
 
 /// Lädt einen Film oder eine Folge herunter und zeigt den Stand.
 class DownloadButton extends ConsumerWidget {
@@ -49,8 +50,21 @@ class DownloadButton extends ConsumerWidget {
       builder: (context, _, _) {
         final entry = manager.find(kind, itemId);
         final done = entry?.isDone ?? false;
+        // Die Größe nur vor dem Laden, danach zeigt der Knopf den Stand.
+        final size = entry == null
+            ? ref
+                  .watch(
+                    downloadSizeProvider((
+                      kind: kind,
+                      itemId: itemId,
+                      extension: extension,
+                    )),
+                  )
+                  .value
+            : null;
+        final sizeLabel = size == null || size <= 0 ? null : sizeText(size);
         final text = switch (entry?.state) {
-          null => label,
+          null => sizeLabel == null ? label : '$label · $sizeLabel',
           DownloadState.done => 'Heruntergeladen · abspielen',
           DownloadState.running => 'Lädt … anhalten',
           DownloadState.failed => 'Fehlgeschlagen · wiederholen',
@@ -90,11 +104,24 @@ class DownloadButton extends ConsumerWidget {
         }
 
         return compact
-            ? AppIconButton(
-                icon: icon,
-                label: '$title $subtitle: $text',
-                color: done ? AppColors.cyan : null,
-                onPressed: onPressed,
+            ? Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (sizeLabel != null)
+                    Text(
+                      sizeLabel,
+                      style: const TextStyle(
+                        color: AppColors.textMuted,
+                        fontSize: 13,
+                      ),
+                    ),
+                  AppIconButton(
+                    icon: icon,
+                    label: '$title $subtitle: $text',
+                    color: done ? AppColors.cyan : null,
+                    onPressed: onPressed,
+                  ),
+                ],
               )
             : AppButton(label: text, icon: icon, onPressed: onPressed);
       },

@@ -5,6 +5,10 @@ import 'dart:io';
 import 'package:denns_iptv/app.dart';
 import 'package:denns_iptv/core/platform/device.dart';
 import 'package:denns_iptv/data/catalog_sync_controller.dart';
+import 'package:denns_iptv/data/cover/cover_lookup.dart';
+import 'package:denns_iptv/data/download/size_lookup.dart';
+import 'package:denns_iptv/data/repositories/settings_repository.dart';
+import 'package:denns_iptv/features/downloads/download_providers.dart';
 import 'package:denns_iptv/data/database/app_database.dart';
 import 'package:denns_iptv/data/providers.dart';
 import 'package:denns_iptv/data/repositories/profile_repository.dart';
@@ -147,6 +151,9 @@ class AppHarness {
   /// Weitere Ersetzungen für einzelne Tests.
   final overrides = <Override>[];
 
+  /// Dateigrößen der Downloads. Ohne Netz kennt der Test keine.
+  SizeLookup sizes = _NoSizes();
+
   /// Erzeugt für Multiview je Bild eine eigene Abspieltechnik.
   PlayerEngine Function(PlayerSettings settings)? engines;
 
@@ -168,6 +175,9 @@ class AppHarness {
         deviceLevelsProvider.overrideWithValue(levels),
         windowFullscreenProvider.overrideWithValue(window),
         updateServiceProvider.overrideWithValue(updates),
+        // Im Test geht nichts ins Internet.
+        coverLookupProvider.overrideWithValue(_NoCovers(SettingsRepository(db))),
+        sizeLookupProvider.overrideWithValue(sizes),
         ...overrides,
         quitAppProvider.overrideWithValue(() => hasQuit = true),
         appVersionProvider.overrideWith((_) async => '1.0.0'),
@@ -251,4 +261,18 @@ class AppHarness {
     await complete(db.close());
     await complete(server.close());
   }
+}
+
+/// Cover-Suche ohne Netz: findet nie etwas.
+class _NoCovers extends CoverLookup {
+  _NoCovers(super.settings);
+
+  @override
+  Future<String?> find(String title, {required bool series}) async => null;
+}
+
+/// Größenabfrage ohne Netz: kennt keine Größe.
+class _NoSizes extends SizeLookup {
+  @override
+  Future<int?> sizeOf(String key, Uri uri) async => null;
 }

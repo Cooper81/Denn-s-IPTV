@@ -1,3 +1,4 @@
+import 'package:denns_iptv/core/widgets/app_button.dart';
 import 'package:denns_iptv/data/nas/nas_server.dart';
 import 'package:denns_iptv/data/repositories/settings_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -44,5 +45,39 @@ void main() {
     await app.waitFor(
       find.text('Aufnahmen werden auf dem Gerät gespeichert.'),
     );
+  });
+
+  testWidgets('Downloads erscheinen als Cover mit Titel und Größe', (
+    tester,
+  ) async {
+    final app = await AppHarness.create(tester, size: const Size(1280, 720));
+    await app.addProfile('Anna');
+    await app.complete(
+      SettingsRepository(app.db).write(
+        'downloads.1',
+        '[{"kind":"movie","itemId":7,"title":"Der Film","extension":"mkv",'
+            '"fileName":"Der Film [7].mkv","received":2097152,"total":2097152,'
+            '"state":"done"},'
+            '{"kind":"movie","itemId":8,"title":"Halb","extension":"mkv",'
+            '"fileName":"Halb [8].mkv","received":50,"total":100,'
+            '"state":"paused"}]',
+      ),
+    );
+    await app.start();
+    await app.waitForCatalog();
+
+    await tester.tap(find.text('Downloads'));
+    await app.waitFor(find.text('Der Film'));
+    expect(find.text('2,0 MB'), findsOneWidget);
+    expect(find.text('Halb'), findsOneWidget);
+    expect(find.text('Pause'), findsOneWidget);
+    expect(find.byWidgetPredicate(
+      (w) => w is AppIconButton && w.label == 'Der Film löschen',
+    ), findsOneWidget);
+
+    // Auf dem Reiter Serien liegt nichts.
+    await tester.tap(find.text('Serien').last);
+    await app.waitFor(find.textContaining('Noch keine Downloads'));
+    expect(find.text('Der Film'), findsNothing);
   });
 }

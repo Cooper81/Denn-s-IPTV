@@ -15,8 +15,10 @@ import '../../data/repositories/user_data_repository.dart';
 import '../../data/xtream/xtream_exception.dart';
 import '../../data/xtream/xtream_models.dart';
 import '../../data/download/download_manager.dart';
+import '../../data/download/size_lookup.dart';
 import '../downloads/download_button.dart';
 import '../downloads/download_providers.dart';
+import '../downloads/downloads_screen.dart' show sizeText;
 import 'episode_title.dart';
 import 'poster_card.dart';
 import 'vod_info.dart';
@@ -70,6 +72,23 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
         _ => _buildContent(details, progress.value ?? const {}),
       },
     );
+  }
+
+  /// " · ca. 18 GB": Nur die erste Folge wird beim Server erfragt, der Rest
+  /// wird nach Laufzeit hochgerechnet, sonst nach Anzahl.
+  String _seasonSize(XtreamSeason season) {
+    final first = season.episodes.first;
+    final bytes = ref
+        .watch(
+          downloadSizeProvider((
+            kind: MediaKind.episode,
+            itemId: first.id,
+            extension: first.extension,
+          )),
+        )
+        .value;
+    if (bytes == null || bytes <= 0) return '';
+    return ' · ca. ${sizeText(estimateSeasonBytes(bytes, [for (final e in season.episodes) e.duration]))}';
   }
 
   /// Reiht alle Folgen der Staffel ein. Vorhandene bleiben unverändert.
@@ -140,7 +159,7 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
       FavoriteButton(widget.series),
       if (season != null && season.episodes.length > 1)
         AppButton(
-          label: 'Staffel ${season.number} herunterladen',
+          label: 'Staffel ${season.number} herunterladen${_seasonSize(season)}',
           icon: Icons.download_for_offline_rounded,
           onPressed: () => unawaited(_downloadSeason(season, widget.series)),
         ),

@@ -4,8 +4,10 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/cover/cover_lookup.dart';
 import '../../data/database/app_database.dart';
 import '../../data/download/download_manager.dart';
+import '../../data/download/size_lookup.dart';
 import '../../data/providers.dart';
 import '../../data/repositories/user_data_repository.dart';
 import '../catalog/catalog_providers.dart';
@@ -20,6 +22,45 @@ final downloadDirectoryProvider = Provider<Future<Directory> Function()>(
     final custom = await ref.read(customDownloadFolderProvider.future);
     return custom == null ? defaultDownloadDirectory() : Directory(custom);
   },
+);
+
+/// Fragt Dateigrößen ab. Austauschbar für Tests.
+final sizeLookupProvider = Provider((ref) => SizeLookup());
+
+/// Größe der Datei eines Films oder einer Folge in Bytes oder `null`.
+final downloadSizeProvider =
+    FutureProvider.autoDispose.family<int?, ({MediaKind kind, int itemId, String extension})>(
+      (ref, item) async {
+        final session = ref.watch(currentSessionProvider);
+        if (session == null) return null;
+        // Nicht nebenher fragen, während etwas lädt: Viele Anbieter erlauben
+        // nur eine Verbindung. Der Knopf zeigt dann keine Größe.
+        final manager = ref.read(downloadManagerProvider);
+        if (manager != null &&
+            manager.entries.value.any(
+              (e) => e.state == DownloadState.running,
+            )) {
+          return null;
+        }
+        final uri = item.kind == MediaKind.movie
+            ? session.credentials.movieUri(item.itemId, item.extension)
+            : session.credentials.episodeUri(item.itemId, item.extension);
+        return ref
+            .watch(sizeLookupProvider)
+            .sizeOf('${item.kind.name}:${item.itemId}', uri);
+      },
+    );
+
+/// Sucht Cover im Internet, wenn der Anbieter keines liefert.
+final coverLookupProvider = Provider(
+  (ref) => CoverLookup(ref.watch(settingsRepositoryProvider)),
+);
+
+/// Das Cover zu einem Titel aus dem Internet oder `null`.
+final coverProvider = FutureProvider.family<String?, ({String title, bool series})>(
+  (ref, query) => ref
+      .watch(coverLookupProvider)
+      .find(query.title, series: query.series),
 );
 
 /// Der Download-Verwalter des aktiven Profils.

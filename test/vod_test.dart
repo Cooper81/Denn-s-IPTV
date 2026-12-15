@@ -1,6 +1,7 @@
 import 'package:denns_iptv/core/widgets/app_button.dart';
 import 'package:denns_iptv/core/widgets/network_picture.dart';
 import 'package:denns_iptv/data/database/app_database.dart';
+import 'package:denns_iptv/data/download/size_lookup.dart';
 import 'package:denns_iptv/data/repositories/user_data_repository.dart';
 import 'package:denns_iptv/features/player/progress_tracker.dart';
 import 'package:denns_iptv/features/vod/episode_title.dart';
@@ -74,9 +75,11 @@ Future<AppHarness> _start(
   WidgetTester tester, {
   Size size = const Size(960, 540),
   bool isTv = false,
+  void Function(AppHarness app)? prepare,
 }) async {
   final app = await AppHarness.create(tester, size: size, isTv: isTv);
   _fillServer(app);
+  prepare?.call(app);
   await app.addProfile('Anna');
   await app.start();
   await app.waitForCatalog();
@@ -416,4 +419,40 @@ void main() {
     );
     expect(sizedImageUrl('http://x.de/a.jpg', 240), 'http://x.de/a.jpg');
   });
+
+  testWidgets('Film und Folge zeigen die Download-Größe', (tester) async {
+    final app = await _start(
+      tester,
+      size: const Size(1280, 720),
+      prepare: (app) => app.sizes = _FixedSizes(3900000000),
+    );
+    await tester.tap(find.text('FILME'));
+    await app.waitFor(find.text('Film 300'));
+    await tester.tap(find.text('Film 300'));
+    await app.waitFor(find.text('Herunterladen · 3,6 GB'));
+  });
+
+  testWidgets('Staffel zeigt die geschätzte Größe', (tester) async {
+    final app = await _start(
+      tester,
+      size: const Size(1280, 720),
+      prepare: (app) => app.sizes = _FixedSizes(3900000000),
+    );
+    await tester.tap(find.text('SERIEN'));
+    await app.waitFor(find.text('Die Serie'));
+    await tester.tap(find.text('Die Serie'));
+    // Zwölf Folgen zu je 3,6 GB, nach Anzahl hochgerechnet.
+    await app.waitFor(
+      find.text('Staffel 1 herunterladen · ca. 43,6 GB'),
+    );
+  });
+}
+
+class _FixedSizes extends SizeLookup {
+  _FixedSizes(this.bytes);
+
+  final int bytes;
+
+  @override
+  Future<int?> sizeOf(String key, Uri uri) async => bytes;
 }
