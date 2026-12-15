@@ -217,6 +217,11 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       VERSION: ${{ needs.verify.outputs.version }}
     steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: CHANGELOG.md
+          sparse-checkout-cone-mode: false
+
       - uses: actions/download-artifact@v8
         with:
           path: dist
@@ -229,11 +234,6 @@ jobs:
           cat SHA256SUMS.txt
 
       # Erst als Entwurf hochladen: So sieht der In-App-Updater nie ein halbes Release.
-      - uses: actions/checkout@v7
-        with:
-          sparse-checkout: CHANGELOG.md
-          sparse-checkout-cone-mode: false
-
       # Der Abschnitt der Version aus CHANGELOG.md; fehlt er, erzeugt GitHub die Hinweise.
       - name: Release veröffentlichen
         run: |
