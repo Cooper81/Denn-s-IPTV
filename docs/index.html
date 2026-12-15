@@ -47,6 +47,12 @@
   ol{padding-left:20px;color:var(--muted)} ol li{margin:6px 0} ol b{color:var(--text)}
   code{background:rgba(255,255,255,.08);border-radius:6px;padding:1px 6px;font-size:14px}
   footer{border-top:1px solid var(--line);margin-top:40px;padding:24px 0 40px;color:var(--muted);font-size:14px}
+  .shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+  .shots figure{margin:0}
+  .shots a{display:block;border:1px solid var(--line);border-radius:16px;overflow:hidden;line-height:0}
+  .shots a:hover{border-color:var(--cyan)}
+  .shots img{width:100%;height:auto}
+  .shots figcaption{color:var(--muted);font-size:14px;margin-top:8px;text-align:center}
   @media(max-width:760px){.hero{grid-template-columns:1fr;text-align:center;padding-top:24px}.hero img{order:-1;width:160px}.btns{justify-content:center}nav{display:none}}
 </style>
 </head>
@@ -55,7 +61,7 @@
   <header>
     <img src="logo.svg" alt="">
     <div class="brand">Denn's<span>IPTV</span></div>
-    <nav><a href="#funktionen">Funktionen</a><a href="#download">Download</a><a href="#firetv">Fire TV</a><a href="https://github.com/Cooper81/Denn-s-IPTV">GitHub</a></nav>
+    <nav><a href="#bilder">Bilder</a><a href="#funktionen">Funktionen</a><a href="#download">Download</a><a href="#firetv">Fire TV</a><a href="https://github.com/Cooper81/Denn-s-IPTV">GitHub</a></nav>
   </header>
 
   <div class="hero">
@@ -70,6 +76,17 @@
     </div>
     <img src="logo.svg" alt="Logo von Denn's IPTV">
   </div>
+
+  <section id="bilder">
+    <h2>So sieht es aus</h2>
+    <p class="sub">Bilder mit erfundenen Beispieldaten, aufgenommen am Computer.</p>
+    <div class="shots">
+      <figure><a href="screenshots/startseite.png"><img src="screenshots/startseite.png" alt="Startseite mit Live-TV, Filmen und Serien" loading="lazy"></a><figcaption>Startseite</figcaption></figure>
+      <figure><a href="screenshots/live-tv.png"><img src="screenshots/live-tv.png" alt="Live-TV mit Senderliste und Vorschau" loading="lazy"></a><figcaption>Live-TV mit Vorschau und Aufnahme</figcaption></figure>
+      <figure><a href="screenshots/filme.png"><img src="screenshots/filme.png" alt="Filme als Kacheln" loading="lazy"></a><figcaption>Filme</figcaption></figure>
+      <figure><a href="screenshots/serie.png"><img src="screenshots/serie.png" alt="Serie mit Staffeln und Folgen" loading="lazy"></a><figcaption>Serien mit Folgen und Download</figcaption></figure>
+    </div>
+  </section>
 
   <section id="funktionen">
     <h2>Funktionen</h2>
