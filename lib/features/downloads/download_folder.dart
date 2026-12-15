@@ -232,7 +232,7 @@ Future<String?> chooseDownloadFolder(BuildContext context, WidgetRef ref) async 
           ref.read(customDownloadFolderProvider).value ??
           (await defaultDownloadDirectory()).path;
       if (!context.mounted) return null;
-      path = await _askPath(context, current);
+      path = await askFolderPath(context, current);
   }
   if (path == null || path.trim().isEmpty) return null;
   final ok = await notifier.set(path.trim());
@@ -242,7 +242,8 @@ Future<String?> chooseDownloadFolder(BuildContext context, WidgetRef ref) async 
       : 'In diesen Ordner kann nicht geschrieben werden. Wähle einen anderen.';
 }
 
-Future<String?> _askPath(BuildContext context, String current) {
+/// Fragt nach einem Ordnerpfad. `null` heißt abgebrochen.
+Future<String?> askFolderPath(BuildContext context, String current) {
   final controller = TextEditingController(text: current);
   return showDialog<String>(
     context: context,

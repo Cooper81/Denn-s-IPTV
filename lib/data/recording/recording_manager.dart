@@ -1,14 +1,34 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 
+import '../nas/nas_client.dart';
 import '../repositories/settings_repository.dart';
 
 enum RecordingState { scheduled, recording, done, failed }
+
+/// Das NAS und der Ordner darauf, in den neue Aufnahmen gehen.
+class NasRecordTarget {
+  const NasRecordTarget({required this.serverId, required this.folder});
+
+  final int serverId;
+  final String folder;
+
+  Map<String, Object?> toJson() => {'serverId': serverId, 'folder': folder};
+
+  static NasRecordTarget? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final serverId = json['serverId'];
+    final folder = json['folder'];
+    if (serverId is! int || folder is! String) return null;
+    return NasRecordTarget(serverId: serverId, folder: folder);
+  }
+}
 
 /// Eine geplante, laufende oder fertige Aufnahme.
 class Recording {
@@ -23,6 +43,8 @@ class Recording {
     this.state = RecordingState.scheduled,
     this.bytes = 0,
     this.note,
+    this.nasServerId,
+    this.nasPath,
   });
 
   final String id;
@@ -38,6 +60,27 @@ class Recording {
   /// Grund bei fehlgeschlagenen Aufnahmen.
   final String? note;
 
+  /// Liegt die Aufnahme auf einem NAS, steht hier wo.
+  final int? nasServerId;
+  final String? nasPath;
+
+  bool get isOnNas => nasServerId != null && nasPath != null;
+
+  Recording onNas(int serverId, String path) => Recording(
+    id: id,
+    streamId: streamId,
+    channelName: channelName,
+    title: title,
+    start: start,
+    stop: stop,
+    fileName: fileName,
+    state: state,
+    bytes: bytes,
+    note: note,
+    nasServerId: serverId,
+    nasPath: path,
+  );
+
   Recording copyWith({RecordingState? state, int? bytes, String? note}) =>
       Recording(
         id: id,
@@ -50,6 +93,8 @@ class Recording {
         state: state ?? this.state,
         bytes: bytes ?? this.bytes,
         note: note ?? this.note,
+        nasServerId: nasServerId,
+        nasPath: nasPath,
       );
 
   Map<String, Object?> toJson() => {
@@ -68,6 +113,8 @@ class Recording {
     'note': state == RecordingState.recording
         ? 'Die App wurde während der Aufnahme beendet.'
         : note,
+    'nasServerId': nasServerId,
+    'nasPath': nasPath,
   };
 
   static Recording? fromJson(Object? json) {
@@ -101,6 +148,8 @@ class Recording {
           RecordingState.failed,
       bytes: json['bytes'] as int? ?? 0,
       note: json['note'] as String?,
+      nasServerId: json['nasServerId'] as int?,
+      nasPath: json['nasPath'] as String?,
     );
   }
 }
@@ -115,6 +164,8 @@ class RecordingManager {
     required this.profileId,
     required this.directory,
     required this.resolveUri,
+    this.nasTarget,
+    this.nasClient,
     DateTime Function()? clock,
     Dio? dio,
     this.tick = const Duration(seconds: 10),
@@ -126,6 +177,10 @@ class RecordingManager {
   final int profileId;
   final Future<Directory> Function() directory;
   final Uri Function(int streamId) resolveUri;
+
+  /// Das NAS-Ziel neuer Aufnahmen, `null` heißt Gerät.
+  final Future<NasRecordTarget?> Function()? nasTarget;
+  final Future<NasClient> Function(int serverId)? nasClient;
   final Duration tick;
 
   /// So lange läuft die Aufnahme über das angekündigte Ende hinaus.
@@ -198,7 +253,7 @@ class RecordingManager {
         '${start.day.toString().padLeft(2, '0')} '
         '${start.hour.toString().padLeft(2, '0')}-'
         '${start.minute.toString().padLeft(2, '0')}';
-    final recording = Recording(
+    var recording = Recording(
       id: '$streamId-${start.millisecondsSinceEpoch}',
       streamId: streamId,
       channelName: channelName,
@@ -207,6 +262,18 @@ class RecordingManager {
       stop: stop,
       fileName: '${_safe('$stamp $channelName - $title')}.ts',
     );
+    // Das Ziel gilt ab jetzt für diese Aufnahme, spätere Änderungen der
+    // Einstellung betreffen nur neue.
+    final target = await nasTarget?.call();
+    if (target != null) {
+      final folder = target.folder.endsWith('/') && target.folder.length > 1
+          ? target.folder.substring(0, target.folder.length - 1)
+          : target.folder;
+      recording = recording.onNas(
+        target.serverId,
+        folder == '/' ? '/${recording.fileName}' : '$folder/${recording.fileName}',
+      );
+    }
     entries.value = [...entries.value, recording];
     await _save();
     unawaited(check());
@@ -238,8 +305,12 @@ class RecordingManager {
     await _save();
     if (entry != null) {
       try {
-        final file = await fileOf(entry);
-        if (await file.exists()) await file.delete();
+        if (entry.isOnNas && nasClient != null) {
+          await (await nasClient!(entry.nasServerId!)).delete(entry.nasPath!);
+        } else {
+          final file = await fileOf(entry);
+          if (await file.exists()) await file.delete();
+        }
       } on Object {
         // Ohne erreichbaren Speicherort gibt es auch nichts zu löschen.
       }
@@ -289,25 +360,64 @@ class RecordingManager {
 
   Future<void> _record(Recording recording) async {
     final id = recording.id;
-    final target = await fileOf(recording);
-    await target.parent.create(recursive: true);
     final cancel = _cancel = CancelToken();
+    File? target;
+    NasClient? nas;
+    if (recording.isOnNas) {
+      try {
+        if (nasClient == null) throw StateError('Kein NAS');
+        nas = await nasClient!(recording.nasServerId!);
+        final path = recording.nasPath!;
+        await nas.makeDirectories(path.substring(0, path.lastIndexOf('/')));
+      } on Object {
+        _update(
+          id,
+          (e) => e.copyWith(
+            state: RecordingState.failed,
+            note: 'Das NAS ist nicht erreichbar.',
+          ),
+        );
+        return;
+      }
+    } else {
+      target = await fileOf(recording);
+      await target.parent.create(recursive: true);
+    }
     _update(id, (e) => e.copyWith(state: RecordingState.recording, bytes: 0));
     // Ende der Aufnahme, auch wenn der Stream weiterläuft.
     final end = recording.stop.add(tail);
     final stopTimer = Timer(end.difference(_now()), () => cancel.cancel('end'));
     IOSink? sink;
+    NasWriter? writer;
+    final buffer = BytesBuilder(copy: false);
+    var written = 0;
     var bytes = 0;
+    Future<void> flush() async {
+      if (buffer.isEmpty) return;
+      final data = buffer.takeBytes();
+      await writer!.write(data, written);
+      written += data.length;
+    }
+
     try {
       final response = await _dio.getUri<ResponseBody>(
         resolveUri(recording.streamId),
         cancelToken: cancel,
         options: Options(responseType: ResponseType.stream),
       );
-      sink = target.openWrite();
+      if (nas != null) {
+        writer = await nas.openWrite(recording.nasPath!, truncate: true);
+      } else {
+        sink = target!.openWrite();
+      }
       var last = DateTime.fromMillisecondsSinceEpoch(0);
       await for (final chunk in response.data!.stream) {
-        sink.add(chunk);
+        if (writer != null) {
+          buffer.add(chunk);
+          if (buffer.length >= _block) await flush();
+        } else {
+          sink!.add(chunk);
+        }
         bytes += chunk.length;
         final now = _now();
         if (now.difference(last) > const Duration(seconds: 1)) {
@@ -316,8 +426,14 @@ class RecordingManager {
           _update(id, (e) => e.copyWith(bytes: size));
         }
       }
-      await sink.close();
-      sink = null;
+      if (writer != null) {
+        await flush();
+        await writer.close();
+        writer = null;
+      } else {
+        await sink!.close();
+        sink = null;
+      }
       // Der Stream endete vor der Zeit: Die Aufnahme ist unvollständig.
       final early = _now().isBefore(recording.stop);
       _update(
@@ -329,7 +445,7 @@ class RecordingManager {
         ),
       );
     } on DioException catch (error) {
-      await sink?.close();
+      await _finish(sink, writer, flush);
       final byEnd = CancelToken.isCancel(error) && cancel.cancelError?.error == 'end';
       final removed = CancelToken.isCancel(error) && cancel.cancelError?.error == 'remove';
       if (!removed) {
@@ -345,16 +461,44 @@ class RecordingManager {
         );
       }
     } on Object {
-      await sink?.close();
+      await _closeQuietly(sink, writer);
       _update(
         id,
         (e) => e.copyWith(
           state: RecordingState.failed,
-          note: 'Die Datei konnte nicht geschrieben werden.',
+          note: nas != null
+              ? 'Das Schreiben aufs NAS ist fehlgeschlagen.'
+              : 'Die Datei konnte nicht geschrieben werden.',
         ),
       );
     } finally {
       stopTimer.cancel();
+    }
+  }
+
+  static const _block = 1 << 20;
+
+  /// Beendet eine Aufnahme, die durch Abbruch oder Fehler der Verbindung endet:
+  /// Was schon im Puffer liegt, wird noch geschrieben.
+  Future<void> _finish(
+    IOSink? sink,
+    NasWriter? writer,
+    Future<void> Function() flush,
+  ) async {
+    try {
+      if (writer != null) await flush();
+    } on Object {
+      // Das NAS ist weg, es bleibt, was schon geschrieben ist.
+    }
+    await _closeQuietly(sink, writer);
+  }
+
+  static Future<void> _closeQuietly(IOSink? sink, NasWriter? writer) async {
+    try {
+      await sink?.close();
+      await writer?.close();
+    } on Object {
+      // Schon geschlossen oder die Verbindung ist weg.
     }
   }
 

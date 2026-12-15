@@ -116,12 +116,7 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
 
   Widget _list(DownloadManager? manager) {
     if (_category == _Category.recordings) {
-      return _nas
-          ? const MessageView(
-              'Aufnahmen werden auf dem Gerät gespeichert.',
-              icon: Icons.fiber_manual_record_rounded,
-            )
-          : const RecordingsList(autofocus: false);
+      return RecordingsList(key: ValueKey(_nas), autofocus: false, onNas: _nas);
     }
     if (manager == null) return const SizedBox();
     return ValueListenableBuilder(

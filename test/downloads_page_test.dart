@@ -42,9 +42,34 @@ void main() {
     await tester.tap(find.text('NAS').first);
     await app.waitFor(find.textContaining('Noch nichts auf dem NAS'));
     await tester.tap(find.text('Aufnahmen'));
-    await app.waitFor(
-      find.text('Aufnahmen werden auf dem Gerät gespeichert.'),
+    await app.waitFor(find.textContaining('Noch keine Aufnahmen'));
+  });
+
+  testWidgets('Aufnahmen erscheinen unter ihrem Speicherort', (tester) async {
+    final app = await AppHarness.create(tester, size: const Size(1280, 720));
+    await app.addProfile('Anna');
+    String entry(String title, {bool nas = false}) =>
+        '{"id":"$title","streamId":1,"channelName":"Sender","title":"$title",'
+        '"start":1700000000000,"stop":1700003600000,"fileName":"$title.ts",'
+        '"state":"done","bytes":5000'
+        '${nas ? ',"nasServerId":1,"nasPath":"/Server/$title.ts"' : ''}}';
+    await app.complete(
+      SettingsRepository(app.db).write(
+        'recordings.1',
+        '[${entry('Auf dem Gerät')},${entry('Auf dem NAS', nas: true)}]',
+      ),
     );
+    await app.start();
+    await app.waitForCatalog();
+    await tester.tap(find.text('Downloads'));
+    await app.waitFor(find.text('Neue Downloads speichern auf:'));
+    await tester.tap(find.text('Aufnahmen'));
+    await app.waitFor(find.textContaining('Auf dem Gerät'));
+    expect(find.textContaining('Auf dem NAS'), findsNothing);
+
+    await tester.tap(find.text('NAS').first);
+    await app.waitFor(find.textContaining('Auf dem NAS'));
+    expect(find.textContaining('Auf dem Gerät'), findsNothing);
   });
 
   testWidgets('Downloads erscheinen als Cover mit Titel und Größe', (

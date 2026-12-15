@@ -2,6 +2,11 @@
 
 Jeder Abschnitt heißt wie die Version. Der Text daraus erscheint im Update-Fenster und auf der Release-Seite.
 
+## 1.1.5
+
+- Aufnahme-Ziel in den Einstellungen: Gerät (eigener Ordner) oder NAS, bei NAS mit eigenem Ordner
+- Aufnahmen auf dem NAS lassen sich abspielen und löschen und stehen in den Downloads im Reiter „NAS“
+
 ## 1.1.4
 
 - Live-TV aufnehmen: Knopf „Aufnehmen“ im Vollbild-Player, „Jetzt aufnehmen“ direkt unter der Vorschau und im TV-Guide bei laufenden Sendungen

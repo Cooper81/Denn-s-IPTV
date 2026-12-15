@@ -28,7 +28,11 @@ class RecordingsScreen extends StatelessWidget {
 
 /// Die Liste der Aufnahmen, auch in der Downloads-Seite eingebettet.
 class RecordingsList extends ConsumerWidget {
-  const RecordingsList({super.key, this.autofocus = true});
+  const RecordingsList({super.key, this.autofocus = true, this.onNas});
+
+  /// `true` zeigt nur Aufnahmen auf dem NAS, `false` nur die auf dem Gerät,
+  /// ohne Angabe alle.
+  final bool? onNas;
 
   /// Der erste Eintrag übernimmt beim Öffnen den Fokus.
   final bool autofocus;
@@ -40,7 +44,11 @@ class RecordingsList extends ConsumerWidget {
           ? const SizedBox()
           : ValueListenableBuilder(
               valueListenable: manager.entries,
-              builder: (context, entries, _) {
+              builder: (context, all, _) {
+                final entries = [
+                  for (final e in all)
+                    if (onNas == null || e.isOnNas == onNas) e,
+                ];
                 if (entries.isEmpty) {
                   return const MessageView(
                     'Noch keine Aufnahmen. Merke Sendungen im TV-Guide vor oder '

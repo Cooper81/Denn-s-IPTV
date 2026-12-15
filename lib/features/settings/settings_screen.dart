@@ -18,6 +18,8 @@ import '../catalog/catalog_providers.dart';
 import '../downloads/cover_key_dialog.dart';
 import '../downloads/download_folder.dart';
 import '../downloads/downloads_screen.dart';
+import '../recordings/recording_folder.dart';
+import '../recordings/recording_providers.dart';
 import '../favorites/favorites_transfer.dart';
 import '../favorites/folder_dialogs.dart';
 import '../parental/categories_screen.dart';
@@ -462,6 +464,19 @@ List<Widget> _downloads(BuildContext context, WidgetRef ref) {
       subtitle: 'Geladene Filme und Folgen ansehen',
       onPressed: () => openDownloads(context),
     ),
+    _Tile(
+      icon: Icons.video_file_rounded,
+      title: 'Aufnahme-Ziel',
+      subtitle: ref.watch(recordingFolderLabelProvider).value ?? '…',
+      onPressed: () => unawaited(show(chooseRecordingFolder(context, ref))),
+    ),
+    if (ref.watch(nasRecordTargetProvider).value != null)
+      _Tile(
+        icon: Icons.folder_special_rounded,
+        title: 'Ordner für Aufnahmen',
+        subtitle: 'Auf dem NAS ändern',
+        onPressed: () => unawaited(show(changeNasRecordFolder(context, ref))),
+      ),
     _Tile(
       icon: Icons.fiber_manual_record_rounded,
       title: 'Aufnahmen',
