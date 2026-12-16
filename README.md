@@ -32,6 +32,9 @@ Bilder mit erfundenen Beispieldaten, aufgenommen am Computer.
     <td width="50%"><img src="docs/screenshots/filme.png" alt="Filme als Kacheln"><br><sub>Filme</sub></td>
     <td width="50%"><img src="docs/screenshots/serie.png" alt="Serie mit Staffeln und Folgen"><br><sub>Serien mit Folgen und Download</sub></td>
   </tr>
+  <tr>
+    <td colspan="2" align="center"><img src="docs/screenshots/einstellungen.png" alt="Einstellungen als Kacheln" width="50%"><br><sub>Einstellungen</sub></td>
+  </tr>
 </table>
 
 ## ✨ Funktionen
