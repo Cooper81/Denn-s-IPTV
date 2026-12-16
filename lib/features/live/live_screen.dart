@@ -1,3 +1,5 @@
+import '../../core/l10n/l10n.dart';
+
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -163,8 +165,8 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
               width: 280,
               child: AppTextField(
                 controller: _search,
-                label: 'Sender suchen',
-                hint: 'Sender suchen …',
+                label: tr('Sender suchen'),
+                hint: tr('Sender suchen …'),
                 icon: Icons.search_rounded,
                 textInputAction: TextInputAction.search,
                 onChanged: (value) => setState(() => _query = value.trim()),
@@ -286,7 +288,7 @@ class _ChannelList extends ConsumerWidget {
     final channels = ref.watch(channelsProvider(filter));
     if (channels.hasError) {
       return MessageView(
-        'Die Sender konnten nicht geladen werden.',
+        tr('Die Sender konnten nicht geladen werden.'),
         icon: Icons.error_outline_rounded,
         onRetry: () => ref.invalidate(channelsProvider(filter)),
       );
@@ -308,10 +310,10 @@ class _ChannelList extends ConsumerWidget {
     if (items.isEmpty) {
       return MessageView(
         needle.isNotEmpty
-            ? 'Kein Sender passt zur Suche.'
+            ? tr('Kein Sender passt zur Suche.')
             : filter is FavoriteItems
-            ? 'Noch keine Favoriten. Markiere Sender mit dem Herz.'
-            : 'Hier gibt es keine Sender.',
+            ? tr('Noch keine Favoriten. Markiere Sender mit dem Herz.')
+            : tr('Hier gibt es keine Sender.'),
         icon: Icons.tv_off_rounded,
       );
     }

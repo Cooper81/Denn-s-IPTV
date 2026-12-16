@@ -64,7 +64,9 @@ void main() {
     await app.start();
     await app.waitFor(find.text('Server-URL'));
     await tester.enterText(find.byType(TextFormField).at(1), 'ftp://x');
-    await tester.ensureVisible(find.widgetWithText(GestureDetector, 'Anmelden'));
+    await tester.ensureVisible(
+      find.widgetWithText(GestureDetector, 'Anmelden'),
+    );
     await tester.tap(find.widgetWithText(GestureDetector, 'Anmelden'));
     await tester.pump();
     expect(find.text('Die Server-Adresse ist ungültig.'), findsOneWidget);
@@ -111,7 +113,7 @@ void main() {
     await tester.sendKeyUpEvent(_ok);
     await tester.pump();
     // Nur ein Downloads-Screen, nicht mehrere übereinander.
-    expect(find.text('Neue Downloads speichern auf:'), findsOneWidget);
+    expect(find.text('Lokal'), findsOneWidget);
 
     await app.press(LogicalKeyboardKey.escape);
     await app.waitForCatalog();
@@ -137,7 +139,7 @@ void main() {
     await app.start();
     await app.waitForCatalog();
 
-    await tester.tap(_iconButton('Einstellungen'));
+    await app.openSettings('KONTO');
     await app.waitFor(find.text('Profil wechseln'));
     expect(find.textContaining('01.01.2100'), findsOneWidget);
     expect(find.textContaining('1 von 2'), findsOneWidget);
@@ -173,7 +175,7 @@ void main() {
     await app.waitForCatalog();
 
     app.server.responses['get_live_streams'] = channels;
-    await tester.tap(_iconButton('Einstellungen'));
+    await app.openSettings('KONTO');
     const title = 'Senderliste & Mediathek aktualisieren';
     await app.waitFor(find.text(title));
     // Läuft noch das erste Laden, reagiert die Kachel nicht.
@@ -183,6 +185,7 @@ void main() {
     await tester.tap(find.text(title));
     await app.waitFor(find.textContaining('Lädt'));
     await app.waitGone(find.textContaining('Lädt'));
+    await app.press(LogicalKeyboardKey.escape);
     await app.press(LogicalKeyboardKey.escape);
     await app.waitForCatalog();
   });
@@ -210,7 +213,7 @@ void main() {
       await app.waitFor(find.text('Server-URL'));
       await app.addProfile('Ein ziemlich langer Profilname im Wohnzimmer');
       await app.waitForCatalog();
-      await tester.tap(_iconButton('Einstellungen'));
+      await app.openSettings('KONTO');
       await app.waitFor(find.text('Profil wechseln'));
       await tester.ensureVisible(find.text('Profil wechseln'));
       await tester.pump(const Duration(milliseconds: 300));

@@ -112,7 +112,7 @@ void main() {
     tester,
   ) async {
     final app = await _start(tester, isTv: true);
-    await _tap(app, 'Einstellungen');
+    await app.openSettings('KINDERSICHERUNG');
     await app.waitFor(find.text('Kategorien verwalten'));
     await _tap(app, 'Kategorien verwalten');
     await app.waitFor(find.text('Erwachsene'));
@@ -148,6 +148,7 @@ void main() {
 
     // Auf den Sender kommt man erst mit der PIN.
     await app.press(_back);
+    await app.press(_back);
     await app.waitForCatalog();
     await _tap(app, 'LIVE-TV');
     await app.waitFor(find.text('Stern News'));
@@ -174,7 +175,7 @@ void main() {
 
   testWidgets('Nach fünf falschen PINs folgt eine Pause', (tester) async {
     final app = await _start(tester, prepare: _setPin);
-    await _tap(app, 'Einstellungen');
+    await app.openSettings('KINDERSICHERUNG');
     await app.waitFor(find.text('PIN ändern'));
     await _tap(app, 'PIN ändern');
     await app.waitFor(find.text('PIN eingeben'));
@@ -188,7 +189,7 @@ void main() {
 
   testWidgets('Vergessene PIN mit dem Passwort neu festlegen', (tester) async {
     final app = await _start(tester, prepare: _setPin);
-    await _tap(app, 'Einstellungen');
+    await app.openSettings('KINDERSICHERUNG');
     await app.waitFor(find.text('PIN entfernen'));
     await _tap(app, 'PIN entfernen');
     await app.waitFor(find.text('PIN vergessen?'));
@@ -210,7 +211,7 @@ void main() {
 
   testWidgets('Ausgeblendete Kategorien verschwinden sofort', (tester) async {
     final app = await _start(tester, size: const Size(390, 780));
-    await _tap(app, 'Einstellungen');
+    await app.openSettings('KINDERSICHERUNG');
     await app.waitFor(find.text('Kategorien verwalten'));
     await _tap(app, 'Kategorien verwalten');
     await app.waitFor(find.text('Erwachsene'));
@@ -219,6 +220,7 @@ void main() {
     expect(find.text('Nachrichten'), findsNothing);
     await tester.tap(_iconButton('Alle ausblenden'));
     await app.waitFor(find.text('Ausgeblendet'));
+    await app.press(_back);
     await app.press(_back);
     await app.press(_back);
     await _tap(app, 'LIVE-TV');
@@ -336,7 +338,7 @@ void main() {
     expect(app.updates.checks, checks + 1);
     expect(find.text('Update auf 1.1.0'), findsNothing);
 
-    await _tap(app, 'Einstellungen');
+    await app.openSettings('INFO');
     await app.waitFor(find.text('Nach Updates suchen'));
     await _tap(app, 'Nach Updates suchen');
     await app.waitFor(find.text('Update auf 1.1.0'));
@@ -355,7 +357,7 @@ void main() {
     tester,
   ) async {
     final app = await _start(tester, isTv: true);
-    await _tap(app, 'Einstellungen');
+    await app.openSettings('INFO');
     await app.waitFor(find.text('Über ${AppInfo.name}'));
     await _tap(app, 'Über ${AppInfo.name}');
     await app.waitFor(find.text('Version 1.0.0'));

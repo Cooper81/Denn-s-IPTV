@@ -1,3 +1,5 @@
+import '../../core/l10n/l10n.dart';
+
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -77,7 +79,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
   @override
   Widget build(BuildContext context) => AppPage(
-    title: 'Suche',
+    title: tr('Suche'),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -87,7 +89,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             constraints: const BoxConstraints(maxWidth: 640),
             child: AppTextField(
               controller: _input,
-              label: 'Sender, Filme und Serien',
+              label: tr('Sender, Filme und Serien'),
               autofocus: true,
               textInputAction: TextInputAction.search,
             ),
@@ -102,15 +104,15 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   Widget _buildResults() {
     if (_query.length < _minimumLength) {
       _shown = null;
-      return const MessageView(
-        'Gib mindestens zwei Buchstaben ein.',
+      return MessageView(
+        tr('Gib mindestens zwei Buchstaben ein.'),
         icon: Icons.search_rounded,
       );
     }
     final state = ref.watch(_searchProvider(_query));
     if (state.hasError) {
-      return const MessageView(
-        'Die Suche ist fehlgeschlagen.',
+      return MessageView(
+        tr('Die Suche ist fehlgeschlagen.'),
         icon: Icons.error_outline_rounded,
       );
     }
@@ -121,7 +123,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     }
     if (results.isEmpty) {
       return MessageView(
-        'Nichts gefunden zu „$_query“.',
+        tr('Nichts gefunden zu „{0}“.', [_query]),
         icon: Icons.search_off_rounded,
       );
     }
@@ -133,7 +135,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         children: [
           if (results.channels.isNotEmpty)
             _Section(
-              title: 'Sender',
+              title: tr('Sender'),
               count: results.channels.length,
               height: 76,
               itemWidth: 240,
@@ -149,8 +151,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               ),
             ),
           for (final (title, items) in [
-            ('Filme', results.movies.map(VodItem.movie).toList()),
-            ('Serien', results.series.map(VodItem.series).toList()),
+            (tr('Filme'), results.movies.map(VodItem.movie).toList()),
+            (tr('Serien'), results.series.map(VodItem.series).toList()),
           ])
             if (items.isNotEmpty)
               _Section(

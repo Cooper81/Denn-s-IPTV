@@ -2,6 +2,14 @@
 
 Jeder Abschnitt heißt wie die Version. Der Text daraus erscheint im Update-Fenster und auf der Release-Seite.
 
+## 1.2.0
+
+- Sprache wählbar: Deutsch oder Englisch, auch schon beim ersten Anmelden
+- Einstellungen als Kacheln nach Kategorien, neu dabei die Uhrzeit mit 24 oder 12 Stunden
+- Startseite zeigt wieder die Anzahl der Sender, Filme und Serien; die Knöpfe oben haben die Farben der Kacheln
+- Downloads-Seite aufgeräumt, das Ziel wählst du in den Einstellungen
+- Die Handy-Fernbedienung wurde entfernt
+
 ## 1.1.5
 
 - Aufnahme-Ziel in den Einstellungen: Gerät (eigener Ordner) oder NAS, bei NAS mit eigenem Ordner

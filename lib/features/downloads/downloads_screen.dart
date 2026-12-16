@@ -1,3 +1,5 @@
+import '../../core/l10n/l10n.dart';
+
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,10 +14,8 @@ import '../../core/widgets/message_view.dart';
 import '../../core/widgets/network_picture.dart';
 import '../../data/database/app_database.dart';
 import '../../data/download/download_manager.dart';
-import '../nas/nas_providers.dart';
 import '../recordings/recordings_screen.dart';
 import '../vod/poster_card.dart' show PosterFallback;
-import 'download_folder.dart';
 import 'download_providers.dart';
 
 Future<void> openDownloads(BuildContext context) => Navigator.push(
@@ -32,7 +32,7 @@ String sizeText(int bytes) {
     unit++;
   }
   final text = unit < 2 ? value.round().toString() : value.toStringAsFixed(1);
-  return '${text.replaceAll('.', ',')} ${units[unit]}';
+  return '${appLanguage == 'de' ? text.replaceAll('.', ',') : text} ${units[unit]}';
 }
 
 enum _Category { recordings, movies, series }
@@ -54,66 +54,6 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
         (_category == _Category.series ? isSeries : !isSeries);
   }
 
-  Future<void> _say(Future<String?> action) async {
-    final message = await action;
-    if (message != null && mounted) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(message)));
-    }
-  }
-
-  /// "Neue Downloads speichern auf": Gerät oder eines der NAS.
-  Widget _targets() {
-    final servers = ref.watch(nasServersProvider).value ?? const [];
-    final target = ref.watch(nasDownloadTargetProvider).value;
-    final notifier = ref.read(nasDownloadTargetProvider.notifier);
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        const Text(
-          'Neue Downloads speichern auf:',
-          style: TextStyle(color: AppColors.textMuted),
-        ),
-        AppChip(
-          label: 'Dieses Gerät',
-          icon: Icons.smartphone_rounded,
-          selected: target == null,
-          onPressed: () => unawaited(notifier.set(null)),
-        ),
-        for (final server in servers)
-          AppChip(
-            label: server.name,
-            icon: Icons.dns_rounded,
-            selected: target?.serverId == server.id,
-            onPressed: () => unawaited(
-              _say(chooseNasDownloadTarget(context, ref, serverId: server.id)),
-            ),
-          ),
-        if (target != null) ...[
-          AppChip(
-            label: 'Filme: ${target.movieFolder}',
-            icon: Icons.folder_rounded,
-            outlined: true,
-            onPressed: () => unawaited(
-              _say(changeNasFolder(context, ref, series: false)),
-            ),
-          ),
-          AppChip(
-            label: 'Serien: ${target.seriesFolder}',
-            icon: Icons.folder_rounded,
-            outlined: true,
-            onPressed: () => unawaited(
-              _say(changeNasFolder(context, ref, series: true)),
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-
   Widget _list(DownloadManager? manager) {
     if (_category == _Category.recordings) {
       return RecordingsList(key: ValueKey(_nas), autofocus: false, onNas: _nas);
@@ -126,10 +66,12 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
         if (entries.isEmpty) {
           return MessageView(
             _nas
-                ? 'Noch nichts auf dem NAS. Wähle oben ein NAS als Ziel und '
-                      'lade dann einen Film oder eine Folge herunter.'
-                : 'Noch keine Downloads. Du findest „Herunterladen“ auf der '
-                      'Seite eines Films oder einer Serie.',
+                ? tr(
+                    'Noch nichts auf dem NAS. Wähle in den Einstellungen ein NAS als Ziel und lade dann einen Film oder eine Folge herunter.',
+                  )
+                : tr(
+                    'Noch keine Downloads. Du findest „Herunterladen“ auf der Seite eines Films oder einer Serie.',
+                  ),
             icon: Icons.download_for_offline_rounded,
           );
         }
@@ -180,7 +122,7 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
                   runSpacing: 10,
                   children: [
                     AppChip(
-                      label: 'Lokal',
+                      label: tr('Lokal'),
                       icon: Icons.smartphone_rounded,
                       big: true,
                       selected: !_nas,
@@ -203,14 +145,14 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    for (final (category, label, icon) in const [
+                    for (final (category, label, icon) in [
                       (
                         _Category.recordings,
-                        'Aufnahmen',
+                        tr('Aufnahmen'),
                         Icons.fiber_manual_record_rounded,
                       ),
-                      (_Category.movies, 'Filme', Icons.movie_rounded),
-                      (_Category.series, 'Serien', Icons.tv_rounded),
+                      (_Category.movies, tr('Filme'), Icons.movie_rounded),
+                      (_Category.series, tr('Serien'), Icons.tv_rounded),
                     ])
                       AppChip(
                         label: label,
@@ -220,10 +162,6 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
                       ),
                   ],
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(8, 0, 8, 6),
-                child: _targets(),
               ),
               Expanded(child: _list(manager)),
             ],
@@ -251,22 +189,23 @@ class _DownloadTile extends ConsumerWidget {
       entry.progress == null
           ? sizeText(entry.received)
           : '${(entry.progress! * 100).round()} %',
-    DownloadState.waiting => 'Wartet',
-    DownloadState.paused => 'Pause',
-    DownloadState.failed => 'Fehler',
+    DownloadState.waiting => tr('Wartet'),
+    DownloadState.paused => tr('Pause'),
+    DownloadState.failed => tr('Fehler'),
   };
 
-  String get _title =>
-      entry.subtitle == null ? entry.title : '${entry.title} · ${entry.subtitle}';
+  String get _title => entry.subtitle == null
+      ? entry.title
+      : '${entry.title} · ${entry.subtitle}';
 
   Future<void> _delete(BuildContext context) async {
     final sure = await confirm(
       context,
-      title: '„${entry.title}“ löschen?',
+      title: tr('„{0}“ löschen?', [entry.title]),
       message: entry.isOnNas
-          ? 'Die Datei wird vom NAS entfernt.'
-          : 'Die Datei wird vom Gerät entfernt.',
-      action: 'Löschen',
+          ? tr('Die Datei wird vom NAS entfernt.')
+          : tr('Die Datei wird vom Gerät entfernt.'),
+      action: tr('Löschen'),
     );
     if (sure) await manager.remove(entry.key);
   }
@@ -385,7 +324,7 @@ class _DownloadTile extends ConsumerWidget {
               ),
               AppIconButton(
                 icon: Icons.delete_outline_rounded,
-                label: '${entry.title} löschen',
+                label: tr('{0} löschen', [entry.title]),
                 onPressed: () => unawaited(_delete(context)),
               ),
             ],

@@ -30,7 +30,8 @@ class _LogoPainter extends CustomPainter {
     final hexagon = Path()
       ..addPolygon([
         for (var i = 0; i < 6; i++)
-          center + Offset.fromDirection(math.pi / 3 * i - math.pi / 2, s * 0.44),
+          center +
+              Offset.fromDirection(math.pi / 3 * i - math.pi / 2, s * 0.44),
       ], true);
     final stripes = Path();
     for (final x in const [-0.14, 0.0, 0.14]) {

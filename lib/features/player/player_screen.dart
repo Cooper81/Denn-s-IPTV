@@ -1,3 +1,5 @@
+import '../../core/l10n/l10n.dart';
+
 import 'dart:async';
 
 import 'package:flutter/gestures.dart';
@@ -59,8 +61,8 @@ class _PlayerState extends ConsumerState<_Player> {
     canRequestFocus: false,
     skipTraversal: true,
   );
-  final _surface = FocusNode(debugLabel: 'Video');
-  final _firstButton = FocusNode(debugLabel: 'Bedienleiste');
+  final _surface = FocusNode(debugLabel: tr('Video'));
+  final _firstButton = FocusNode(debugLabel: tr('Bedienleiste'));
 
   Timer? _hideTimer;
   bool _visible = true;
@@ -89,7 +91,8 @@ class _PlayerState extends ConsumerState<_Player> {
     super.initState();
     final settings =
         ref.read(playerSettingsProvider).value ?? const PlayerSettings();
-    _engine = widget.request.adopted ?? ref.read(playerEngineProvider)(settings);
+    _engine =
+        widget.request.adopted ?? ref.read(playerEngineProvider)(settings);
     _controller = PlaybackController(
       _engine,
       widget.request,
@@ -444,8 +447,8 @@ class _PlayerState extends ConsumerState<_Player> {
         // Jeder Sender bekommt eine neue Meldung samt Fokus auf dem Knopf.
         key: ValueKey(('failed', request)),
         title: request.title,
-        text: 'Der Stream lässt sich gerade nicht abspielen.',
-        action: 'Erneut versuchen',
+        text: tr('Der Stream lässt sich gerade nicht abspielen.'),
+        action: tr('Erneut versuchen'),
         onAction: _controller.retry,
         onBack: leave,
       );
@@ -454,10 +457,10 @@ class _PlayerState extends ConsumerState<_Player> {
       return _Message(
         key: const ValueKey('next'),
         title: _controller.settings.autoNext
-            ? 'Nächste Folge in ${_controller.nextIn} s'
-            : 'Nächste Folge',
+            ? tr('Nächste Folge in {0} s', [_controller.nextIn])
+            : tr('Nächste Folge'),
         text: next.subtitle ?? next.title,
-        action: 'Jetzt abspielen',
+        action: tr('Jetzt abspielen'),
         onAction: _controller.playNext,
         onBack: leave,
       );
@@ -466,9 +469,9 @@ class _PlayerState extends ConsumerState<_Player> {
       key: const ValueKey('ended'),
       title: request.title,
       text: request.watched == null
-          ? 'Ende der Aufzeichnung'
-          : 'Du hast alles gesehen.',
-      action: 'Nochmal ansehen',
+          ? tr('Ende der Aufzeichnung')
+          : tr('Du hast alles gesehen.'),
+      action: tr('Nochmal ansehen'),
       onAction: _controller.restart,
       onBack: leave,
     );
@@ -488,8 +491,8 @@ class _PlayerState extends ConsumerState<_Player> {
           autofocus: true,
           child: Center(
             child: switch (_controller.phase) {
-              PlaybackPhase.reconnecting => const _Waiting(
-                'Verbindung wird wiederhergestellt …',
+              PlaybackPhase.reconnecting => _Waiting(
+                tr('Verbindung wird wiederhergestellt …'),
               ),
               PlaybackPhase.loading => const _Waiting(null),
               _ => ValueListenableBuilder(
@@ -626,7 +629,7 @@ class _Message extends StatelessWidget {
                   primary: true,
                   onPressed: onAction,
                 ),
-                AppButton(label: 'Zurück', onPressed: onBack),
+                AppButton(label: tr('Zurück'), onPressed: onBack),
               ],
             ),
           ],

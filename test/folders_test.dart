@@ -37,10 +37,7 @@ void main() {
       expect(read.contains(MediaKind.live, 5), isFalse);
 
       // Andere Profile sehen die Ordner nicht.
-      expect(
-        await FolderRepository(SettingsRepository(db), 2).read(),
-        isEmpty,
-      );
+      expect(await FolderRepository(SettingsRepository(db), 2).read(), isEmpty);
       await folders.delete(sport.id);
       expect(await folders.read(), isEmpty);
     });

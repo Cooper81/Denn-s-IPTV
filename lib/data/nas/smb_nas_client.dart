@@ -89,7 +89,9 @@ class SmbNasClient implements NasClient {
         }
       }
     } else {
-      final base = path.endsWith('/') ? path.substring(0, path.length - 1) : path;
+      final base = path.endsWith('/')
+          ? path.substring(0, path.length - 1)
+          : path;
       for (final e in await (await _pool(share)).listDirectory(inner)) {
         if (_hidden(e.name)) continue;
         entries.add(
@@ -122,7 +124,11 @@ class SmbNasClient implements NasClient {
     const chunk = 1 << 20;
     for (var offset = start; offset < end; offset += chunk) {
       final length = end - offset < chunk ? end - offset : chunk;
-      final bytes = await pool.readFileRange(inner, offset: offset, length: length);
+      final bytes = await pool.readFileRange(
+        inner,
+        offset: offset,
+        length: length,
+      );
       if (bytes.isEmpty) return;
       yield bytes;
     }
@@ -146,7 +152,10 @@ class SmbNasClient implements NasClient {
   Future<NasWriter> openWrite(String path, {required bool truncate}) async {
     final (share, inner) = _split(path);
     final pool = await _pool(share);
-    return _SmbWriter(pool, await pool.openFileWrite(inner, truncate: truncate));
+    return _SmbWriter(
+      pool,
+      await pool.openFileWrite(inner, truncate: truncate),
+    );
   }
 
   @override

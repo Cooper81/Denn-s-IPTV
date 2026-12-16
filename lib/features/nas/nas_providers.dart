@@ -58,15 +58,15 @@ class NasConnections {
   final Ref _ref;
   final _clients = <int, Future<NasClient>>{};
 
-  Future<NasClient> clientFor(int serverId) => _clients.putIfAbsent(
-    serverId,
-    () async {
-      final servers = await _ref.read(nasServersProvider.future);
-      final server = servers.firstWhere((s) => s.id == serverId);
-      final password = await _ref.read(nasRepositoryProvider).passwordOf(server);
-      return _ref.read(nasClientFactoryProvider)(server, password);
-    },
-  );
+  Future<NasClient> clientFor(int serverId) =>
+      _clients.putIfAbsent(serverId, () async {
+        final servers = await _ref.read(nasServersProvider.future);
+        final server = servers.firstWhere((s) => s.id == serverId);
+        final password = await _ref
+            .read(nasRepositoryProvider)
+            .passwordOf(server);
+        return _ref.read(nasClientFactoryProvider)(server, password);
+      });
 
   /// Verwirft eine Verbindung, zum Beispiel nach einem Fehler.
   void forget(int serverId) {

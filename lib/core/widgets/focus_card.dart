@@ -164,38 +164,42 @@ class _FocusCardState extends State<FocusCard> {
                       width: _focused ? 3 : 1,
                     ),
               child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: hasFill || (_focused && widget.fillOnFocus) ? null : widget.color,
-                gradient:
-                    widget.gradient ??
-                    (_focused && widget.fillOnFocus ? AppGradients.selected : null),
-                borderRadius: widget.borderRadius,
-                boxShadow: [
-                  if (_focused)
-                    BoxShadow(
-                      color: AppColors.violet.withValues(alpha: 0.45),
-                      blurRadius: 24,
-                    ),
-                ],
-              ),
-              child: DecoratedBox(
-                position: DecorationPosition.foreground,
                 decoration: BoxDecoration(
+                  color: hasFill || (_focused && widget.fillOnFocus)
+                      ? null
+                      : widget.color,
+                  gradient:
+                      widget.gradient ??
+                      (_focused && widget.fillOnFocus
+                          ? AppGradients.selected
+                          : null),
                   borderRadius: widget.borderRadius,
-                  color: _hovered && !_focused
-                      ? Colors.white.withValues(alpha: 0.06)
-                      : null,
+                  boxShadow: [
+                    if (_focused)
+                      BoxShadow(
+                        color: AppColors.violet.withValues(alpha: 0.45),
+                        blurRadius: 24,
+                      ),
+                  ],
                 ),
-                // Platz für den Rahmen, damit er den Inhalt nicht verdeckt.
-                child: Padding(
-                  padding: const EdgeInsets.all(3),
-                  child: Opacity(
-                    opacity: enabled ? 1 : 0.5,
-                    child: widget.child,
+                child: DecoratedBox(
+                  position: DecorationPosition.foreground,
+                  decoration: BoxDecoration(
+                    borderRadius: widget.borderRadius,
+                    color: _hovered && !_focused
+                        ? Colors.white.withValues(alpha: 0.06)
+                        : null,
+                  ),
+                  // Platz für den Rahmen, damit er den Inhalt nicht verdeckt.
+                  child: Padding(
+                    padding: const EdgeInsets.all(3),
+                    child: Opacity(
+                      opacity: enabled ? 1 : 0.5,
+                      child: widget.child,
+                    ),
                   ),
                 ),
               ),
-            ),
             ),
           ),
         ),

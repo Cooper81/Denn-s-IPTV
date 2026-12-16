@@ -8,7 +8,7 @@ class $ProfilesTable extends Profiles with TableInfo<$ProfilesTable, Profile> {
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $ProfilesTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  static VerificationMeta _idMeta = const VerificationMeta('id');
   @override
   late final GeneratedColumn<int> id = GeneratedColumn<int>(
     'id',
@@ -21,7 +21,7 @@ class $ProfilesTable extends Profiles with TableInfo<$ProfilesTable, Profile> {
       'PRIMARY KEY AUTOINCREMENT',
     ),
   );
-  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  static VerificationMeta _nameMeta = const VerificationMeta('name');
   @override
   late final GeneratedColumn<String> name = GeneratedColumn<String>(
     'name',
@@ -30,9 +30,7 @@ class $ProfilesTable extends Profiles with TableInfo<$ProfilesTable, Profile> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _serverUrlMeta = const VerificationMeta(
-    'serverUrl',
-  );
+  static VerificationMeta _serverUrlMeta = const VerificationMeta('serverUrl');
   @override
   late final GeneratedColumn<String> serverUrl = GeneratedColumn<String>(
     'server_url',
@@ -41,9 +39,7 @@ class $ProfilesTable extends Profiles with TableInfo<$ProfilesTable, Profile> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _usernameMeta = const VerificationMeta(
-    'username',
-  );
+  static VerificationMeta _usernameMeta = const VerificationMeta('username');
   @override
   late final GeneratedColumn<String> username = GeneratedColumn<String>(
     'username',
@@ -52,7 +48,7 @@ class $ProfilesTable extends Profiles with TableInfo<$ProfilesTable, Profile> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  static VerificationMeta _statusMeta = const VerificationMeta('status');
   @override
   late final GeneratedColumn<String> status = GeneratedColumn<String>(
     'status',
@@ -61,9 +57,7 @@ class $ProfilesTable extends Profiles with TableInfo<$ProfilesTable, Profile> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _isTrialMeta = const VerificationMeta(
-    'isTrial',
-  );
+  static VerificationMeta _isTrialMeta = const VerificationMeta('isTrial');
   @override
   late final GeneratedColumn<bool> isTrial = GeneratedColumn<bool>(
     'is_trial',
@@ -75,7 +69,7 @@ class $ProfilesTable extends Profiles with TableInfo<$ProfilesTable, Profile> {
       'CHECK ("is_trial" IN (0, 1))',
     ),
   );
-  static const VerificationMeta _activeConnectionsMeta = const VerificationMeta(
+  static VerificationMeta _activeConnectionsMeta = const VerificationMeta(
     'activeConnections',
   );
   @override
@@ -86,7 +80,7 @@ class $ProfilesTable extends Profiles with TableInfo<$ProfilesTable, Profile> {
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _maxConnectionsMeta = const VerificationMeta(
+  static VerificationMeta _maxConnectionsMeta = const VerificationMeta(
     'maxConnections',
   );
   @override
@@ -97,9 +91,7 @@ class $ProfilesTable extends Profiles with TableInfo<$ProfilesTable, Profile> {
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _createdAtMeta = const VerificationMeta(
-    'createdAt',
-  );
+  static VerificationMeta _createdAtMeta = const VerificationMeta('createdAt');
   @override
   late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
     'created_at',
@@ -108,9 +100,7 @@ class $ProfilesTable extends Profiles with TableInfo<$ProfilesTable, Profile> {
     type: DriftSqlType.dateTime,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _expiresAtMeta = const VerificationMeta(
-    'expiresAt',
-  );
+  static VerificationMeta _expiresAtMeta = const VerificationMeta('expiresAt');
   @override
   late final GeneratedColumn<DateTime> expiresAt = GeneratedColumn<DateTime>(
     'expires_at',
@@ -119,7 +109,7 @@ class $ProfilesTable extends Profiles with TableInfo<$ProfilesTable, Profile> {
     type: DriftSqlType.dateTime,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _lastUsedAtMeta = const VerificationMeta(
+  static VerificationMeta _lastUsedAtMeta = const VerificationMeta(
     'lastUsedAt',
   );
   @override
@@ -130,8 +120,9 @@ class $ProfilesTable extends Profiles with TableInfo<$ProfilesTable, Profile> {
     type: DriftSqlType.dateTime,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _credentialsVersionMeta =
-      const VerificationMeta('credentialsVersion');
+  static VerificationMeta _credentialsVersionMeta = const VerificationMeta(
+    'credentialsVersion',
+  );
   @override
   late final GeneratedColumn<int> credentialsVersion = GeneratedColumn<int>(
     'credentials_version',
@@ -726,9 +717,7 @@ class $CategoriesTable extends Categories
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $CategoriesTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _profileIdMeta = const VerificationMeta(
-    'profileId',
-  );
+  static VerificationMeta _profileIdMeta = const VerificationMeta('profileId');
   @override
   late final GeneratedColumn<int> profileId = GeneratedColumn<int>(
     'profile_id',
@@ -740,7 +729,7 @@ class $CategoriesTable extends Categories
       'REFERENCES profiles (id) ON DELETE CASCADE',
     ),
   );
-  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  static VerificationMeta _nameMeta = const VerificationMeta('name');
   @override
   late final GeneratedColumn<String> name = GeneratedColumn<String>(
     'name',
@@ -749,9 +738,7 @@ class $CategoriesTable extends Categories
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _positionMeta = const VerificationMeta(
-    'position',
-  );
+  static VerificationMeta _positionMeta = const VerificationMeta('position');
   @override
   late final GeneratedColumn<int> position = GeneratedColumn<int>(
     'position',
@@ -760,7 +747,7 @@ class $CategoriesTable extends Categories
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _syncIdMeta = const VerificationMeta('syncId');
+  static VerificationMeta _syncIdMeta = const VerificationMeta('syncId');
   @override
   late final GeneratedColumn<int> syncId = GeneratedColumn<int>(
     'sync_id',
@@ -778,7 +765,7 @@ class $CategoriesTable extends Categories
         type: DriftSqlType.int,
         requiredDuringInsert: true,
       ).withConverter<MediaKind>($CategoriesTable.$converterkind);
-  static const VerificationMeta _categoryIdMeta = const VerificationMeta(
+  static VerificationMeta _categoryIdMeta = const VerificationMeta(
     'categoryId',
   );
   @override
@@ -1150,9 +1137,7 @@ class $CategorySettingsTable extends CategorySettings
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $CategorySettingsTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _profileIdMeta = const VerificationMeta(
-    'profileId',
-  );
+  static VerificationMeta _profileIdMeta = const VerificationMeta('profileId');
   @override
   late final GeneratedColumn<int> profileId = GeneratedColumn<int>(
     'profile_id',
@@ -1173,7 +1158,7 @@ class $CategorySettingsTable extends CategorySettings
         type: DriftSqlType.int,
         requiredDuringInsert: true,
       ).withConverter<MediaKind>($CategorySettingsTable.$converterkind);
-  static const VerificationMeta _categoryIdMeta = const VerificationMeta(
+  static VerificationMeta _categoryIdMeta = const VerificationMeta(
     'categoryId',
   );
   @override
@@ -1184,7 +1169,7 @@ class $CategorySettingsTable extends CategorySettings
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _hiddenMeta = const VerificationMeta('hidden');
+  static VerificationMeta _hiddenMeta = const VerificationMeta('hidden');
   @override
   late final GeneratedColumn<bool> hidden = GeneratedColumn<bool>(
     'hidden',
@@ -1197,7 +1182,7 @@ class $CategorySettingsTable extends CategorySettings
     ),
     defaultValue: const Constant(false),
   );
-  static const VerificationMeta _lockedMeta = const VerificationMeta('locked');
+  static VerificationMeta _lockedMeta = const VerificationMeta('locked');
   @override
   late final GeneratedColumn<bool> locked = GeneratedColumn<bool>(
     'locked',
@@ -1524,9 +1509,7 @@ class $ChannelsTable extends Channels with TableInfo<$ChannelsTable, Channel> {
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $ChannelsTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _profileIdMeta = const VerificationMeta(
-    'profileId',
-  );
+  static VerificationMeta _profileIdMeta = const VerificationMeta('profileId');
   @override
   late final GeneratedColumn<int> profileId = GeneratedColumn<int>(
     'profile_id',
@@ -1538,7 +1521,7 @@ class $ChannelsTable extends Channels with TableInfo<$ChannelsTable, Channel> {
       'REFERENCES profiles (id) ON DELETE CASCADE',
     ),
   );
-  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  static VerificationMeta _nameMeta = const VerificationMeta('name');
   @override
   late final GeneratedColumn<String> name = GeneratedColumn<String>(
     'name',
@@ -1547,9 +1530,7 @@ class $ChannelsTable extends Channels with TableInfo<$ChannelsTable, Channel> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _positionMeta = const VerificationMeta(
-    'position',
-  );
+  static VerificationMeta _positionMeta = const VerificationMeta('position');
   @override
   late final GeneratedColumn<int> position = GeneratedColumn<int>(
     'position',
@@ -1558,7 +1539,7 @@ class $ChannelsTable extends Channels with TableInfo<$ChannelsTable, Channel> {
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _syncIdMeta = const VerificationMeta('syncId');
+  static VerificationMeta _syncIdMeta = const VerificationMeta('syncId');
   @override
   late final GeneratedColumn<int> syncId = GeneratedColumn<int>(
     'sync_id',
@@ -1567,7 +1548,7 @@ class $ChannelsTable extends Channels with TableInfo<$ChannelsTable, Channel> {
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _categoryIdMeta = const VerificationMeta(
+  static VerificationMeta _categoryIdMeta = const VerificationMeta(
     'categoryId',
   );
   @override
@@ -1578,7 +1559,7 @@ class $ChannelsTable extends Channels with TableInfo<$ChannelsTable, Channel> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _searchNameMeta = const VerificationMeta(
+  static VerificationMeta _searchNameMeta = const VerificationMeta(
     'searchName',
   );
   @override
@@ -1589,9 +1570,7 @@ class $ChannelsTable extends Channels with TableInfo<$ChannelsTable, Channel> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _streamIdMeta = const VerificationMeta(
-    'streamId',
-  );
+  static VerificationMeta _streamIdMeta = const VerificationMeta('streamId');
   @override
   late final GeneratedColumn<int> streamId = GeneratedColumn<int>(
     'stream_id',
@@ -1600,7 +1579,7 @@ class $ChannelsTable extends Channels with TableInfo<$ChannelsTable, Channel> {
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _numberMeta = const VerificationMeta('number');
+  static VerificationMeta _numberMeta = const VerificationMeta('number');
   @override
   late final GeneratedColumn<int> number = GeneratedColumn<int>(
     'number',
@@ -1609,7 +1588,7 @@ class $ChannelsTable extends Channels with TableInfo<$ChannelsTable, Channel> {
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _logoMeta = const VerificationMeta('logo');
+  static VerificationMeta _logoMeta = const VerificationMeta('logo');
   @override
   late final GeneratedColumn<String> logo = GeneratedColumn<String>(
     'logo',
@@ -1618,7 +1597,7 @@ class $ChannelsTable extends Channels with TableInfo<$ChannelsTable, Channel> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _epgChannelIdMeta = const VerificationMeta(
+  static VerificationMeta _epgChannelIdMeta = const VerificationMeta(
     'epgChannelId',
   );
   @override
@@ -1629,7 +1608,7 @@ class $ChannelsTable extends Channels with TableInfo<$ChannelsTable, Channel> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _archiveDaysMeta = const VerificationMeta(
+  static VerificationMeta _archiveDaysMeta = const VerificationMeta(
     'archiveDays',
   );
   @override
@@ -2203,9 +2182,7 @@ class $MoviesTable extends Movies with TableInfo<$MoviesTable, Movie> {
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $MoviesTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _profileIdMeta = const VerificationMeta(
-    'profileId',
-  );
+  static VerificationMeta _profileIdMeta = const VerificationMeta('profileId');
   @override
   late final GeneratedColumn<int> profileId = GeneratedColumn<int>(
     'profile_id',
@@ -2217,7 +2194,7 @@ class $MoviesTable extends Movies with TableInfo<$MoviesTable, Movie> {
       'REFERENCES profiles (id) ON DELETE CASCADE',
     ),
   );
-  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  static VerificationMeta _nameMeta = const VerificationMeta('name');
   @override
   late final GeneratedColumn<String> name = GeneratedColumn<String>(
     'name',
@@ -2226,9 +2203,7 @@ class $MoviesTable extends Movies with TableInfo<$MoviesTable, Movie> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _positionMeta = const VerificationMeta(
-    'position',
-  );
+  static VerificationMeta _positionMeta = const VerificationMeta('position');
   @override
   late final GeneratedColumn<int> position = GeneratedColumn<int>(
     'position',
@@ -2237,7 +2212,7 @@ class $MoviesTable extends Movies with TableInfo<$MoviesTable, Movie> {
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _syncIdMeta = const VerificationMeta('syncId');
+  static VerificationMeta _syncIdMeta = const VerificationMeta('syncId');
   @override
   late final GeneratedColumn<int> syncId = GeneratedColumn<int>(
     'sync_id',
@@ -2246,7 +2221,7 @@ class $MoviesTable extends Movies with TableInfo<$MoviesTable, Movie> {
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _categoryIdMeta = const VerificationMeta(
+  static VerificationMeta _categoryIdMeta = const VerificationMeta(
     'categoryId',
   );
   @override
@@ -2257,7 +2232,7 @@ class $MoviesTable extends Movies with TableInfo<$MoviesTable, Movie> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _searchNameMeta = const VerificationMeta(
+  static VerificationMeta _searchNameMeta = const VerificationMeta(
     'searchName',
   );
   @override
@@ -2268,9 +2243,7 @@ class $MoviesTable extends Movies with TableInfo<$MoviesTable, Movie> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _streamIdMeta = const VerificationMeta(
-    'streamId',
-  );
+  static VerificationMeta _streamIdMeta = const VerificationMeta('streamId');
   @override
   late final GeneratedColumn<int> streamId = GeneratedColumn<int>(
     'stream_id',
@@ -2279,9 +2252,7 @@ class $MoviesTable extends Movies with TableInfo<$MoviesTable, Movie> {
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _extensionMeta = const VerificationMeta(
-    'extension',
-  );
+  static VerificationMeta _extensionMeta = const VerificationMeta('extension');
   @override
   late final GeneratedColumn<String> extension = GeneratedColumn<String>(
     'extension',
@@ -2290,7 +2261,7 @@ class $MoviesTable extends Movies with TableInfo<$MoviesTable, Movie> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _posterMeta = const VerificationMeta('poster');
+  static VerificationMeta _posterMeta = const VerificationMeta('poster');
   @override
   late final GeneratedColumn<String> poster = GeneratedColumn<String>(
     'poster',
@@ -2299,7 +2270,7 @@ class $MoviesTable extends Movies with TableInfo<$MoviesTable, Movie> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _ratingMeta = const VerificationMeta('rating');
+  static VerificationMeta _ratingMeta = const VerificationMeta('rating');
   @override
   late final GeneratedColumn<double> rating = GeneratedColumn<double>(
     'rating',
@@ -2308,9 +2279,7 @@ class $MoviesTable extends Movies with TableInfo<$MoviesTable, Movie> {
     type: DriftSqlType.double,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _addedAtMeta = const VerificationMeta(
-    'addedAt',
-  );
+  static VerificationMeta _addedAtMeta = const VerificationMeta('addedAt');
   @override
   late final GeneratedColumn<DateTime> addedAt = GeneratedColumn<DateTime>(
     'added_at',
@@ -2873,9 +2842,7 @@ class $SeriesItemsTable extends SeriesItems
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $SeriesItemsTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _profileIdMeta = const VerificationMeta(
-    'profileId',
-  );
+  static VerificationMeta _profileIdMeta = const VerificationMeta('profileId');
   @override
   late final GeneratedColumn<int> profileId = GeneratedColumn<int>(
     'profile_id',
@@ -2887,7 +2854,7 @@ class $SeriesItemsTable extends SeriesItems
       'REFERENCES profiles (id) ON DELETE CASCADE',
     ),
   );
-  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  static VerificationMeta _nameMeta = const VerificationMeta('name');
   @override
   late final GeneratedColumn<String> name = GeneratedColumn<String>(
     'name',
@@ -2896,9 +2863,7 @@ class $SeriesItemsTable extends SeriesItems
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _positionMeta = const VerificationMeta(
-    'position',
-  );
+  static VerificationMeta _positionMeta = const VerificationMeta('position');
   @override
   late final GeneratedColumn<int> position = GeneratedColumn<int>(
     'position',
@@ -2907,7 +2872,7 @@ class $SeriesItemsTable extends SeriesItems
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _syncIdMeta = const VerificationMeta('syncId');
+  static VerificationMeta _syncIdMeta = const VerificationMeta('syncId');
   @override
   late final GeneratedColumn<int> syncId = GeneratedColumn<int>(
     'sync_id',
@@ -2916,7 +2881,7 @@ class $SeriesItemsTable extends SeriesItems
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _categoryIdMeta = const VerificationMeta(
+  static VerificationMeta _categoryIdMeta = const VerificationMeta(
     'categoryId',
   );
   @override
@@ -2927,7 +2892,7 @@ class $SeriesItemsTable extends SeriesItems
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _searchNameMeta = const VerificationMeta(
+  static VerificationMeta _searchNameMeta = const VerificationMeta(
     'searchName',
   );
   @override
@@ -2938,9 +2903,7 @@ class $SeriesItemsTable extends SeriesItems
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _seriesIdMeta = const VerificationMeta(
-    'seriesId',
-  );
+  static VerificationMeta _seriesIdMeta = const VerificationMeta('seriesId');
   @override
   late final GeneratedColumn<int> seriesId = GeneratedColumn<int>(
     'series_id',
@@ -2949,7 +2912,7 @@ class $SeriesItemsTable extends SeriesItems
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _coverMeta = const VerificationMeta('cover');
+  static VerificationMeta _coverMeta = const VerificationMeta('cover');
   @override
   late final GeneratedColumn<String> cover = GeneratedColumn<String>(
     'cover',
@@ -2958,7 +2921,7 @@ class $SeriesItemsTable extends SeriesItems
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _ratingMeta = const VerificationMeta('rating');
+  static VerificationMeta _ratingMeta = const VerificationMeta('rating');
   @override
   late final GeneratedColumn<double> rating = GeneratedColumn<double>(
     'rating',
@@ -2967,9 +2930,7 @@ class $SeriesItemsTable extends SeriesItems
     type: DriftSqlType.double,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
-    'updatedAt',
-  );
+  static VerificationMeta _updatedAtMeta = const VerificationMeta('updatedAt');
   @override
   late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
     'updated_at',
@@ -3495,9 +3456,7 @@ class $DetailCacheTable extends DetailCache
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $DetailCacheTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _profileIdMeta = const VerificationMeta(
-    'profileId',
-  );
+  static VerificationMeta _profileIdMeta = const VerificationMeta('profileId');
   @override
   late final GeneratedColumn<int> profileId = GeneratedColumn<int>(
     'profile_id',
@@ -3518,7 +3477,7 @@ class $DetailCacheTable extends DetailCache
         type: DriftSqlType.int,
         requiredDuringInsert: true,
       ).withConverter<MediaKind>($DetailCacheTable.$converterkind);
-  static const VerificationMeta _itemIdMeta = const VerificationMeta('itemId');
+  static VerificationMeta _itemIdMeta = const VerificationMeta('itemId');
   @override
   late final GeneratedColumn<int> itemId = GeneratedColumn<int>(
     'item_id',
@@ -3527,7 +3486,7 @@ class $DetailCacheTable extends DetailCache
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _jsonMeta = const VerificationMeta('json');
+  static VerificationMeta _jsonMeta = const VerificationMeta('json');
   @override
   late final GeneratedColumn<String> json = GeneratedColumn<String>(
     'json',
@@ -3536,9 +3495,7 @@ class $DetailCacheTable extends DetailCache
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _fetchedAtMeta = const VerificationMeta(
-    'fetchedAt',
-  );
+  static VerificationMeta _fetchedAtMeta = const VerificationMeta('fetchedAt');
   @override
   late final GeneratedColumn<DateTime> fetchedAt = GeneratedColumn<DateTime>(
     'fetched_at',
@@ -3864,9 +3821,7 @@ class $EpgProgramsTable extends EpgPrograms
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $EpgProgramsTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _profileIdMeta = const VerificationMeta(
-    'profileId',
-  );
+  static VerificationMeta _profileIdMeta = const VerificationMeta('profileId');
   @override
   late final GeneratedColumn<int> profileId = GeneratedColumn<int>(
     'profile_id',
@@ -3878,9 +3833,7 @@ class $EpgProgramsTable extends EpgPrograms
       'REFERENCES profiles (id) ON DELETE CASCADE',
     ),
   );
-  static const VerificationMeta _streamIdMeta = const VerificationMeta(
-    'streamId',
-  );
+  static VerificationMeta _streamIdMeta = const VerificationMeta('streamId');
   @override
   late final GeneratedColumn<int> streamId = GeneratedColumn<int>(
     'stream_id',
@@ -3889,7 +3842,7 @@ class $EpgProgramsTable extends EpgPrograms
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _startMeta = const VerificationMeta('start');
+  static VerificationMeta _startMeta = const VerificationMeta('start');
   @override
   late final GeneratedColumn<DateTime> start = GeneratedColumn<DateTime>(
     'start',
@@ -3898,7 +3851,7 @@ class $EpgProgramsTable extends EpgPrograms
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _stopMeta = const VerificationMeta('stop');
+  static VerificationMeta _stopMeta = const VerificationMeta('stop');
   @override
   late final GeneratedColumn<DateTime> stop = GeneratedColumn<DateTime>(
     'stop',
@@ -3907,7 +3860,7 @@ class $EpgProgramsTable extends EpgPrograms
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  static VerificationMeta _titleMeta = const VerificationMeta('title');
   @override
   late final GeneratedColumn<String> title = GeneratedColumn<String>(
     'title',
@@ -3916,7 +3869,7 @@ class $EpgProgramsTable extends EpgPrograms
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _descriptionMeta = const VerificationMeta(
+  static VerificationMeta _descriptionMeta = const VerificationMeta(
     'description',
   );
   @override
@@ -3927,7 +3880,7 @@ class $EpgProgramsTable extends EpgPrograms
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _hasArchiveMeta = const VerificationMeta(
+  static VerificationMeta _hasArchiveMeta = const VerificationMeta(
     'hasArchive',
   );
   @override
@@ -3941,7 +3894,7 @@ class $EpgProgramsTable extends EpgPrograms
       'CHECK ("has_archive" IN (0, 1))',
     ),
   );
-  static const VerificationMeta _serverStartMeta = const VerificationMeta(
+  static VerificationMeta _serverStartMeta = const VerificationMeta(
     'serverStart',
   );
   @override
@@ -4398,9 +4351,7 @@ class $SyncStatesTable extends SyncStates
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $SyncStatesTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _profileIdMeta = const VerificationMeta(
-    'profileId',
-  );
+  static VerificationMeta _profileIdMeta = const VerificationMeta('profileId');
   @override
   late final GeneratedColumn<int> profileId = GeneratedColumn<int>(
     'profile_id',
@@ -4421,9 +4372,7 @@ class $SyncStatesTable extends SyncStates
         type: DriftSqlType.int,
         requiredDuringInsert: true,
       ).withConverter<MediaKind>($SyncStatesTable.$converterkind);
-  static const VerificationMeta _syncedAtMeta = const VerificationMeta(
-    'syncedAt',
-  );
+  static VerificationMeta _syncedAtMeta = const VerificationMeta('syncedAt');
   @override
   late final GeneratedColumn<DateTime> syncedAt = GeneratedColumn<DateTime>(
     'synced_at',
@@ -4670,9 +4619,7 @@ class $FavoritesTable extends Favorites
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $FavoritesTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _profileIdMeta = const VerificationMeta(
-    'profileId',
-  );
+  static VerificationMeta _profileIdMeta = const VerificationMeta('profileId');
   @override
   late final GeneratedColumn<int> profileId = GeneratedColumn<int>(
     'profile_id',
@@ -4693,7 +4640,7 @@ class $FavoritesTable extends Favorites
         type: DriftSqlType.int,
         requiredDuringInsert: true,
       ).withConverter<MediaKind>($FavoritesTable.$converterkind);
-  static const VerificationMeta _itemIdMeta = const VerificationMeta('itemId');
+  static VerificationMeta _itemIdMeta = const VerificationMeta('itemId');
   @override
   late final GeneratedColumn<int> itemId = GeneratedColumn<int>(
     'item_id',
@@ -4702,9 +4649,7 @@ class $FavoritesTable extends Favorites
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _addedAtMeta = const VerificationMeta(
-    'addedAt',
-  );
+  static VerificationMeta _addedAtMeta = const VerificationMeta('addedAt');
   @override
   late final GeneratedColumn<DateTime> addedAt = GeneratedColumn<DateTime>(
     'added_at',
@@ -4989,9 +4934,7 @@ class $WatchProgressTable extends WatchProgress
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $WatchProgressTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _profileIdMeta = const VerificationMeta(
-    'profileId',
-  );
+  static VerificationMeta _profileIdMeta = const VerificationMeta('profileId');
   @override
   late final GeneratedColumn<int> profileId = GeneratedColumn<int>(
     'profile_id',
@@ -5012,7 +4955,7 @@ class $WatchProgressTable extends WatchProgress
         type: DriftSqlType.int,
         requiredDuringInsert: true,
       ).withConverter<MediaKind>($WatchProgressTable.$converterkind);
-  static const VerificationMeta _itemIdMeta = const VerificationMeta('itemId');
+  static VerificationMeta _itemIdMeta = const VerificationMeta('itemId');
   @override
   late final GeneratedColumn<int> itemId = GeneratedColumn<int>(
     'item_id',
@@ -5021,9 +4964,7 @@ class $WatchProgressTable extends WatchProgress
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _seriesIdMeta = const VerificationMeta(
-    'seriesId',
-  );
+  static VerificationMeta _seriesIdMeta = const VerificationMeta('seriesId');
   @override
   late final GeneratedColumn<int> seriesId = GeneratedColumn<int>(
     'series_id',
@@ -5032,7 +4973,7 @@ class $WatchProgressTable extends WatchProgress
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _seasonMeta = const VerificationMeta('season');
+  static VerificationMeta _seasonMeta = const VerificationMeta('season');
   @override
   late final GeneratedColumn<int> season = GeneratedColumn<int>(
     'season',
@@ -5041,9 +4982,7 @@ class $WatchProgressTable extends WatchProgress
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _episodeMeta = const VerificationMeta(
-    'episode',
-  );
+  static VerificationMeta _episodeMeta = const VerificationMeta('episode');
   @override
   late final GeneratedColumn<int> episode = GeneratedColumn<int>(
     'episode',
@@ -5052,7 +4991,7 @@ class $WatchProgressTable extends WatchProgress
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  static VerificationMeta _titleMeta = const VerificationMeta('title');
   @override
   late final GeneratedColumn<String> title = GeneratedColumn<String>(
     'title',
@@ -5061,9 +5000,7 @@ class $WatchProgressTable extends WatchProgress
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _subtitleMeta = const VerificationMeta(
-    'subtitle',
-  );
+  static VerificationMeta _subtitleMeta = const VerificationMeta('subtitle');
   @override
   late final GeneratedColumn<String> subtitle = GeneratedColumn<String>(
     'subtitle',
@@ -5072,7 +5009,7 @@ class $WatchProgressTable extends WatchProgress
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _imageMeta = const VerificationMeta('image');
+  static VerificationMeta _imageMeta = const VerificationMeta('image');
   @override
   late final GeneratedColumn<String> image = GeneratedColumn<String>(
     'image',
@@ -5081,9 +5018,7 @@ class $WatchProgressTable extends WatchProgress
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _extensionMeta = const VerificationMeta(
-    'extension',
-  );
+  static VerificationMeta _extensionMeta = const VerificationMeta('extension');
   @override
   late final GeneratedColumn<String> extension = GeneratedColumn<String>(
     'extension',
@@ -5092,7 +5027,7 @@ class $WatchProgressTable extends WatchProgress
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _positionMsMeta = const VerificationMeta(
+  static VerificationMeta _positionMsMeta = const VerificationMeta(
     'positionMs',
   );
   @override
@@ -5103,7 +5038,7 @@ class $WatchProgressTable extends WatchProgress
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _durationMsMeta = const VerificationMeta(
+  static VerificationMeta _durationMsMeta = const VerificationMeta(
     'durationMs',
   );
   @override
@@ -5114,9 +5049,7 @@ class $WatchProgressTable extends WatchProgress
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _completedMeta = const VerificationMeta(
-    'completed',
-  );
+  static VerificationMeta _completedMeta = const VerificationMeta('completed');
   @override
   late final GeneratedColumn<bool> completed = GeneratedColumn<bool>(
     'completed',
@@ -5128,9 +5061,7 @@ class $WatchProgressTable extends WatchProgress
       'CHECK ("completed" IN (0, 1))',
     ),
   );
-  static const VerificationMeta _watchedAtMeta = const VerificationMeta(
-    'watchedAt',
-  );
+  static VerificationMeta _watchedAtMeta = const VerificationMeta('watchedAt');
   @override
   late final GeneratedColumn<DateTime> watchedAt = GeneratedColumn<DateTime>(
     'watched_at',
@@ -5808,7 +5739,7 @@ class $AppSettingsTable extends AppSettings
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $AppSettingsTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _keyMeta = const VerificationMeta('key');
+  static VerificationMeta _keyMeta = const VerificationMeta('key');
   @override
   late final GeneratedColumn<String> key = GeneratedColumn<String>(
     'key',
@@ -5817,7 +5748,7 @@ class $AppSettingsTable extends AppSettings
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _valueMeta = const VerificationMeta('value');
+  static VerificationMeta _valueMeta = const VerificationMeta('value');
   @override
   late final GeneratedColumn<String> value = GeneratedColumn<String>(
     'value',

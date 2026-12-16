@@ -1,3 +1,5 @@
+import '../../core/l10n/l10n.dart';
+
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -92,7 +94,7 @@ class _NasFolderDialogState extends ConsumerState<NasFolderDialog> {
       }
       setState(() {
         _folders = const [];
-        _error = nasErrorText(error);
+        _error = tr(nasErrorText(error));
       });
     }
   }
@@ -108,12 +110,10 @@ class _NasFolderDialogState extends ConsumerState<NasFolderDialog> {
   }
 
   Future<void> _create() async {
-    final name = _newName.text
-        .replaceAll(RegExp(r'[\\/:*?"<>|]+'), ' ')
-        .trim();
+    final name = _newName.text.replaceAll(RegExp(r'[\\/:*?"<>|]+'), ' ').trim();
     if (name.isEmpty || _busy) return;
     if (_path == '/') {
-      setState(() => _error = 'Öffne zuerst eine Freigabe.');
+      setState(() => _error = tr('Öffne zuerst eine Freigabe.'));
       return;
     }
     setState(() {
@@ -134,7 +134,7 @@ class _NasFolderDialogState extends ConsumerState<NasFolderDialog> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = nasErrorText(error);
+        _error = tr(nasErrorText(error));
       });
     }
   }
@@ -167,7 +167,7 @@ class _NasFolderDialogState extends ConsumerState<NasFolderDialog> {
   Widget build(BuildContext context) {
     final folders = _folders;
     return AlertDialog(
-      title: const Text('Ordner auf dem NAS'),
+      title: Text(tr('Ordner auf dem NAS')),
       content: SizedBox(
         width: 440,
         child: SingleChildScrollView(
@@ -178,11 +178,11 @@ class _NasFolderDialogState extends ConsumerState<NasFolderDialog> {
             children: [
               Text(
                 '${widget.server.name}  ›  '
-                '${_path == '/' ? 'Freigaben' : _path.substring(1).replaceAll('/', '  ›  ')}',
+                '${_path == '/' ? tr('Freigaben') : _path.substring(1).replaceAll('/', '  ›  ')}',
                 style: const TextStyle(fontWeight: FontWeight.w700),
               ),
               if (_path != '/')
-                _row(Icons.arrow_upward_rounded, 'Eine Ebene hoch', _up),
+                _row(Icons.arrow_upward_rounded, tr('Eine Ebene hoch'), _up),
               if (folders == null)
                 const Padding(
                   padding: EdgeInsets.all(16),
@@ -192,16 +192,16 @@ class _NasFolderDialogState extends ConsumerState<NasFolderDialog> {
                 for (final name in folders)
                   _row(Icons.folder_rounded, name, () => _enter(_join(name))),
                 if (folders.isEmpty && _error == null)
-                  const Text(
-                    'Keine Unterordner.',
+                  Text(
+                    tr('Keine Unterordner.'),
                     style: TextStyle(color: AppColors.textMuted),
                   ),
               ],
               const SizedBox(height: 8),
               AppTextField(
                 controller: _newName,
-                label: 'Neuer Ordner hier',
-                hint: 'z. B. Filme',
+                label: tr('Neuer Ordner hier'),
+                hint: tr('z. B. Filme'),
                 icon: Icons.create_new_folder_outlined,
                 textInputAction: TextInputAction.done,
                 onSubmitted: () => unawaited(_create()),
@@ -214,12 +214,15 @@ class _NasFolderDialogState extends ConsumerState<NasFolderDialog> {
       ),
       actionsPadding: const EdgeInsets.all(20),
       actions: [
-        AppButton(label: 'Abbrechen', onPressed: () => Navigator.pop(context)),
         AppButton(
-          label: 'Diesen Ordner wählen',
+          label: tr('Abbrechen'),
+          onPressed: () => Navigator.pop(context),
+        ),
+        AppButton(
+          label: tr('Diesen Ordner wählen'),
           primary: true,
           onPressed: _path == '/'
-              ? () => setState(() => _error = 'Öffne zuerst eine Freigabe.')
+              ? () => setState(() => _error = tr('Öffne zuerst eine Freigabe.'))
               : () => Navigator.pop(context, _path),
         ),
       ],

@@ -1,3 +1,5 @@
+import '../../core/l10n/l10n.dart';
+
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -64,7 +66,7 @@ class _GuideScreenState extends ConsumerState<GuideScreen> {
         ? const AsyncLoading<List<Channel>>()
         : ref.watch(channelsProvider(filter));
     return AppPage(
-      title: 'TV-Guide',
+      title: tr('TV-Guide'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -77,14 +79,14 @@ class _GuideScreenState extends ConsumerState<GuideScreen> {
           Expanded(
             child: switch (channels) {
               AsyncValue(hasError: true) => MessageView(
-                'Die Sender konnten nicht geladen werden.',
+                tr('Die Sender konnten nicht geladen werden.'),
                 icon: Icons.error_outline_rounded,
                 onRetry: () => ref.invalidate(channelsProvider(filter!)),
               ),
               AsyncValue(value: final items?) when items.isEmpty => MessageView(
                 filter is FavoriteItems
-                    ? 'Noch keine Favoriten.'
-                    : 'Hier gibt es keine Sender.',
+                    ? tr('Noch keine Favoriten.')
+                    : tr('Hier gibt es keine Sender.'),
                 icon: Icons.tv_off_rounded,
               ),
               AsyncValue(value: final items?) => _Grid(
@@ -122,7 +124,7 @@ class _Toolbar extends StatelessWidget {
       children: [
         AppIconButton(
           icon: Icons.chevron_left_rounded,
-          label: 'Tag zurück',
+          label: tr('Tag zurück'),
           onPressed: () => onShiftDay(-1),
         ),
         SizedBox(
@@ -135,11 +137,11 @@ class _Toolbar extends StatelessWidget {
         ),
         AppIconButton(
           icon: Icons.chevron_right_rounded,
-          label: 'Tag vor',
+          label: tr('Tag vor'),
           onPressed: () => onShiftDay(1),
         ),
         const SizedBox(width: 8),
-        AppButton(label: 'Jetzt', onPressed: onNow),
+        AppButton(label: tr('Jetzt'), onPressed: onNow),
       ],
     );
     if (MediaQuery.sizeOf(context).width < 600) {
@@ -188,7 +190,7 @@ class _Grid extends ConsumerStatefulWidget {
 class _GridState extends ConsumerState<_Grid> {
   static const _rowHeight = 60.0;
 
-  final _focus = FocusNode(debugLabel: 'TV-Guide');
+  final _focus = FocusNode(debugLabel: tr('TV-Guide'));
   final _scroll = ScrollController();
   int _row = 0;
   late DateTime _cursor = _initialCursor();
@@ -568,8 +570,8 @@ class _Row extends ConsumerWidget {
           title:
               program?.title ??
               (state.isLoading && !state.hasValue
-                  ? 'Wird geladen …'
-                  : 'Keine Programmdaten'),
+                  ? tr('Wird geladen …')
+                  : tr('Keine Programmdaten')),
           time: program == null
               ? null
               : timeRangeText(program.start, program.stop),

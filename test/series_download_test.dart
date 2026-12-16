@@ -7,9 +7,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app_harness.dart';
 
-Finder _iconButton(bool Function(String label) test) => find.byWidgetPredicate(
-  (w) => w is AppIconButton && test(w.label),
-);
+Finder _iconButton(bool Function(String label) test) =>
+    find.byWidgetPredicate((w) => w is AppIconButton && test(w.label));
 
 void main() {
   testWidgets('Folgen einzeln und als Staffel herunterladen', (tester) async {
@@ -54,9 +53,10 @@ void main() {
     // Die Staffel ergänzt die übrigen, ohne Doppelte.
     await tester.tap(find.text('Staffel 1 herunterladen'));
     await app.waitFor(find.textContaining('Folgen in der Warteschlange'));
-    expect(
-      manager.entries.value.map((e) => e.itemId).toList()..sort(),
-      [101, 102, 103],
-    );
+    expect(manager.entries.value.map((e) => e.itemId).toList()..sort(), [
+      101,
+      102,
+      103,
+    ]);
   });
 }

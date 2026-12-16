@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/l10n/l10n.dart';
 import '../../core/widgets/app_button.dart';
+import '../../core/widgets/app_chip.dart';
 import '../../core/widgets/app_logo.dart';
 import '../../core/widgets/app_page.dart';
 import '../../core/widgets/app_text_field.dart';
@@ -10,6 +14,7 @@ import '../../core/widgets/focus_card.dart';
 import '../../core/widgets/glass.dart';
 import '../../data/database/app_database.dart';
 import '../../data/providers.dart';
+import '../settings/preferences.dart';
 import '../../data/xtream/xtream_credentials.dart';
 import '../../data/xtream/xtream_exception.dart';
 
@@ -73,9 +78,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         );
       }
     } on XtreamException catch (exception) {
-      error = exception.message;
+      error = tr(exception.message);
     } catch (_) {
-      error = 'Das Profil konnte auf diesem Gerät nicht gespeichert werden.';
+      error = tr(
+        'Das Profil konnte auf diesem Gerät nicht gespeichert werden.',
+      );
     }
     if (!mounted) return;
     if (error != null) {
@@ -92,7 +99,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   static String? _required(String? value) =>
-      (value ?? '').trim().isEmpty ? 'Bitte ausfüllen' : null;
+      (value ?? '').trim().isEmpty ? tr('Bitte ausfüllen') : null;
 
   static String? _validServer(String? value) {
     if (_required(value) case final error?) return error;
@@ -100,14 +107,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       XtreamCredentials.normalizeServerUrl(value!);
       return null;
     } on XtreamException catch (exception) {
-      return exception.message;
+      return tr(exception.message);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return AppPage(
-      title: _isNew ? 'Anmelden' : 'Profil bearbeiten',
+      title: _isNew ? tr('Anmelden') : tr('Profil bearbeiten'),
       child: Center(
         child: SingleChildScrollView(
           // Platz für Fokusrahmen und Schein, sonst würden sie abgeschnitten.
@@ -145,28 +152,29 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (_isNew) ...[const _LanguageChoice(), const SizedBox(height: 16)],
         const Text(
           'Xtream Codes Login',
           style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 4),
-        const Text(
-          'Gib die Zugangsdaten deines Anbieters ein.',
+        Text(
+          tr('Gib die Zugangsdaten deines Anbieters ein.'),
           style: TextStyle(color: AppColors.textMuted),
         ),
         const SizedBox(height: 20),
         AppTextField(
           icon: Icons.label_outline_rounded,
           controller: _name,
-          label: 'Profilname',
-          hint: 'z. B. Wohnzimmer',
+          label: tr('Profilname'),
+          hint: tr('z. B. Wohnzimmer'),
           autofocus: true,
         ),
         const SizedBox(height: 12),
         AppTextField(
           icon: Icons.dns_outlined,
           controller: _server,
-          label: 'Server-URL',
+          label: tr('Server-URL'),
           hint: 'http://server.de:8080',
           keyboardType: TextInputType.url,
           validator: _validServer,
@@ -175,15 +183,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         AppTextField(
           icon: Icons.person_outline_rounded,
           controller: _username,
-          label: 'Benutzername',
+          label: tr('Benutzername'),
           validator: _required,
         ),
         const SizedBox(height: 12),
         AppTextField(
           icon: Icons.lock_outline_rounded,
           controller: _password,
-          label: 'Passwort',
-          hint: _isNew ? null : 'Unverändert lassen',
+          label: tr('Passwort'),
+          hint: _isNew ? null : tr('Unverändert lassen'),
           obscure: !_showPassword,
           keyboardType: TextInputType.visiblePassword,
           textInputAction: TextInputAction.done,
@@ -214,7 +222,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   const SizedBox(width: 8),
                   Flexible(
                     child: Text(
-                      _showPassword ? 'Passwort verbergen' : 'Passwort zeigen',
+                      _showPassword
+                          ? tr('Passwort verbergen')
+                          : tr('Passwort zeigen'),
                       style: const TextStyle(color: AppColors.textMuted),
                     ),
                   ),
@@ -248,10 +258,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         const SizedBox(height: 12),
         AppButton(
           label: _busy
-              ? 'Verbinde …'
+              ? tr('Verbinde …')
               : _isNew
-              ? 'Anmelden'
-              : 'Speichern',
+              ? tr('Anmelden')
+              : tr('Speichern'),
           primary: true,
           icon: _busy ? null : Icons.login_rounded,
           busy: _busy,
@@ -279,8 +289,8 @@ class _Welcome extends StatelessWidget {
           borderRadius: const BorderRadius.all(Radius.circular(20)),
           outline: AppGradients.outlineBrand,
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-          child: const Text(
-            'LIVE TV  ·  FILME  ·  SERIEN',
+          child: Text(
+            tr('LIVE TV  ·  FILME  ·  SERIEN'),
             style: TextStyle(
               color: AppColors.cyan,
               fontSize: 12,
@@ -289,6 +299,32 @@ class _Welcome extends StatelessWidget {
             ),
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// Sprache schon vor der ersten Anmeldung wählen.
+class _LanguageChoice extends ConsumerWidget {
+  const _LanguageChoice();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final current =
+        ref.watch(appPreferencesProvider).value?.language ?? appLanguage;
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final (code, name) in const [('de', 'Deutsch'), ('en', 'English')])
+          AppChip(
+            label: name,
+            icon: Icons.translate_rounded,
+            selected: current == code,
+            onPressed: () => unawaited(
+              ref.read(appPreferencesProvider.notifier).setLanguage(code),
+            ),
+          ),
       ],
     );
   }

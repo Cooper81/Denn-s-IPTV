@@ -32,20 +32,22 @@ void main() {
               },
             },
           ],
-          '/tmdb/search/movie' when q['api_key'] == 'k' && q['query'] == 'Practical Magic' => {
-            'results': [
-              {
-                'title': 'Practical Magic 2',
-                'release_date': '2026-01-01',
-                'poster_path': '/zwei.jpg',
-              },
-              {
-                'title': 'Practical Magic',
-                'release_date': '1998-10-16',
-                'poster_path': '/eins.jpg',
-              },
-            ],
-          },
+          '/tmdb/search/movie'
+              when q['api_key'] == 'k' && q['query'] == 'Practical Magic' =>
+            {
+              'results': [
+                {
+                  'title': 'Practical Magic 2',
+                  'release_date': '2026-01-01',
+                  'poster_path': '/zwei.jpg',
+                },
+                {
+                  'title': 'Practical Magic',
+                  'release_date': '1998-10-16',
+                  'poster_path': '/eins.jpg',
+                },
+              ],
+            },
           _ => <Object>[],
         };
         request.response
@@ -76,26 +78,44 @@ void main() {
   });
 
   test('Titel werden von Vorsatz, Jahr und Klammern befreit', () {
-    expect(CoverLookup.clean('4K-DE-DV - Practical Magic (1998)').name, 'Practical Magic');
+    expect(
+      CoverLookup.clean('4K-DE-DV - Practical Magic (1998)').name,
+      'Practical Magic',
+    );
     expect(CoverLookup.clean('4K-DE-DV - Practical Magic (1998)').year, 1998);
-    expect(CoverLookup.clean('DE - Where Hope Grows (2014)').name, 'Where Hope Grows');
+    expect(
+      CoverLookup.clean('DE - Where Hope Grows (2014)').name,
+      'Where Hope Grows',
+    );
     expect(CoverLookup.clean('Dexter').year, isNull);
   });
 
   test('Film ohne Schlüssel: nichts gesucht', () async {
-    expect(await lookup.find('4K-DE-DV - Practical Magic (1998)', series: false), isNull);
+    expect(
+      await lookup.find('4K-DE-DV - Practical Magic (1998)', series: false),
+      isNull,
+    );
     expect(terms, isEmpty);
   });
 
   test('Film mit Schlüssel: richtiger Treffer nach Titel und Jahr', () async {
     await SettingsRepository(db).write(CoverLookup.tmdbKeySetting, 'k');
-    final url = await lookup.find('4K-DE-DV - Practical Magic (1998)', series: false);
+    final url = await lookup.find(
+      '4K-DE-DV - Practical Magic (1998)',
+      series: false,
+    );
     expect(url, endsWith('/img/eins.jpg'));
     expect(terms, ['/tmdb/search/movie?Practical Magic']);
 
     // Danach aus dem Speicher und nach einem Neustart aus der Datenbank.
-    expect(await lookup.find('4K-DE-DV - Practical Magic (1998)', series: false), url);
-    expect(await make().find('4K-DE-DV - Practical Magic (1998)', series: false), url);
+    expect(
+      await lookup.find('4K-DE-DV - Practical Magic (1998)', series: false),
+      url,
+    );
+    expect(
+      await make().find('4K-DE-DV - Practical Magic (1998)', series: false),
+      url,
+    );
     expect(terms, hasLength(1));
   });
 

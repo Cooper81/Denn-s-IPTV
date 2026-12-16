@@ -1,7 +1,10 @@
+import '../../core/l10n/l10n.dart';
+
 import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_theme.dart';
@@ -26,6 +29,10 @@ import '../update/update_dialog.dart';
 import '../vod/vod_screen.dart';
 import 'dashboard_tile.dart';
 
+const _liveColors = [AppColors.cyan, Color(0xFF3B82F6)];
+const _movieColors = [AppColors.pink, AppColors.violet];
+const _seriesColors = [Color(0xFF34D399), Color(0xFF0D9488)];
+
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key, required this.profile});
 
@@ -42,16 +49,19 @@ class DashboardScreen extends ConsumerWidget {
           const SizedBox(height: 16),
           if (session.hasError)
             _Notice(
-              text: 'Die Zugangsdaten sind auf diesem Gerät nicht lesbar.',
-              action: 'Neu eingeben',
+              text: tr('Die Zugangsdaten sind auf diesem Gerät nicht lesbar.'),
+              action: tr('Neu eingeben'),
               onPressed: () => openLogin(context, profile: profile),
             )
           else if (!profile.isUsable)
             _Notice(
               text: profile.isExpired
-                  ? 'Dein Zugang ist am ${profile.expiryText} abgelaufen.'
-                  : 'Dein Anbieter meldet für diesen Zugang: '
-                        '${profile.statusText}.',
+                  ? tr('Dein Zugang ist am {0} abgelaufen.', [
+                      profile.expiryText,
+                    ])
+                  : tr('Dein Anbieter meldet für diesen Zugang: {0}.', [
+                      profile.statusText,
+                    ]),
             ),
           Expanded(
             child: CallbackShortcuts(
@@ -94,8 +104,9 @@ class _Header extends StatelessWidget {
         Consumer(
           builder: (context, ref, _) => AppIconButton(
             icon: Icons.refresh_rounded,
-            label: 'Katalog aktualisieren',
+            label: tr('Katalog aktualisieren'),
             bordered: true,
+            accent: _liveColors,
             onPressed: () => unawaited(
               ref.read(catalogSyncControllerProvider.notifier).refresh(),
             ),
@@ -104,15 +115,17 @@ class _Header extends StatelessWidget {
         const SizedBox(width: 6),
         AppIconButton(
           icon: Icons.play_circle_outline_rounded,
-          label: 'Weitersehen',
+          label: tr('Weitersehen'),
           bordered: true,
+          accent: _movieColors,
           onPressed: () => openContinueWatching(context),
         ),
         const SizedBox(width: 6),
         AppIconButton(
           icon: Icons.settings_rounded,
-          label: 'Einstellungen',
+          label: tr('Einstellungen'),
           bordered: true,
+          accent: _seriesColors,
           onPressed: () => openSettings(context),
         ),
       ],
@@ -183,7 +196,10 @@ class _ProfileTile extends StatelessWidget {
   );
 
   Widget _card(BuildContext context, {required bool wide}) => FocusCard(
-    semanticLabel: 'Profil wechseln, ${profile.name}, ${profile.statusText}',
+    semanticLabel: tr('Profil wechseln, {0}, {1}', [
+      profile.name,
+      profile.statusText,
+    ]),
     onTap: onTap,
     focusedScale: 1.03,
     borderRadius: const BorderRadius.all(Radius.circular(22)),
@@ -212,7 +228,7 @@ class _ProfileTile extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    'Gültig bis ${profile.expiryText}',
+                    tr('Gültig bis {0}', [profile.expiryText]),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
@@ -291,32 +307,42 @@ class _Tiles extends ConsumerWidget {
 
     /// Der feste Text, bei einem Ladefehler ohne Daten die Fehlermeldung.
     String subtitle(MediaKind kind, String text) =>
-        (counts[kind] ?? 0) == 0 ? sync.errors[kind] ?? text : text;
+        (counts[kind] ?? 0) == 0 ? tr(sync.errors[kind] ?? text) : text;
+
+    String? amount(MediaKind kind, String name) {
+      final count = counts[kind] ?? 0;
+      return count == 0
+          ? null
+          : '${NumberFormat.decimalPattern(appLanguage).format(count)} $name';
+    }
 
     final live = DashboardTile(
       title: 'Live-TV',
-      subtitle: subtitle(MediaKind.live, 'Live-Sender & Catch-up'),
+      subtitle: subtitle(MediaKind.live, tr('Live-Sender & Catch-up')),
+      detail: amount(MediaKind.live, tr('Sender')),
       icon: Icons.live_tv_rounded,
-      colors: const [AppColors.cyan, Color(0xFF3B82F6)],
+      colors: _liveColors,
       large: true,
       autofocus: true,
       loading: sync.pending.contains(MediaKind.live),
       onTap: () => openLive(context),
     );
     final movies = DashboardTile(
-      title: 'Filme',
-      subtitle: subtitle(MediaKind.movie, 'Filme auf Abruf'),
+      title: tr('Filme'),
+      subtitle: subtitle(MediaKind.movie, tr('Filme auf Abruf')),
+      detail: amount(MediaKind.movie, tr('Filme')),
       icon: Icons.movie_rounded,
-      colors: const [AppColors.pink, AppColors.violet],
+      colors: _movieColors,
       large: true,
       loading: sync.pending.contains(MediaKind.movie),
       onTap: () => openVod(context, MediaKind.movie),
     );
     final series = DashboardTile(
-      title: 'Serien',
-      subtitle: subtitle(MediaKind.series, 'Staffeln & Folgen'),
+      title: tr('Serien'),
+      subtitle: subtitle(MediaKind.series, tr('Staffeln & Folgen')),
+      detail: amount(MediaKind.series, tr('Serien')),
       icon: Icons.video_library_rounded,
-      colors: const [Color(0xFF34D399), Color(0xFF0D9488)],
+      colors: _seriesColors,
       large: true,
       loading: sync.pending.contains(MediaKind.series),
       onTap: () => openVod(context, MediaKind.series),
@@ -325,7 +351,7 @@ class _Tiles extends ConsumerWidget {
         unawaited(ref.read(profileRepositoryProvider).signOut());
 
     final guide = DashboardTile(
-      title: 'TV-Guide',
+      title: tr('TV-Guide'),
       icon: Icons.calendar_view_day_rounded,
       colors: const [Color(0xFFFBBF24), Color(0xFFF59E0B)],
       onTap: () => openGuide(context),
@@ -337,7 +363,7 @@ class _Tiles extends ConsumerWidget {
       onTap: () => openDownloads(context),
     );
     final search = DashboardTile(
-      title: 'Suche',
+      title: tr('Suche'),
       icon: Icons.search_rounded,
       colors: const [Color(0xFF60A5FA), Color(0xFF3B82F6)],
       onTap: () => openSearch(context),
@@ -355,7 +381,10 @@ class _Tiles extends ConsumerWidget {
                 SizedBox(height: 124, child: tile),
                 const SizedBox(height: _gap),
               ],
-              SizedBox(height: 72, child: _ProfileTile(profile, onTap: switchProfile)),
+              SizedBox(
+                height: 72,
+                child: _ProfileTile(profile, onTap: switchProfile),
+              ),
               const SizedBox(height: _gap),
               for (final tile in [guide, downloads, search]) ...[
                 SizedBox(height: 64, child: tile),
@@ -367,7 +396,10 @@ class _Tiles extends ConsumerWidget {
         // Die Kacheln bleiben handlich und stehen in der Mitte, auch auf
         // hohen Bildschirmen. Auf flachen wird gescrollt.
         final tileWidth = (constraints.maxWidth - 2 * _gap - 20) / 3;
-        final large = (tileWidth * 0.5).clamp(120.0, constraints.maxHeight * 0.5);
+        final large = (tileWidth * 0.5).clamp(
+          120.0,
+          constraints.maxHeight * 0.5,
+        );
         final small = (constraints.maxHeight * 0.13).clamp(60.0, 78.0);
         return SingleChildScrollView(
           child: ConstrainedBox(
@@ -398,7 +430,10 @@ class _Tiles extends ConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         spacing: _gap,
                         children: [
-                          Expanded(flex: 2, child: _ProfileTile(profile, onTap: switchProfile)),
+                          Expanded(
+                            flex: 2,
+                            child: _ProfileTile(profile, onTap: switchProfile),
+                          ),
                           Expanded(child: guide),
                           Expanded(child: downloads),
                           Expanded(child: search),

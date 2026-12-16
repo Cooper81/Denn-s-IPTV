@@ -88,9 +88,7 @@ class NasRepository {
 
   Future<void> _write(List<NasServer> servers) => _settings.write(
     _key,
-    servers.isEmpty
-        ? null
-        : jsonEncode([for (final s in servers) s.toJson()]),
+    servers.isEmpty ? null : jsonEncode([for (final s in servers) s.toJson()]),
   );
 
   /// Speichert einen neuen oder geänderten Server. Ein leeres [password]
@@ -109,9 +107,7 @@ class NasRepository {
       );
       await _write([...servers, saved]);
     } else {
-      await _write([
-        for (final s in servers) s.id == server.id ? server : s,
-      ]);
+      await _write([for (final s in servers) s.id == server.id ? server : s]);
     }
     if (password.isNotEmpty) {
       await _passwords.write(saved.passwordId, password);

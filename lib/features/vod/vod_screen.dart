@@ -1,3 +1,5 @@
+import '../../core/l10n/l10n.dart';
+
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -66,7 +68,7 @@ class _VodScreenState extends ConsumerState<VodScreen> {
     final filter = ref.watch(catalogFilterProvider(widget.kind)).value;
     final sort = ref.watch(vodSortProvider(widget.kind));
     return AppPage(
-      title: widget.kind == MediaKind.movie ? 'Filme' : 'Serien',
+      title: widget.kind == MediaKind.movie ? tr('Filme') : tr('Serien'),
       child: LayoutBuilder(
         builder: (context, constraints) {
           final wide = constraints.maxWidth >= 600;
@@ -160,8 +162,10 @@ class _SortButton extends ConsumerWidget {
     Future<void> select() async {
       final choice = await choose(
         context,
-        title: 'Sortieren',
-        options: _options,
+        title: tr('Sortieren'),
+        options: {
+          for (final MapEntry(:key, :value) in _options.entries) key: tr(value),
+        },
         selected: sort,
       );
       if (choice != null && context.mounted) {
@@ -172,11 +176,11 @@ class _SortButton extends ConsumerWidget {
     return compact
         ? AppIconButton(
             icon: Icons.sort_rounded,
-            label: 'Sortieren',
+            label: tr('Sortieren'),
             onPressed: select,
           )
         : AppButton(
-            label: _options[sort]!,
+            label: tr(_options[sort]!),
             icon: Icons.sort_rounded,
             onPressed: select,
           );
@@ -197,7 +201,7 @@ class _Grid extends ConsumerWidget {
     final page = ref.watch(provider);
     if (page.hasError) {
       return MessageView(
-        'Die Liste konnte nicht geladen werden.',
+        tr('Die Liste konnte nicht geladen werden.'),
         icon: Icons.error_outline_rounded,
         onRetry: () => ref.invalidate(provider),
       );
@@ -206,13 +210,13 @@ class _Grid extends ConsumerWidget {
     if (items == null) return const Center(child: CircularProgressIndicator());
     if (items.isEmpty) {
       return MessageView(switch ((query.filter, query.kind)) {
-        (FavoriteItems(), MediaKind.movie) =>
-          'Noch keine Favoriten. Du findest den Stern auf der Seite '
-              'eines Films.',
-        (FavoriteItems(), _) =>
-          'Noch keine Favoriten. Du findest den Stern auf der Seite '
-              'einer Serie.',
-        _ => 'Hier gibt es noch keine Einträge.',
+        (FavoriteItems(), MediaKind.movie) => tr(
+          'Noch keine Favoriten. Du findest den Stern auf der Seite eines Films.',
+        ),
+        (FavoriteItems(), _) => tr(
+          'Noch keine Favoriten. Du findest den Stern auf der Seite einer Serie.',
+        ),
+        _ => tr('Hier gibt es noch keine Einträge.'),
       }, icon: Icons.movie_filter_rounded);
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {

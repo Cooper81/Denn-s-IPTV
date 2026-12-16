@@ -1,3 +1,5 @@
+import '../../core/l10n/l10n.dart';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -28,7 +30,7 @@ class AboutScreen extends ConsumerWidget {
   Future<void> _openLicense(BuildContext context) async {
     final text = await rootBundle.loadString('LICENSE');
     if (!context.mounted) return;
-    await _push(context, _TextScreen(title: 'MIT-Lizenz', text: text));
+    await _push(context, _TextScreen(title: tr('MIT-Lizenz'), text: text));
   }
 
   @override
@@ -36,7 +38,7 @@ class AboutScreen extends ConsumerWidget {
     final version = ref.watch(appVersionProvider).value;
     const muted = TextStyle(color: AppColors.textMuted);
     return AppPage(
-      title: 'Über ${AppInfo.name}',
+      title: tr('Über {0}', [AppInfo.name]),
       child: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(12),
@@ -48,18 +50,23 @@ class AboutScreen extends ConsumerWidget {
                 const AppLogo(size: 88),
                 const SizedBox(height: 14),
                 const AppWordmark(size: 28),
-                Text(version == null ? '' : 'Version $version', style: muted),
+                Text(
+                  version == null ? '' : tr('Version {0}', [version]),
+                  style: muted,
+                ),
                 const SizedBox(height: 16),
-                const Text(
-                  'Entwickelt von ${AppInfo.developer}\n${AppInfo.copyright}\n'
-                  'Veröffentlicht unter der MIT-Lizenz',
+                Text(
+                  tr(
+                    'Entwickelt von {0}\n{1}\nVeröffentlicht unter der MIT-Lizenz',
+                    [AppInfo.developer, AppInfo.copyright],
+                  ),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 12),
-                const Text(
-                  'Die App ist ein reiner Player und enthält keine Sender oder '
-                  'Inhalte. Die Wiedergabe übernehmen libmpv und FFmpeg, die '
-                  'unter eigenen Lizenzen (LGPL/GPL) stehen.',
+                Text(
+                  tr(
+                    'Die App ist ein reiner Player und enthält keine Sender oder Inhalte. Die Wiedergabe übernehmen libmpv und FFmpeg, die unter eigenen Lizenzen (LGPL/GPL) stehen.',
+                  ),
                   textAlign: TextAlign.center,
                   style: muted,
                 ),
@@ -72,13 +79,13 @@ class AboutScreen extends ConsumerWidget {
                   alignment: WrapAlignment.center,
                   children: [
                     AppButton(
-                      label: 'MIT-Lizenz',
+                      label: tr('MIT-Lizenz'),
                       icon: Icons.description_outlined,
                       autofocus: true,
                       onPressed: () => _openLicense(context),
                     ),
                     AppButton(
-                      label: 'Verwendete Software',
+                      label: tr('Verwendete Software'),
                       icon: Icons.code_rounded,
                       onPressed: () => _push(context, const _LicensesScreen()),
                     ),
@@ -120,9 +127,9 @@ class _LicensesScreen extends ConsumerWidget {
     final state = ref.watch(_licensesProvider);
     final entries = state.value?.entries.toList();
     return AppPage(
-      title: 'Verwendete Software',
+      title: tr('Verwendete Software'),
       child: state.hasError
-          ? const MessageView('Die Lizenzen konnten nicht geladen werden.')
+          ? MessageView(tr('Die Lizenzen konnten nicht geladen werden.'))
           : entries == null
           ? const Center(child: CircularProgressIndicator())
           : ListView.builder(
@@ -131,10 +138,7 @@ class _LicensesScreen extends ConsumerWidget {
               itemBuilder: (context, index) {
                 final MapEntry(:key, :value) = entries[index];
                 return Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
-                  ),
+                  padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   child: FocusCard(
                     autofocus: index == 0,
                     focusedScale: 1.01,

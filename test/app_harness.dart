@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:denns_iptv/app.dart';
 import 'package:denns_iptv/core/platform/device.dart';
+import 'package:denns_iptv/core/widgets/app_button.dart';
 import 'package:denns_iptv/data/catalog_sync_controller.dart';
 import 'package:denns_iptv/data/cover/cover_lookup.dart';
 import 'package:denns_iptv/data/download/size_lookup.dart';
@@ -176,7 +177,9 @@ class AppHarness {
         windowFullscreenProvider.overrideWithValue(window),
         updateServiceProvider.overrideWithValue(updates),
         // Im Test geht nichts ins Internet.
-        coverLookupProvider.overrideWithValue(_NoCovers(SettingsRepository(db))),
+        coverLookupProvider.overrideWithValue(
+          _NoCovers(SettingsRepository(db)),
+        ),
         sizeLookupProvider.overrideWithValue(sizes),
         ...overrides,
         quitAppProvider.overrideWithValue(() => hasQuit = true),
@@ -227,6 +230,21 @@ class AppHarness {
         .widgetList<Text>(find.byType(Text))
         .map((text) => text.data);
     fail('Nicht erschienen: $finder. Sichtbar: $texts');
+  }
+
+  /// Öffnet die Einstellungen und darin die Kachel der Kategorie.
+  Future<void> openSettings(String section) async {
+    await tester.tap(
+      find.byWidgetPredicate(
+        (w) => w is AppIconButton && w.label == 'Einstellungen',
+      ),
+    );
+    await waitFor(find.text(section));
+    await tester.ensureVisible(find.text(section));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text(section));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
   }
 
   Future<void> press(LogicalKeyboardKey key) async {

@@ -1,3 +1,5 @@
+import '../../core/l10n/l10n.dart';
+
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -29,7 +31,7 @@ class NasScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final servers = ref.watch(nasServersProvider).value ?? const [];
     return AppPage(
-      title: 'NAS-Mediathek',
+      title: tr('NAS-Mediathek'),
       child: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
@@ -37,11 +39,12 @@ class NasScreen extends ConsumerWidget {
           child: ListView(
             padding: const EdgeInsets.all(8),
             children: [
-              const Padding(
+              Padding(
                 padding: EdgeInsets.fromLTRB(8, 0, 8, 12),
                 child: Text(
-                  'Spiele eigene Filme und Serien von einem NAS oder PC im '
-                  'Heimnetz ab (SMB-Freigabe).',
+                  tr(
+                    'Spiele eigene Filme und Serien von einem NAS oder PC im Heimnetz ab (SMB-Freigabe).',
+                  ),
                   style: TextStyle(color: AppColors.textMuted),
                 ),
               ),
@@ -110,20 +113,20 @@ class NasScreen extends ConsumerWidget {
                       ),
                       AppIconButton(
                         icon: Icons.edit_rounded,
-                        label: '${server.name} bearbeiten',
+                        label: tr('{0} bearbeiten', [server.name]),
                         onPressed: () => _edit(context, ref, server),
                       ),
                       AppIconButton(
                         icon: Icons.delete_outline_rounded,
-                        label: '${server.name} löschen',
+                        label: tr('{0} löschen', [server.name]),
                         onPressed: () async {
                           final sure = await confirm(
                             context,
-                            title: '„${server.name}“ entfernen?',
-                            message:
-                                'Der Server und sein gespeichertes Passwort '
-                                'werden von diesem Gerät gelöscht.',
-                            action: 'Entfernen',
+                            title: tr('„{0}“ entfernen?', [server.name]),
+                            message: tr(
+                              'Der Server und sein gespeichertes Passwort werden von diesem Gerät gelöscht.',
+                            ),
+                            action: tr('Entfernen'),
                           );
                           if (sure) {
                             await ref
@@ -136,7 +139,7 @@ class NasScreen extends ConsumerWidget {
                   ),
                 ),
               AppButton(
-                label: 'Server hinzufügen',
+                label: tr('Server hinzufügen'),
                 icon: Icons.add_rounded,
                 autofocus: servers.isEmpty,
                 onPressed: () => _edit(context, ref, null),
@@ -149,10 +152,7 @@ class NasScreen extends ConsumerWidget {
   }
 
   Future<void> _edit(BuildContext context, WidgetRef ref, NasServer? server) =>
-      showDialog<void>(
-        context: context,
-        builder: (_) => _ServerDialog(server),
-      );
+      showDialog<void>(context: context, builder: (_) => _ServerDialog(server));
 }
 
 class _ServerDialog extends ConsumerStatefulWidget {
@@ -193,7 +193,9 @@ class _ServerDialogState extends ConsumerState<_ServerDialog> {
         .where((p) => p.isNotEmpty)
         .toList();
     if (parts.isEmpty) {
-      setState(() => _error = 'Bitte Adresse oder Name des Servers eingeben.');
+      setState(
+        () => _error = tr('Bitte Adresse oder Name des Servers eingeben.'),
+      );
       return;
     }
     final host = parts.first;
@@ -221,7 +223,9 @@ class _ServerDialogState extends ConsumerState<_ServerDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: Text(widget.server == null ? 'Server hinzufügen' : 'Server ändern'),
+    title: Text(
+      widget.server == null ? tr('Server hinzufügen') : tr('Server ändern'),
+    ),
     content: SizedBox(
       width: 420,
       child: SingleChildScrollView(
@@ -231,34 +235,34 @@ class _ServerDialogState extends ConsumerState<_ServerDialog> {
           children: [
             AppTextField(
               controller: _name,
-              label: 'Name',
-              hint: 'z. B. Heim-NAS',
+              label: tr('Name'),
+              hint: tr('z. B. Heim-NAS'),
               icon: Icons.label_outline_rounded,
               autofocus: true,
             ),
             AppTextField(
               controller: _host,
-              label: 'Adresse',
-              hint: '192.168.1.20 oder nas.local',
+              label: tr('Adresse'),
+              hint: tr('192.168.1.20 oder nas.local'),
               icon: Icons.dns_outlined,
               keyboardType: TextInputType.url,
             ),
             AppTextField(
               controller: _share,
-              label: 'Freigabe (optional)',
-              hint: 'z. B. Filme',
+              label: tr('Freigabe (optional)'),
+              hint: tr('z. B. Filme'),
               icon: Icons.folder_open_rounded,
             ),
             AppTextField(
               controller: _user,
-              label: 'Benutzername',
-              hint: 'leer für Gast',
+              label: tr('Benutzername'),
+              hint: tr('leer für Gast'),
               icon: Icons.person_outline_rounded,
             ),
             AppTextField(
               controller: _password,
-              label: 'Passwort',
-              hint: widget.server == null ? null : 'Unverändert lassen',
+              label: tr('Passwort'),
+              hint: widget.server == null ? null : tr('Unverändert lassen'),
               icon: Icons.lock_outline_rounded,
               obscure: true,
               textInputAction: TextInputAction.done,
@@ -272,8 +276,11 @@ class _ServerDialogState extends ConsumerState<_ServerDialog> {
     ),
     actionsPadding: const EdgeInsets.all(20),
     actions: [
-      AppButton(label: 'Abbrechen', onPressed: () => Navigator.pop(context)),
-      AppButton(label: 'Speichern', primary: true, onPressed: _save),
+      AppButton(
+        label: tr('Abbrechen'),
+        onPressed: () => Navigator.pop(context),
+      ),
+      AppButton(label: tr('Speichern'), primary: true, onPressed: _save),
     ],
   );
 }
@@ -333,7 +340,7 @@ class _NasBrowserState extends ConsumerState<NasBrowser> {
         builder: (context, snapshot) {
           if (snapshot.hasError) {
             return MessageView(
-              nasErrorText(snapshot.error),
+              tr(nasErrorText(snapshot.error!)),
               icon: Icons.error_outline_rounded,
               onRetry: () => setState(() => _entries = _load()),
             );
@@ -347,8 +354,8 @@ class _NasBrowserState extends ConsumerState<NasBrowser> {
               if (e.isDirectory || e.isVideo) e,
           ];
           if (shown.isEmpty) {
-            return const MessageView(
-              'Hier liegen keine Ordner oder Videos.',
+            return MessageView(
+              tr('Hier liegen keine Ordner oder Videos.'),
               icon: Icons.folder_off_rounded,
             );
           }

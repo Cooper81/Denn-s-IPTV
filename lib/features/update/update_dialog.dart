@@ -1,3 +1,5 @@
+import '../../core/l10n/l10n.dart';
+
 import 'dart:async';
 import 'dart:io';
 
@@ -87,17 +89,17 @@ Future<void> checkForUpdate(BuildContext context) async {
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(text)));
 
-  show('Suche nach Updates …');
+  show(tr('Suche nach Updates …'));
   try {
     final update = await container.read(updateServiceProvider).check();
     if (update == null) {
-      show('${AppInfo.name} ist auf dem neuesten Stand.');
+      show(tr('{0} ist auf dem neuesten Stand.', [AppInfo.name]));
       return;
     }
     messenger.hideCurrentSnackBar();
     if (context.mounted) await _showUpdate(context, update, canSkip: false);
   } on UpdateException catch (error) {
-    show(error.message);
+    show(tr(error.message));
   }
 }
 
@@ -164,17 +166,17 @@ class _UpdateDialogState extends ConsumerState<_UpdateDialog> {
         quit();
       } else if (mounted) {
         setState(
-          () => _message =
-              'Bestätige jetzt die Installation. Fragt Android nach einer '
-              'Erlaubnis für unbekannte Apps, schalte sie für '
-              '${AppInfo.name} ein und tippe danach auf „Installieren“.',
+          () => _message = tr(
+            'Bestätige jetzt die Installation. Fragt Android nach einer Erlaubnis für unbekannte Apps, schalte sie für {0} ein und tippe danach auf „Installieren“.',
+            [AppInfo.name],
+          ),
         );
       }
     } on UpdateException catch (error) {
       if (!mounted) return;
       setState(() {
         _progress = null;
-        _message = error.message;
+        _message = tr(error.message);
       });
     }
   }
@@ -195,8 +197,11 @@ class _UpdateDialogState extends ConsumerState<_UpdateDialog> {
       title: Row(
         spacing: 12,
         children: [
-          const Icon(Icons.system_update_rounded, color: AppColors.accentBright),
-          Expanded(child: Text('Update auf ${update.version}')),
+          const Icon(
+            Icons.system_update_rounded,
+            color: AppColors.accentBright,
+          ),
+          Expanded(child: Text(tr('Update auf {0}', [update.version]))),
         ],
       ),
       content: ConstrainedBox(
@@ -209,17 +214,20 @@ class _UpdateDialogState extends ConsumerState<_UpdateDialog> {
             children: [
               if (update.installed case final installed?)
                 Text(
-                  'Installiert: $installed',
+                  tr('Installiert: {0}', [installed]),
                   style: const TextStyle(color: AppColors.textMuted),
                 ),
               if (canInstall && update.size > 0)
                 Text(
-                  'Datei: ${update.fileName} (${sizeText(update.size)})',
+                  tr('Datei: {0} ({1})', [
+                    update.fileName,
+                    sizeText(update.size),
+                  ]),
                   style: const TextStyle(color: AppColors.textMuted),
                 ),
               if (update.notes.isNotEmpty) ...[
-                const Text(
-                  'Das ist neu',
+                Text(
+                  tr('Das ist neu'),
                   style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
                 ),
                 Text(
@@ -228,9 +236,10 @@ class _UpdateDialogState extends ConsumerState<_UpdateDialog> {
                 ),
               ],
               if (!canInstall)
-                const Text(
-                  'Die neue Version findest du hier:\n'
-                  '${AppInfo.repositoryUrl}/releases',
+                Text(
+                  tr('Die neue Version findest du hier:\n{0}/releases', [
+                    AppInfo.repositoryUrl,
+                  ]),
                 ),
               if (progress != null) ...[
                 LinearProgressIndicator(
@@ -238,7 +247,7 @@ class _UpdateDialogState extends ConsumerState<_UpdateDialog> {
                   color: AppColors.accentBright,
                   backgroundColor: AppColors.outline,
                 ),
-                Text('Wird geladen … ${(progress * 100).floor()} %'),
+                Text(tr('Wird geladen … {0} %', [(progress * 100).floor()])),
               ],
               if (_message case final message?) Text(message),
             ],
@@ -251,23 +260,25 @@ class _UpdateDialogState extends ConsumerState<_UpdateDialog> {
         if (progress != null)
           AppButton(
             key: const ValueKey('cancel'),
-            label: 'Abbrechen',
+            label: tr('Abbrechen'),
             autofocus: true,
             onPressed: () => _cancelToken?.cancel(),
           )
         else ...[
           if (widget.canSkip)
-            AppButton(label: 'Überspringen', onPressed: _skip),
+            AppButton(label: tr('Überspringen'), onPressed: _skip),
           AppButton(
-            label: canInstall ? 'Später' : 'Schließen',
+            label: canInstall ? tr('Später') : tr('Schließen'),
             autofocus: !canInstall,
             onPressed: () => Navigator.pop(context),
           ),
           if (canInstall)
             AppButton(
-              label: _file == null ? 'Jetzt aktualisieren' : 'Installieren',
+              label: _file == null
+                  ? tr('Jetzt aktualisieren')
+                  : tr('Installieren'),
               icon: Icons.download_rounded,
-              mint: true,
+              primary: true,
               autofocus: true,
               onPressed: () => unawaited(_update()),
             ),

@@ -24,7 +24,8 @@ final backupFileProvider = Provider<Future<File> Function()>(
 class ClipboardAccess {
   const ClipboardAccess();
 
-  Future<void> write(String text) => Clipboard.setData(ClipboardData(text: text));
+  Future<void> write(String text) =>
+      Clipboard.setData(ClipboardData(text: text));
 
   Future<String?> read() async => (await Clipboard.getData('text/plain'))?.text;
 }

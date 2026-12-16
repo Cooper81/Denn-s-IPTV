@@ -1,3 +1,5 @@
+import '../l10n/l10n.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
@@ -30,7 +32,7 @@ class MessageView extends StatelessWidget {
           if (onRetry != null) ...[
             const SizedBox(height: 16),
             AppButton(
-              label: 'Erneut versuchen',
+              label: tr('Erneut versuchen'),
               autofocus: true,
               onPressed: onRetry,
             ),

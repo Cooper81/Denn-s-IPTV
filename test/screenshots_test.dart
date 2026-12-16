@@ -156,5 +156,9 @@ void main() {
     await tester.tap(_icon('Einstellungen'));
     await app.waitFor(find.text('KONTO'));
     await _shot(tester, 'einstellungen');
+    await app.press(LogicalKeyboardKey.escape);
+    await tester.tap(find.text('Downloads'));
+    await app.waitFor(find.text('Lokal'));
+    await _shot(tester, 'downloads');
   });
 }

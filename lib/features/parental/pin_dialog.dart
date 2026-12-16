@@ -1,3 +1,5 @@
+import '../../core/l10n/l10n.dart';
+
 import 'dart:async';
 
 import 'package:flutter/services.dart';
@@ -83,10 +85,10 @@ class _PinDialogState extends ConsumerState<_PinDialog> {
   bool _busy = false;
 
   String get _title => !widget.create
-      ? 'PIN eingeben'
+      ? tr('PIN eingeben')
       : _first == null
-      ? 'Neue PIN festlegen'
-      : 'PIN wiederholen';
+      ? tr('Neue PIN festlegen')
+      : tr('PIN wiederholen');
 
   void _add(int digit) {
     if (_busy || _pin.length >= PinRepository.length) return;
@@ -116,7 +118,7 @@ class _PinDialogState extends ConsumerState<_PinDialog> {
         _restart(null);
       } else if (_first != pin) {
         _first = null;
-        _restart('Die Eingaben sind nicht gleich.');
+        _restart(tr('Die Eingaben sind nicht gleich.'));
       } else {
         _busy = true;
         await repository.set(pin);
@@ -126,7 +128,7 @@ class _PinDialogState extends ConsumerState<_PinDialog> {
     }
     final attempts = ref.read(pinAttemptsProvider);
     if (attempts.isBlocked) {
-      _restart(_blockedText);
+      _restart(tr(_blockedText));
       return;
     }
     _busy = true;
@@ -137,7 +139,7 @@ class _PinDialogState extends ConsumerState<_PinDialog> {
       Navigator.pop(context, true);
     } else {
       attempts.fail();
-      _restart('Falsche PIN');
+      _restart(tr('Falsche PIN'));
     }
   }
 
@@ -207,7 +209,10 @@ class _PinDialogState extends ConsumerState<_PinDialog> {
                 ),
               ),
               Semantics(
-                label: '${_pin.length} von ${PinRepository.length} Ziffern',
+                label: tr('{0} von {1} Ziffern', [
+                  _pin.length,
+                  PinRepository.length,
+                ]),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 6),
                   child: Row(
@@ -248,22 +253,22 @@ class _PinDialogState extends ConsumerState<_PinDialog> {
                 spacing: 8,
                 children: [
                   _key(
-                    const Icon(Icons.close_rounded, semanticLabel: 'Abbrechen'),
+                    Icon(Icons.close_rounded, semanticLabel: tr('Abbrechen')),
                     () => Navigator.pop(context, false),
                   ),
                   _digit(0),
                   _key(
-                    const Icon(
+                    Icon(
                       Icons.backspace_outlined,
                       size: 20,
-                      semanticLabel: 'Ziffer löschen',
+                      semanticLabel: tr('Ziffer löschen'),
                     ),
                     _removeLast,
                   ),
                 ],
               ),
               if (!widget.create)
-                AppButton(label: 'PIN vergessen?', onPressed: _forgotten),
+                AppButton(label: tr('PIN vergessen?'), onPressed: _forgotten),
             ],
           ),
         ),
@@ -293,19 +298,19 @@ class _PasswordDialogState extends ConsumerState<_PasswordDialog> {
     final attempts = ref.read(pinAttemptsProvider);
     final expected = ref.read(currentSessionProvider)?.credentials.password;
     if (attempts.isBlocked) {
-      setState(() => _error = _blockedText);
+      setState(() => _error = tr(_blockedText));
     } else if (_password.text == expected) {
       attempts.succeed();
       Navigator.pop(context, true);
     } else {
       attempts.fail();
-      setState(() => _error = 'Das Passwort stimmt nicht.');
+      setState(() => _error = tr('Das Passwort stimmt nicht.'));
     }
   }
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('PIN vergessen'),
+    title: Text(tr('PIN vergessen')),
     content: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 380),
       child: SingleChildScrollView(
@@ -314,13 +319,14 @@ class _PasswordDialogState extends ConsumerState<_PasswordDialog> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 12,
           children: [
-            const Text(
-              'Gib das Passwort deines IPTV-Zugangs ein. Danach kannst du '
-              'eine neue PIN festlegen.',
+            Text(
+              tr(
+                'Gib das Passwort deines IPTV-Zugangs ein. Danach kannst du eine neue PIN festlegen.',
+              ),
             ),
             AppTextField(
               controller: _password,
-              label: 'Passwort',
+              label: tr('Passwort'),
               obscure: true,
               autofocus: true,
               textInputAction: TextInputAction.done,
@@ -336,10 +342,10 @@ class _PasswordDialogState extends ConsumerState<_PasswordDialog> {
     actionsOverflowButtonSpacing: 12,
     actions: [
       AppButton(
-        label: 'Abbrechen',
+        label: tr('Abbrechen'),
         onPressed: () => Navigator.pop(context, false),
       ),
-      AppButton(label: 'Weiter', primary: true, onPressed: _check),
+      AppButton(label: tr('Weiter'), primary: true, onPressed: _check),
     ],
   );
 }

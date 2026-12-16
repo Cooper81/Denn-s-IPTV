@@ -17,7 +17,9 @@ void main() {
   setUp(() {
     db = AppDatabase(NativeDatabase.memory());
     container = ProviderContainer(
-      overrides: [settingsRepositoryProvider.overrideWithValue(SettingsRepository(db))],
+      overrides: [
+        settingsRepositoryProvider.overrideWithValue(SettingsRepository(db)),
+      ],
     );
     temp = Directory.systemTemp.createTempSync('denns_ordner');
   });
@@ -35,7 +37,10 @@ void main() {
     expect(await notifier.set(target), isTrue);
     // Der Ordner wurde angelegt und wird beim nächsten Start wieder gelesen.
     expect(Directory(target).existsSync(), isTrue);
-    expect(await container.read(settingsRepositoryProvider).readAll(), containsPair('download.directory', target));
+    expect(
+      await container.read(settingsRepositoryProvider).readAll(),
+      containsPair('download.directory', target),
+    );
     final directory = await container.read(downloadDirectoryProvider)();
     expect(directory.path, target);
 
@@ -45,10 +50,14 @@ void main() {
   });
 
   test('Nicht beschreibbarer Ordner wird abgelehnt', () async {
-    final file = File('${temp.path}${Platform.pathSeparator}datei')..writeAsStringSync('x');
+    final file = File('${temp.path}${Platform.pathSeparator}datei')
+      ..writeAsStringSync('x');
     final notifier = container.read(customDownloadFolderProvider.notifier);
     // Unter einer Datei lässt sich kein Ordner anlegen.
-    expect(await notifier.set('${file.path}${Platform.pathSeparator}unter'), isFalse);
+    expect(
+      await notifier.set('${file.path}${Platform.pathSeparator}unter'),
+      isFalse,
+    );
     expect(await container.read(customDownloadFolderProvider.future), isNull);
   });
 }

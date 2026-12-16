@@ -11,6 +11,7 @@ class DashboardTile extends StatelessWidget {
     required this.icon,
     required this.onTap,
     this.subtitle,
+    this.detail,
     this.colors,
     this.large = false,
     this.autofocus = false,
@@ -19,6 +20,9 @@ class DashboardTile extends StatelessWidget {
 
   final String title;
   final String? subtitle;
+
+  /// Zweite Zeile darunter, zum Beispiel die Anzahl der Einträge.
+  final String? detail;
   final IconData icon;
   final VoidCallback onTap;
 
@@ -126,6 +130,19 @@ class DashboardTile extends StatelessWidget {
                             color: AppColors.textMuted,
                             fontSize: 13,
                             letterSpacing: 0.6,
+                          ),
+                        ),
+                      ),
+                    if (detail case final detail?)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(
+                          detail,
+                          maxLines: 1,
+                          style: TextStyle(
+                            color: accent,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),

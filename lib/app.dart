@@ -1,3 +1,5 @@
+import 'core/l10n/l10n.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -13,6 +15,7 @@ import 'data/providers.dart';
 import 'features/auth/login_screen.dart';
 import 'features/auth/profiles_screen.dart';
 import 'features/dashboard/dashboard_screen.dart';
+import 'features/settings/preferences.dart';
 
 class DennsIptvApp extends StatefulWidget {
   const DennsIptvApp({super.key});
@@ -24,14 +27,45 @@ class DennsIptvApp extends StatefulWidget {
 class _DennsIptvAppState extends State<DennsIptvApp> {
   final _navigatorKey = GlobalKey<NavigatorState>();
 
+  /// Texte kommen ohne Kontext aus [tr]. Nach einem Wechsel der Sprache oder
+  /// des Zeitformats wird deshalb alles neu gebaut, Stand und Navigation
+  /// bleiben erhalten.
+  void _rebuildAll() {
+    void visit(Element element) {
+      element
+        ..markNeedsBuild()
+        ..visitChildren(visit);
+    }
+
+    (context as Element).visitChildren(visit);
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Consumer(
+    builder: (context, ref, _) {
+      ref.listen(appPreferencesProvider, (previous, next) {
+        final before = previous?.value ?? const AppPreferences();
+        final after = next.value;
+        if (after == null ||
+            (before.language == after.language &&
+                before.use24h == after.use24h)) {
+          return;
+        }
+        WidgetsBinding.instance.addPostFrameCallback((_) => _rebuildAll());
+      });
+      final language =
+          ref.watch(appPreferencesProvider).value?.language ?? 'de';
+      return _app(language);
+    },
+  );
+
+  Widget _app(String language) {
     return MaterialApp(
       navigatorKey: _navigatorKey,
       title: AppInfo.name,
       debugShowCheckedModeBanner: false,
-      locale: const Locale('de'),
-      supportedLocales: const [Locale('de')],
+      locale: Locale(language),
+      supportedLocales: [Locale('de'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: AppTheme.dark,
       shortcuts: appShortcuts,
@@ -44,9 +78,8 @@ class _DennsIptvAppState extends State<DennsIptvApp> {
       builder: (context, child) => Consumer(
         builder: (context, ref, _) => ref.watch(isTvProvider)
             ? MediaQuery(
-                data: MediaQuery.of(
-                  context,
-                ).copyWith(textScaler: const TextScaler.linear(0.82)),
+                data: MediaQuery.of(context)
+                    .copyWith(textScaler: const TextScaler.linear(0.82)),
                 child: child!,
               )
             : child!,
@@ -82,7 +115,7 @@ class _Root extends ConsumerWidget {
       ),
       (AsyncData(), AsyncData(value: [])) => const LoginScreen(),
       (AsyncData(), AsyncData(:final value)) => ProfilesScreen(profiles: value),
-      _ => const AppPage(child: Center(child: AppLogo(size: 96))),
+      _ => AppPage(child: Center(child: AppLogo(size: 96))),
     };
   }
 }
@@ -98,10 +131,10 @@ class _StartError extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Text('Die gespeicherten Daten konnten nicht geöffnet werden.'),
-          const SizedBox(height: 16),
+          Text(tr('Die gespeicherten Daten konnten nicht geöffnet werden.')),
+          SizedBox(height: 16),
           AppButton(
-            label: 'Erneut versuchen',
+            label: tr('Erneut versuchen'),
             autofocus: true,
             onPressed: onRetry,
           ),

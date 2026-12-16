@@ -21,8 +21,7 @@ class CoverLookup {
   }) : _dio = dio ?? Dio(),
        _tvmaze = tvmaze ?? Uri.parse('https://api.tvmaze.com'),
        _tmdb = tmdb ?? Uri.parse('https://api.themoviedb.org/3'),
-       _tmdbImages =
-           tmdbImages ?? Uri.parse('https://image.tmdb.org/t/p/w342');
+       _tmdbImages = tmdbImages ?? Uri.parse('https://image.tmdb.org/t/p/w342');
 
   final SettingsRepository _settings;
   final Dio _dio;
@@ -51,10 +50,8 @@ class CoverLookup {
     return (name: text, year: year == null ? null : int.parse(year.group(1)!));
   }
 
-  static String _norm(String text) => text
-      .toLowerCase()
-      .replaceAll(RegExp(r'[^a-z0-9äöüß]+'), ' ')
-      .trim();
+  static String _norm(String text) =>
+      text.toLowerCase().replaceAll(RegExp(r'[^a-z0-9äöüß]+'), ' ').trim();
 
   /// Adresse eines Covers oder `null`, wenn nichts Passendes gefunden wurde.
   Future<String?> find(String title, {required bool series}) {
@@ -150,7 +147,8 @@ class CoverLookup {
       if (show is! Map || _norm('${show['name']}') != wanted) continue;
       final image = show['image'];
       final url = image is Map ? image['medium'] : null;
-      if (url is String && yearFits(DateTime.tryParse('${show['premiered']}')?.year)) {
+      if (url is String &&
+          yearFits(DateTime.tryParse('${show['premiered']}')?.year)) {
         return url.replaceFirst('http://', 'https://');
       }
     }

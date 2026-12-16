@@ -442,9 +442,7 @@ void main() {
     await app.waitFor(find.text('Die Serie'));
     await tester.tap(find.text('Die Serie'));
     // Zwölf Folgen zu je 3,6 GB, nach Anzahl hochgerechnet.
-    await app.waitFor(
-      find.text('Staffel 1 herunterladen · ca. 43,6 GB'),
-    );
+    await app.waitFor(find.text('Staffel 1 herunterladen · ca. 43,6 GB'));
   });
 }
 

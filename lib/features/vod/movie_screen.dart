@@ -1,3 +1,5 @@
+import '../../core/l10n/l10n.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -60,8 +62,8 @@ class MovieScreen extends ConsumerWidget {
           children: [
             AppButton(
               label: started
-                  ? 'Fortsetzen ab ${positionText(progress.position)}'
-                  : 'Abspielen',
+                  ? tr('Fortsetzen ab {0}', [positionText(progress.position)])
+                  : tr('Abspielen'),
               icon: Icons.play_arrow_rounded,
               primary: true,
               autofocus: true,
@@ -70,7 +72,7 @@ class MovieScreen extends ConsumerWidget {
             ),
             if (started)
               AppButton(
-                label: 'Von Anfang',
+                label: tr('Von Anfang'),
                 icon: Icons.replay_rounded,
                 onPressed: play,
               ),
@@ -105,10 +107,10 @@ class MovieScreen extends ConsumerWidget {
           )
         else
           // Abspielen geht auch ohne die Beschreibung.
-          const Padding(
+          Padding(
             padding: EdgeInsets.all(10),
             child: Text(
-              'Die Beschreibung ist gerade nicht verfügbar.',
+              tr('Die Beschreibung ist gerade nicht verfügbar.'),
               style: TextStyle(color: AppColors.textMuted),
             ),
           ),

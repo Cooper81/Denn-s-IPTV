@@ -283,8 +283,7 @@ class DownloadManager {
   Future<DownloadEntry> _withTarget(DownloadEntry entry) async {
     final target = await nasTarget?.call();
     if (target == null) return entry;
-    final isSeries = entry.kind == MediaKind.series ||
-        entry.seriesId != null;
+    final isSeries = entry.kind == MediaKind.series || entry.seriesId != null;
     final folder = isSeries
         ? '${_trim(target.seriesFolder)}/${_safeName(entry.title)}'
         : _trim(target.movieFolder);
@@ -310,7 +309,8 @@ class DownloadManager {
     title: title,
     subtitle: subtitle,
     extension: extension,
-    fileName: '${_safeName([title, ?subtitle].join(' - '))} [$itemId]'
+    fileName:
+        '${_safeName([title, ?subtitle].join(' - '))} [$itemId]'
         '.$extension',
     seriesId: seriesId,
     season: season,
@@ -406,7 +406,9 @@ class DownloadManager {
     final cancel = _cancel = CancelToken();
     try {
       final client = await nasClient!(entry.nasServerId!);
-      await client.makeDirectories(target.substring(0, target.lastIndexOf('/')));
+      await client.makeDirectories(
+        target.substring(0, target.lastIndexOf('/')),
+      );
       var offset = await client.sizeOrNull(part) ?? 0;
       final response = await _dio.getUri<ResponseBody>(
         resolveUri(entry),

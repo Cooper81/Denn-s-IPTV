@@ -1,3 +1,5 @@
+import '../../core/l10n/l10n.dart';
+
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -8,12 +10,12 @@ import '../../data/repositories/profile_repository.dart';
 /// Kontodaten in lesbarer Form.
 extension AccountText on Profile {
   String get statusText {
-    if (isExpired) return 'Abgelaufen';
+    if (isExpired) return tr('Abgelaufen');
     return switch (status.toLowerCase()) {
-      'active' => isTrial ? 'Testzugang' : 'Aktiv',
-      'expired' => 'Abgelaufen',
-      'banned' => 'Gesperrt',
-      'disabled' => 'Deaktiviert',
+      'active' => isTrial ? tr('Testzugang') : tr('Aktiv'),
+      'expired' => tr('Abgelaufen'),
+      'banned' => tr('Gesperrt'),
+      'disabled' => tr('Deaktiviert'),
       _ => status,
     };
   }
@@ -27,13 +29,13 @@ extension AccountText on Profile {
   }
 
   String get expiryText => switch (expiresAt) {
-    null => 'Unbegrenzt',
+    null => tr('Unbegrenzt'),
     final date => DateFormat('dd.MM.yyyy').format(date.toLocal()),
   };
 
   String get connectionsText => maxConnections == 0
-      ? '$activeConnections aktiv'
-      : '$activeConnections von $maxConnections';
+      ? tr('{0} aktiv', [activeConnections])
+      : tr('{0} von {1}', [activeConnections, maxConnections]);
 
   String get serverHost => Uri.tryParse(serverUrl)?.host ?? serverUrl;
 }

@@ -51,19 +51,18 @@ class _BackgroundPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final area = Offset.zero & size;
-    void glow(Alignment center, double radius, Color color) =>
-        canvas.drawRect(
-          area,
-          Paint()
-            ..shader = RadialGradient(
-              center: center,
-              radius: radius,
-              colors: [
-                color.withValues(alpha: (color.a * level).clamp(0, 1)),
-                color.withValues(alpha: 0),
-              ],
-            ).createShader(area),
-        );
+    void glow(Alignment center, double radius, Color color) => canvas.drawRect(
+      area,
+      Paint()
+        ..shader = RadialGradient(
+          center: center,
+          radius: radius,
+          colors: [
+            color.withValues(alpha: (color.a * level).clamp(0, 1)),
+            color.withValues(alpha: 0),
+          ],
+        ).createShader(area),
+    );
 
     canvas.drawRect(area, Paint()..color = AppColors.background);
     glow(Alignment.bottomLeft, 1.1, const Color(0xFF0B2E36));
@@ -103,9 +102,8 @@ class _BackgroundPainter extends CustomPainter {
           position,
           radius,
           Paint()
-            ..color = const Color(0xFFA5E8F2).withValues(
-              alpha: (0.45 * level).clamp(0, 1),
-            ),
+            ..color = const Color(0xFFA5E8F2)
+                .withValues(alpha: (0.45 * level).clamp(0, 1)),
         );
     }
   }

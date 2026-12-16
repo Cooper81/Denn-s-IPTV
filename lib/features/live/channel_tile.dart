@@ -1,3 +1,5 @@
+import '../../core/l10n/l10n.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -83,11 +85,11 @@ class ChannelTile extends ConsumerWidget {
                     Expanded(child: _Texts(channel, program)),
                     if (channel.archiveDays > 0) ...[
                       const SizedBox(width: 8),
-                      const Icon(
+                      Icon(
                         Icons.history_rounded,
                         size: 18,
                         color: AppColors.textMuted,
-                        semanticLabel: 'Catch-up verfügbar',
+                        semanticLabel: tr('Catch-up verfügbar'),
                       ),
                     ],
                     if (!showActions) ...[
@@ -112,20 +114,20 @@ class ChannelTile extends ConsumerWidget {
                   : Icons.favorite_border_rounded,
               color: favorite ? AppColors.pink : null,
               label: favorite
-                  ? '${channel.name} aus Favoriten entfernen'
-                  : '${channel.name} zu Favoriten',
+                  ? tr('{0} aus Favoriten entfernen', [channel.name])
+                  : tr('{0} zu Favoriten', [channel.name]),
               onPressed: () =>
                   ref.toggleFavorite(MediaKind.live, channel.streamId),
             ),
             AppIconButton(
               icon: Icons.folder_special_rounded,
-              label: '${channel.name} zu Ordner',
+              label: tr('{0} zu Ordner', [channel.name]),
               onPressed: () =>
                   pickFolders(context, MediaKind.live, channel.streamId),
             ),
             AppIconButton(
               icon: Icons.event_note_rounded,
-              label: 'Programm von ${channel.name}',
+              label: tr('Programm von {0}', [channel.name]),
               onPressed: () => openChannelProgram(context, channel),
             ),
           ],

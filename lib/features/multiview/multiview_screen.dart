@@ -1,3 +1,5 @@
+import '../../core/l10n/l10n.dart';
+
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -48,10 +50,20 @@ class _MultiviewScreenState extends ConsumerState<MultiviewScreen> {
   final _slots = [for (var i = 0; i < 4; i++) _Slot()];
   int _audio = 0;
 
-  bool get _narrow => (WidgetsBinding.instance.platformDispatcher.views.firstOrNull
-          ?.physicalSize.width ??
-      1000) /
-          (WidgetsBinding.instance.platformDispatcher.views.firstOrNull
+  bool get _narrow =>
+      (WidgetsBinding
+                  .instance
+                  .platformDispatcher
+                  .views
+                  .firstOrNull
+                  ?.physicalSize
+                  .width ??
+              1000) /
+          (WidgetsBinding
+                  .instance
+                  .platformDispatcher
+                  .views
+                  .firstOrNull
                   ?.devicePixelRatio ??
               1) <
       600;
@@ -127,7 +139,9 @@ class _MultiviewScreenState extends ConsumerState<MultiviewScreen> {
   void _listen(int index) {
     final volume = _settings.volume;
     for (var i = 0; i < _slots.length; i++) {
-      unawaited(_slots[i].engine?.setVolume(i == index ? volume : 0) ?? Future.value());
+      unawaited(
+        _slots[i].engine?.setVolume(i == index ? volume : 0) ?? Future.value(),
+      );
     }
     setState(() => _audio = index);
   }
@@ -180,10 +194,10 @@ class _MultiviewScreenState extends ConsumerState<MultiviewScreen> {
       title: channel.name,
       selected: index == _audio ? full : listen,
       options: {
-        if (index != _audio) listen: 'Ton von diesem Bild',
-        full: 'Vollbild',
-        change: 'Anderer Sender',
-        remove: 'Bild entfernen',
+        if (index != _audio) listen: tr('Ton von diesem Bild'),
+        full: tr('Vollbild'),
+        change: tr('Anderer Sender'),
+        remove: tr('Bild entfernen'),
       },
     );
     switch (action) {
@@ -204,7 +218,7 @@ class _MultiviewScreenState extends ConsumerState<MultiviewScreen> {
     trailing: _isTv
         ? null
         : AppButton(
-            label: _count == 2 ? '4 Bilder' : '2 Bilder',
+            label: _count == 2 ? tr('4 Bilder') : tr('2 Bilder'),
             icon: Icons.grid_view_rounded,
             onPressed: () => _setCount(_count == 2 ? 4 : 2),
           ),
@@ -260,13 +274,15 @@ class _Tile extends StatelessWidget {
       fillOnFocus: false,
       borderRadius: const BorderRadius.all(Radius.circular(14)),
       onTap: onTap,
-      semanticLabel: channel == null ? 'Bild leer, Sender wählen' : channel.name,
+      semanticLabel: channel == null
+          ? tr('Bild leer, Sender wählen')
+          : channel.name,
       child: ClipRRect(
         borderRadius: const BorderRadius.all(Radius.circular(12)),
         child: ColoredBox(
           color: Colors.black,
           child: channel == null
-              ? const Center(
+              ? Center(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     spacing: 6,
@@ -277,7 +293,7 @@ class _Tile extends StatelessWidget {
                         color: AppColors.textMuted,
                       ),
                       Text(
-                        'Sender wählen',
+                        tr('Sender wählen'),
                         style: TextStyle(color: AppColors.textMuted),
                       ),
                     ],
@@ -306,7 +322,11 @@ class _Tile extends StatelessWidget {
                               SizedBox(
                                 width: 28,
                                 height: 20,
-                                child: ChannelLogo(channel, width: 28, height: 20),
+                                child: ChannelLogo(
+                                  channel,
+                                  width: 28,
+                                  height: 20,
+                                ),
                               ),
                               const SizedBox(width: 8),
                               Expanded(
@@ -325,7 +345,9 @@ class _Tile extends StatelessWidget {
                                 color: listening
                                     ? AppColors.cyan
                                     : AppColors.textMuted,
-                                semanticLabel: listening ? 'Ton an' : 'Ton aus',
+                                semanticLabel: listening
+                                    ? tr('Ton an')
+                                    : tr('Ton aus'),
                               ),
                             ],
                           ),

@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../theme/app_theme.dart';
+import '../utils/time_text.dart';
 
 class Clock extends StatefulWidget {
   const Clock({super.key});
@@ -44,11 +46,14 @@ class _ClockState extends State<Clock> {
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         Text(
-          DateFormat('HH:mm').format(now),
+          timeText(now),
           style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
         ),
         Text(
-          DateFormat('EEEE, d. MMMM yyyy', 'de').format(now),
+          DateFormat(
+            appLanguage == 'en' ? 'EEEE, MMMM d, yyyy' : 'EEEE, d. MMMM yyyy',
+            appLanguage,
+          ).format(now),
           style: const TextStyle(color: AppColors.textMuted, fontSize: 13),
         ),
       ],

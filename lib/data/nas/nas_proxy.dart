@@ -61,9 +61,8 @@ class NasProxy {
       final size = await client.sizeOf(path);
       var start = 0;
       var end = size;
-      final range = RegExp(
-        r'bytes=(\d*)-(\d*)',
-      ).firstMatch(request.headers.value('range') ?? '');
+      final range = RegExp(r'bytes=(\d*)-(\d*)')
+          .firstMatch(request.headers.value('range') ?? '');
       final response = request.response
         ..headers.set('accept-ranges', 'bytes')
         ..headers.contentType = ContentType.parse(_type(path));

@@ -108,8 +108,7 @@ void main() {
       stop: now.subtract(const Duration(hours: 1)),
     );
     await until(
-      () =>
-          manager.entries.value.any((e) => e.state == RecordingState.failed),
+      () => manager.entries.value.any((e) => e.state == RecordingState.failed),
     );
     final byTitle = {for (final e in manager.entries.value) e.title: e};
     expect(byTitle['Später']!.state, RecordingState.scheduled);
@@ -153,24 +152,27 @@ void main() {
     expect(first()!.bytes, greaterThan(0));
   });
 
-  test('Entfernen beendet eine laufende Aufnahme und löscht die Datei', () async {
-    await manager.load();
-    final now = DateTime.now();
-    final rec = await manager.schedule(
-      streamId: 1,
-      channelName: 'A',
-      title: 'Läuft',
-      start: now,
-      stop: now.add(const Duration(hours: 1)),
-    );
-    await until(() => first()?.state == RecordingState.recording);
-    await until(() => first()!.bytes > 0 || true);
-    final file = await manager.fileOf(rec);
-    await manager.remove(rec.id);
-    expect(manager.entries.value, isEmpty);
-    await Future<void>.delayed(const Duration(milliseconds: 100));
-    expect(file.existsSync(), isFalse);
-  });
+  test(
+    'Entfernen beendet eine laufende Aufnahme und löscht die Datei',
+    () async {
+      await manager.load();
+      final now = DateTime.now();
+      final rec = await manager.schedule(
+        streamId: 1,
+        channelName: 'A',
+        title: 'Läuft',
+        start: now,
+        stop: now.add(const Duration(hours: 1)),
+      );
+      await until(() => first()?.state == RecordingState.recording);
+      await until(() => first()!.bytes > 0 || true);
+      final file = await manager.fileOf(rec);
+      await manager.remove(rec.id);
+      expect(manager.entries.value, isEmpty);
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      expect(file.existsSync(), isFalse);
+    },
+  );
 
   test('Nach einem Neustart gilt eine laufende Aufnahme als abgebrochen', () {
     final running = Recording(

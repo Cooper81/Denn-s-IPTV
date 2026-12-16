@@ -1,3 +1,5 @@
+import '../../core/l10n/l10n.dart';
+
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -108,7 +110,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
         children: [
           for (final MapEntry(:key, :value) in _kinds.entries)
             AppButton(
-              label: value,
+              label: tr(value),
               primary: key == _kind,
               autofocus: key == _kind,
               onPressed: () => setState(() => _kind = key),
@@ -118,19 +120,19 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
     );
     final search = AppTextField(
       controller: _search,
-      label: 'Kategorien filtern',
+      label: tr('Kategorien filtern'),
       textInputAction: TextInputAction.done,
     );
     final icon = allHidden
         ? Icons.visibility_rounded
         : Icons.visibility_off_rounded;
-    final label = allHidden ? 'Alle einblenden' : 'Alle ausblenden';
+    final label = allHidden ? tr('Alle einblenden') : tr('Alle ausblenden');
     final onToggleAll = shown.isEmpty
         ? null
         : () => unawaited(_toggleAll(shown, hidden: !allHidden));
 
     return AppPage(
-      title: 'Kategorien verwalten',
+      title: tr('Kategorien verwalten'),
       child: LayoutBuilder(
         builder: (context, constraints) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -162,14 +164,14 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
             const SizedBox(height: 8),
             Expanded(
               child: state.hasError
-                  ? const MessageView(
-                      'Die Kategorien konnten nicht geladen werden.',
+                  ? MessageView(
+                      tr('Die Kategorien konnten nicht geladen werden.'),
                       icon: Icons.error_outline_rounded,
                     )
                   : all == null
                   ? const Center(child: CircularProgressIndicator())
                   : shown.isEmpty
-                  ? const MessageView('Keine Kategorien gefunden.')
+                  ? MessageView(tr('Keine Kategorien gefunden.'))
                   : ListView.builder(
                       key: ValueKey(_kind),
                       itemExtent: 60,
@@ -246,7 +248,7 @@ class _Row extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      hidden ? 'Ausgeblendet' : '${category.count}',
+                      hidden ? tr('Ausgeblendet') : '${category.count}',
                       style: const TextStyle(
                         color: AppColors.textMuted,
                         fontSize: 13,
@@ -260,8 +262,8 @@ class _Row extends StatelessWidget {
           AppIconButton(
             icon: locked ? Icons.lock_rounded : Icons.lock_open_rounded,
             label: locked
-                ? '${category.name} freigeben'
-                : '${category.name} mit PIN sperren',
+                ? tr('{0} freigeben', [category.name])
+                : tr('{0} mit PIN sperren', [category.name]),
             color: locked ? AppColors.warning : AppColors.textMuted,
             onPressed: onToggleLock,
           ),

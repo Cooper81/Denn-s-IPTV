@@ -43,7 +43,7 @@ class PinRepository {
   Future<void> remove() => _db.transaction(() async {
     await _db
         .update(_db.categorySettings)
-        .write(const CategorySettingsCompanion(locked: Value(false)));
+        .write(CategorySettingsCompanion(locked: Value(false)));
     await _settings.write(_key, null);
   });
 

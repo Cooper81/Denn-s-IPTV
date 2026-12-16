@@ -1,3 +1,5 @@
+import '../../core/l10n/l10n.dart';
+
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -159,31 +161,31 @@ class PlayerControls extends ConsumerWidget {
                   icon: controller.isPaused
                       ? Icons.play_arrow_rounded
                       : Icons.pause_rounded,
-                  label: controller.isPaused ? 'Weiter' : 'Pause',
+                  label: controller.isPaused ? tr('Weiter') : tr('Pause'),
                   onTap: controller.togglePause,
                 ),
                 if (controller.canZap && !isTv) ...[
                   _ControlButton(
                     icon: Icons.keyboard_arrow_down_rounded,
-                    label: 'Kanal −',
+                    label: tr('Kanal −'),
                     onTap: () => controller.zap(-1),
                   ),
                   _ControlButton(
                     icon: Icons.keyboard_arrow_up_rounded,
-                    label: 'Kanal +',
+                    label: tr('Kanal +'),
                     onTap: () => controller.zap(1),
                   ),
                 ],
                 if (controller.next != null)
                   _ControlButton(
                     icon: Icons.skip_next_rounded,
-                    label: 'Nächste',
+                    label: tr('Nächste'),
                     onTap: controller.playNext,
                   ),
                 if (tracks.audio.length > 1)
                   _ControlButton(
                     icon: Icons.multitrack_audio_rounded,
-                    label: 'Ton',
+                    label: tr('Ton'),
                     onTap: pick(() => _pickAudio(context, tracks)),
                   ),
                 if (tracks.subtitles.isNotEmpty)
@@ -191,13 +193,15 @@ class PlayerControls extends ConsumerWidget {
                     icon: tracks.subtitleId == null
                         ? Icons.closed_caption_off_rounded
                         : Icons.closed_caption_rounded,
-                    label: 'Untertitel',
+                    label: tr('Untertitel'),
                     onTap: pick(() => _pickSubtitle(context, tracks)),
                   ),
                 _ControlButton(
                   icon: Icons.aspect_ratio_rounded,
-                  label: settings.format.label,
-                  semanticLabel: 'Bildformat: ${settings.format.label}',
+                  label: tr(settings.format.label),
+                  semanticLabel: tr('Bildformat: {0}', [
+                    tr(settings.format.label),
+                  ]),
                   onTap: pick(() => _pickFormat(context)),
                 ),
                 _ControlButton(
@@ -209,31 +213,34 @@ class PlayerControls extends ConsumerWidget {
                   _ControlButton(
                     icon: Icons.fast_forward_rounded,
                     label: 'Intro',
-                    semanticLabel:
-                        'Intro überspringen, ${settings.introSkipSeconds} '
-                        'Sekunden',
+                    semanticLabel: tr('Intro überspringen, {0} Sekunden', [
+                      settings.introSkipSeconds,
+                    ]),
                     onTap: controller.skipIntro,
                   ),
                   _ControlButton(
                     icon: Icons.speed_rounded,
                     label: controller.speed == 1
-                        ? 'Tempo'
+                        ? tr('Tempo')
                         : '${_speedText(controller.speed)}×',
-                    semanticLabel: 'Wiedergabetempo',
+                    semanticLabel: tr('Wiedergabetempo'),
                     onTap: pick(() => _pickSpeed(context)),
                   ),
                 ],
                 if (channel != null && controller.request.isLive)
                   _ControlButton(
                     icon: Icons.fiber_manual_record_rounded,
-                    label: 'Aufnehmen',
+                    label: tr('Aufnehmen'),
                     onTap: pick(
                       () => onDialog<void>(
                         () => recordNowDialog(
                           context,
                           ref,
                           channel,
-                          current: ref.read(nowNextProvider(channel)).value?.now,
+                          current: ref
+                              .read(nowNextProvider(channel))
+                              .value
+                              ?.now,
                         ),
                       ),
                     ),
@@ -243,7 +250,7 @@ class PlayerControls extends ConsumerWidget {
                     icon: isFavorite
                         ? Icons.favorite_rounded
                         : Icons.favorite_border_rounded,
-                    label: 'Favorit',
+                    label: tr('Favorit'),
                     onTap: () => unawaited(
                       ref.toggleFavorite(MediaKind.live, channel.streamId),
                     ),
@@ -257,7 +264,7 @@ class PlayerControls extends ConsumerWidget {
             icon: settings.volume == 0
                 ? Icons.volume_off_rounded
                 : Icons.volume_up_rounded,
-            label: settings.volume == 0 ? 'Ton an' : 'Stumm',
+            label: settings.volume == 0 ? tr('Ton an') : tr('Stumm'),
             onPressed: onToggleMute,
           ),
           SizedBox(
@@ -278,7 +285,7 @@ class PlayerControls extends ConsumerWidget {
             icon: isFullscreen
                 ? Icons.fullscreen_exit_rounded
                 : Icons.fullscreen_rounded,
-            label: isFullscreen ? 'Vollbild beenden' : 'Vollbild',
+            label: isFullscreen ? tr('Vollbild beenden') : tr('Vollbild'),
             onPressed: onToggleFullscreen,
           ),
         ],
@@ -290,7 +297,7 @@ class PlayerControls extends ConsumerWidget {
     final id = await onDialog(
       () => choose(
         context,
-        title: 'Tonspur',
+        title: tr('Tonspur'),
         selected: tracks.audioId ?? tracks.audio.first.id,
         options: {
           for (final (index, track) in tracks.audio.indexed)
@@ -306,10 +313,10 @@ class PlayerControls extends ConsumerWidget {
     final id = await onDialog(
       () => choose(
         context,
-        title: 'Untertitel',
+        title: tr('Untertitel'),
         selected: tracks.subtitleId ?? off,
         options: {
-          off: 'Aus',
+          off: tr('Aus'),
           for (final (index, track) in tracks.subtitles.indexed)
             track.id: trackLabel(track, index + 1),
         },
@@ -322,10 +329,10 @@ class PlayerControls extends ConsumerWidget {
     final format = await onDialog(
       () => choose(
         context,
-        title: 'Bildformat',
+        title: tr('Bildformat'),
         selected: controller.settings.format,
         options: {
-          for (final format in PictureFormat.values) format: format.label,
+          for (final format in PictureFormat.values) format: tr(format.label),
         },
       ),
     );
@@ -339,7 +346,7 @@ class PlayerControls extends ConsumerWidget {
     final speed = await onDialog(
       () => choose(
         context,
-        title: 'Wiedergabetempo',
+        title: tr('Wiedergabetempo'),
         selected: controller.speed,
         options: {
           for (final value in const [0.5, 0.75, 1.0, 1.25, 1.5, 2.0])
@@ -357,7 +364,7 @@ class PlayerControls extends ConsumerWidget {
         title: 'Decoder',
         selected: controller.settings.decoder,
         options: {
-          for (final decoder in VideoDecoder.values) decoder: decoder.label,
+          for (final decoder in VideoDecoder.values) decoder: tr(decoder.label),
         },
       ),
     );
@@ -382,7 +389,7 @@ class _Header extends StatelessWidget {
         if (onBack != null)
           AppIconButton(
             icon: Icons.arrow_back_rounded,
-            label: 'Zurück',
+            label: tr('Zurück'),
             bordered: true,
             onPressed: onBack,
           ),
@@ -470,38 +477,42 @@ class _NowNext extends ConsumerWidget {
         borderRadius: const BorderRadius.all(Radius.circular(18)),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 4,
-        children: [
-          Text(
-            current?.title ?? (programs.isLoading ? '' : 'Keine Programmdaten'),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: current == null
-                ? _muted
-                : const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
-          ),
-          if (current != null) ...[
-            Row(
-              spacing: 12,
-              children: [
-                Text(timeRangeText(current.start, current.stop), style: _muted),
-                if (next != null)
-                  Expanded(
-                    child: Text(
-                      'Danach: ${next.title}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: _muted,
-                    ),
-                  ),
-              ],
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 4,
+          children: [
+            Text(
+              current?.title ??
+                  (programs.isLoading ? '' : tr('Keine Programmdaten')),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: current == null
+                  ? _muted
+                  : const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
             ),
-            ProgramProgress(current, now: now),
+            if (current != null) ...[
+              Row(
+                spacing: 12,
+                children: [
+                  Text(
+                    timeRangeText(current.start, current.stop),
+                    style: _muted,
+                  ),
+                  if (next != null)
+                    Expanded(
+                      child: Text(
+                        tr('Danach: {0}', [next.title]),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: _muted,
+                      ),
+                    ),
+                ],
+              ),
+              ProgramProgress(current, now: now),
+            ],
           ],
-        ],
-      ),
+        ),
       ),
     );
   }

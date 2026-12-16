@@ -69,8 +69,7 @@ class PlayerSettings {
           (int.tryParse(values[_intro] ?? '') ?? standard.introSkipSeconds)
               .clamp(10, 300),
       backdropBrightness:
-          (int.tryParse(values[_backdrop] ?? '') ??
-                  standard.backdropBrightness)
+          (int.tryParse(values[_backdrop] ?? '') ?? standard.backdropBrightness)
               .clamp(0, 4),
     );
   }

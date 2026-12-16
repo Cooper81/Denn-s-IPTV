@@ -1,3 +1,5 @@
+import '../../core/l10n/l10n.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -19,7 +21,7 @@ class ProfilesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AppPage(
-      title: 'Wer schaut?',
+      title: tr('Wer schaut?'),
       child: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
@@ -37,7 +39,7 @@ class ProfilesScreen extends StatelessWidget {
               Align(
                 alignment: Alignment.centerLeft,
                 child: AppButton(
-                  label: 'Profil hinzufügen',
+                  label: tr('Profil hinzufügen'),
                   icon: Icons.add_rounded,
                   onPressed: () => openLogin(context),
                 ),
@@ -65,11 +67,11 @@ Future<void> confirmDeleteProfile(
   final repository = ref.read(profileRepositoryProvider);
   final confirmed = await confirm(
     context,
-    title: '„${profile.name}“ löschen?',
-    message:
-        'Zugangsdaten, Favoriten und „Weitersehen“ dieses Profils werden von '
-        'diesem Gerät entfernt. Dein Konto beim Anbieter bleibt bestehen.',
-    action: 'Löschen',
+    title: tr('„{0}“ löschen?', [profile.name]),
+    message: tr(
+      'Zugangsdaten, Favoriten und „Weitersehen“ dieses Profils werden von diesem Gerät entfernt. Dein Konto beim Anbieter bleibt bestehen.',
+    ),
+    action: tr('Löschen'),
   );
   if (confirmed) await repository.delete(profile.id);
 }
@@ -135,12 +137,12 @@ class _ProfileRow extends ConsumerWidget {
         const SizedBox(width: 4),
         AppIconButton(
           icon: Icons.edit_rounded,
-          label: '${profile.name} bearbeiten',
+          label: tr('{0} bearbeiten', [profile.name]),
           onPressed: () => openLogin(context, profile: profile),
         ),
         AppIconButton(
           icon: Icons.delete_outline_rounded,
-          label: '${profile.name} löschen',
+          label: tr('{0} löschen', [profile.name]),
           onPressed: () => confirmDeleteProfile(context, ref, profile),
         ),
       ],

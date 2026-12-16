@@ -567,14 +567,15 @@ void main() {
   test('Neue Einstellungen werden gespeichert und begrenzt', () {
     final settings = PlayerSettings.fromMap(
       const PlayerSettings(
-        liveFormat: LiveFormat.hls,
-        autoNext: false,
-        introSkipSeconds: 60,
-        backdropBrightness: 4,
-      ).toMap().entries.where((e) => e.value != null).fold(
-        <String, String>{},
-        (map, e) => map..[e.key] = e.value!,
-      ),
+            liveFormat: LiveFormat.hls,
+            autoNext: false,
+            introSkipSeconds: 60,
+            backdropBrightness: 4,
+          )
+          .toMap()
+          .entries
+          .where((e) => e.value != null)
+          .fold(<String, String>{}, (map, e) => map..[e.key] = e.value!),
     );
     expect(settings.liveFormat, LiveFormat.hls);
     expect(settings.autoNext, isFalse);

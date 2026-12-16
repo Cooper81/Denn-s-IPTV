@@ -1,3 +1,5 @@
+import '../../core/l10n/l10n.dart';
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -81,7 +83,9 @@ final nasDownloadTargetProvider =
 class NasDownloadTargetController extends AsyncNotifier<NasDownloadTarget?> {
   @override
   Future<NasDownloadTarget?> build() async {
-    final text = (await ref.watch(settingsRepositoryProvider).readAll())[_nasKey];
+    final text = (await ref
+        .watch(settingsRepositoryProvider)
+        .readAll())[_nasKey];
     if (text == null) return null;
     try {
       return NasDownloadTarget.fromJson(jsonDecode(text));
@@ -105,11 +109,16 @@ final downloadFolderLabelProvider = FutureProvider<String>((ref) async {
     final servers = await ref.watch(nasServersProvider.future);
     final name =
         servers.where((s) => s.id == nas.serverId).firstOrNull?.name ??
-        'NAS (gelöscht)';
-    return 'NAS „$name“ · Filme: ${nas.movieFolder} · Serien: ${nas.seriesFolder}';
+        tr('NAS (gelöscht)');
+    return tr('NAS „{0}“ · Filme: {1} · Serien: {2}', [
+      name,
+      nas.movieFolder,
+      nas.seriesFolder,
+    ]);
   }
   final custom = await ref.watch(customDownloadFolderProvider.future);
-  return custom ?? 'Standard · ${(await defaultDownloadDirectory()).path}';
+  return custom ??
+      tr('Standard · {0}', [(await defaultDownloadDirectory()).path]);
 });
 
 /// Wählt das NAS und je einen Ordner für Filme und Serien. Gibt eine Meldung
@@ -121,20 +130,21 @@ Future<String?> chooseNasDownloadTarget(
 }) async {
   final servers = await ref.read(nasServersProvider.future);
   if (servers.isEmpty) {
-    return 'Lege zuerst unter „NAS öffnen“ einen Server an.';
+    return tr('Lege zuerst unter „NAS öffnen“ einen Server an.');
   }
   if (!context.mounted) return null;
   final current = await ref.read(nasDownloadTargetProvider.future);
   if (!context.mounted) return null;
-  final id = serverId ??
+  final id =
+      serverId ??
       (servers.length == 1
-      ? servers.single.id
-      : await choose<int>(
-          context,
-          title: 'Welches NAS?',
-          selected: current?.serverId ?? servers.first.id,
-          options: {for (final s in servers) s.id: s.name},
-        ));
+          ? servers.single.id
+          : await choose<int>(
+              context,
+              title: tr('Welches NAS?'),
+              selected: current?.serverId ?? servers.first.id,
+              options: {for (final s in servers) s.id: s.name},
+            ));
   if (id == null || !context.mounted) return null;
   final server = servers.firstWhere((s) => s.id == id);
   final movies = await pickNasFolder(
@@ -152,9 +162,16 @@ Future<String?> chooseNasDownloadTarget(
   await ref
       .read(nasDownloadTargetProvider.notifier)
       .set(
-        NasDownloadTarget(serverId: id, movieFolder: movies, seriesFolder: series),
+        NasDownloadTarget(
+          serverId: id,
+          movieFolder: movies,
+          seriesFolder: series,
+        ),
       );
-  return 'Neue Downloads landen auf dem NAS: Filme in $movies, Serien in $series.';
+  return tr('Neue Downloads landen auf dem NAS: Filme in {0}, Serien in {1}.', [
+    movies,
+    series,
+  ]);
 }
 
 /// Ändert nur den Ordner für Filme oder Serien des gewählten NAS.
@@ -181,25 +198,28 @@ Future<String?> changeNasFolder(
             : target.copyWith(movieFolder: folder),
       );
   return series
-      ? 'Serien landen jetzt in $folder.'
-      : 'Filme landen jetzt in $folder.';
+      ? tr('Serien landen jetzt in {0}.', [folder])
+      : tr('Filme landen jetzt in {0}.', [folder]);
 }
 
 enum _Choice { standard, nas, movies, pick, manual }
 
 /// Dialog zur Wahl des Download-Ordners. Gibt eine Meldung zurück oder `null`.
-Future<String?> chooseDownloadFolder(BuildContext context, WidgetRef ref) async {
+Future<String?> chooseDownloadFolder(
+  BuildContext context,
+  WidgetRef ref,
+) async {
   final movies = publicMoviesDirectory();
   final choice = await choose<_Choice>(
     context,
-    title: 'Download-Ordner',
+    title: tr('Download-Ordner'),
     selected: _Choice.standard,
     options: {
-      _Choice.standard: 'Standard (App-Speicher)',
-      _Choice.nas: 'Auf dem NAS …',
-      if (movies != null) _Choice.movies: 'Ordner „Movies“ des Geräts',
-      if (!Platform.isAndroid) _Choice.pick: 'Ordner wählen …',
-      _Choice.manual: 'Pfad eingeben …',
+      _Choice.standard: tr('Standard (App-Speicher)'),
+      _Choice.nas: tr('Auf dem NAS …'),
+      if (movies != null) _Choice.movies: tr('Ordner „Movies“ des Geräts'),
+      if (!Platform.isAndroid) _Choice.pick: tr('Ordner wählen …'),
+      _Choice.manual: tr('Pfad eingeben …'),
     },
   );
   if (choice == null || !context.mounted) return null;
@@ -209,7 +229,7 @@ Future<String?> chooseDownloadFolder(BuildContext context, WidgetRef ref) async 
     case _Choice.standard:
       await ref.read(nasDownloadTargetProvider.notifier).set(null);
       await notifier.set(null);
-      return 'Neue Downloads landen wieder im Standard-Ordner.';
+      return tr('Neue Downloads landen wieder im Standard-Ordner.');
     case _Choice.nas:
       return chooseNasDownloadTarget(context, ref);
     case _Choice.movies:
@@ -217,7 +237,7 @@ Future<String?> chooseDownloadFolder(BuildContext context, WidgetRef ref) async 
     case _Choice.pick:
       try {
         final uri = await FilePicker.pickDirectory(
-          dialogTitle: 'Download-Ordner wählen',
+          dialogTitle: tr('Download-Ordner wählen'),
         );
         if (uri == null) return null;
         path = uri.scheme == 'file' || uri.scheme.isEmpty
@@ -226,7 +246,7 @@ Future<String?> chooseDownloadFolder(BuildContext context, WidgetRef ref) async 
       } on Object {
         path = null;
       }
-      if (path == null) return 'Dieser Ordner ist nicht nutzbar.';
+      if (path == null) return tr('Dieser Ordner ist nicht nutzbar.');
     case _Choice.manual:
       final current =
           ref.read(customDownloadFolderProvider).value ??
@@ -238,8 +258,10 @@ Future<String?> chooseDownloadFolder(BuildContext context, WidgetRef ref) async 
   final ok = await notifier.set(path.trim());
   if (ok) await ref.read(nasDownloadTargetProvider.notifier).set(null);
   return ok
-      ? 'Neue Downloads landen in ${path.trim()}.'
-      : 'In diesen Ordner kann nicht geschrieben werden. Wähle einen anderen.';
+      ? tr('Neue Downloads landen in {0}.', [path.trim()])
+      : tr(
+          'In diesen Ordner kann nicht geschrieben werden. Wähle einen anderen.',
+        );
 }
 
 /// Fragt nach einem Ordnerpfad. `null` heißt abgebrochen.
@@ -248,12 +270,12 @@ Future<String?> askFolderPath(BuildContext context, String current) {
   return showDialog<String>(
     context: context,
     builder: (context) => AlertDialog(
-      title: const Text('Pfad eingeben'),
+      title: Text(tr('Pfad eingeben')),
       content: SizedBox(
         width: 420,
         child: AppTextField(
           controller: controller,
-          label: 'Ordner',
+          label: tr('Ordner'),
           hint: Platform.isWindows ? r'D:\Videos' : '/pfad/zum/ordner',
           icon: Icons.folder_open_rounded,
           autofocus: true,
@@ -263,9 +285,12 @@ Future<String?> askFolderPath(BuildContext context, String current) {
       ),
       actionsPadding: const EdgeInsets.all(20),
       actions: [
-        AppButton(label: 'Abbrechen', onPressed: () => Navigator.pop(context)),
         AppButton(
-          label: 'Übernehmen',
+          label: tr('Abbrechen'),
+          onPressed: () => Navigator.pop(context),
+        ),
+        AppButton(
+          label: tr('Übernehmen'),
           primary: true,
           onPressed: () => Navigator.pop(context, controller.text),
         ),

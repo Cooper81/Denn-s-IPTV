@@ -1,7 +1,10 @@
+import '../l10n/l10n.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
 import 'focus_card.dart';
+import 'glass.dart';
 
 class AppButton extends StatelessWidget {
   const AppButton({
@@ -10,7 +13,6 @@ class AppButton extends StatelessWidget {
     required this.onPressed,
     this.icon,
     this.primary = false,
-    this.mint = false,
     this.danger = false,
     this.busy = false,
     this.autofocus = false,
@@ -21,9 +23,6 @@ class AppButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final IconData? icon;
   final bool primary;
-
-  /// Türkise Fläche mit dunkler Schrift, für die wichtigste Aktion.
-  final bool mint;
   final bool danger;
 
   /// Zeigt einen Ladekreis. Der Knopf behält dabei den Fokus, reagiert aber
@@ -34,19 +33,14 @@ class AppButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = danger
-        ? AppColors.error
-        : mint
-        ? AppColors.onMint
-        : AppColors.text;
+    final color = danger ? AppColors.error : AppColors.text;
     return FocusCard(
       onTap: busy ? () {} : onPressed,
       autofocus: autofocus,
       focusNode: focusNode,
       borderRadius: const BorderRadius.all(Radius.circular(26)),
-      color: mint ? AppColors.mint : AppColors.surfaceHigh,
-      gradient: primary && !mint ? AppGradients.button : null,
-      fillOnFocus: !mint,
+      color: AppColors.surfaceHigh,
+      gradient: primary ? AppGradients.button : null,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 11),
         child: Row(
@@ -92,6 +86,7 @@ class AppIconButton extends StatelessWidget {
     this.color,
     this.bordered = false,
     this.gradient,
+    this.accent,
     this.focusNode,
     this.onHighlight,
   });
@@ -104,6 +99,10 @@ class AppIconButton extends StatelessWidget {
   /// Mit Fläche und Kante, zum Beispiel in Kopfzeilen und im Player.
   final bool bordered;
   final Gradient? gradient;
+
+  /// Farbpaar wie bei den Kacheln der Startseite: Kante und Symbol leuchten
+  /// darin.
+  final List<Color>? accent;
   final FocusNode? focusNode;
   final VoidCallback? onHighlight;
 
@@ -120,9 +119,19 @@ class AppIconButton extends StatelessWidget {
       borderRadius: const BorderRadius.all(Radius.circular(32)),
       color: bordered ? const Color(0x99181A2B) : Colors.transparent,
       focusedScale: 1.1,
+      outline: accent == null
+          ? null
+          : LinearGradient(
+              colors: [for (final c in accent!) c.withValues(alpha: 0.7)],
+            ),
       child: Padding(
         padding: EdgeInsets.all(gradient == null ? 9 : 13),
-        child: Icon(icon, size: 24, color: color),
+        child: accent == null
+            ? Icon(icon, size: 24, color: color)
+            : GradientMask(
+                gradient: LinearGradient(colors: accent!),
+                child: Icon(icon, size: 24, color: Colors.white),
+              ),
       ),
     ),
   );
@@ -143,7 +152,7 @@ Future<bool> confirm(
       actionsPadding: const EdgeInsets.all(20),
       actions: [
         AppButton(
-          label: 'Abbrechen',
+          label: tr('Abbrechen'),
           autofocus: true,
           onPressed: () => Navigator.pop(context, false),
         ),

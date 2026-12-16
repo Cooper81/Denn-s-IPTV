@@ -145,7 +145,7 @@ class ProfileRepository {
   /// Zurück zur Profilauswahl, Profile und Katalog bleiben erhalten.
   Future<void> signOut() => _db
       .update(_db.profiles)
-      .write(const ProfilesCompanion(lastUsedAt: Value(null)));
+      .write(ProfilesCompanion(lastUsedAt: Value(null)));
 
   /// Löscht das Profil samt Katalog, Favoriten und Abspielpositionen.
   Future<void> delete(int profileId) async {

@@ -1,3 +1,5 @@
+import '../../core/l10n/l10n.dart';
+
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -34,17 +36,17 @@ class ContinueScreen extends ConsumerWidget {
     final entries = ref.watch(continueWatchingProvider);
     final items = entries.value;
     return AppPage(
-      title: 'Weitersehen',
+      title: tr('Weitersehen'),
       child: entries.hasError
-          ? const MessageView(
-              'Die Liste konnte nicht geladen werden.',
+          ? MessageView(
+              tr('Die Liste konnte nicht geladen werden.'),
               icon: Icons.error_outline_rounded,
             )
           : items == null
           ? const Center(child: CircularProgressIndicator())
           : items.isEmpty
-          ? const MessageView(
-              'Hier erscheinen Filme und Serien, die du angefangen hast.',
+          ? MessageView(
+              tr('Hier erscheinen Filme und Serien, die du angefangen hast.'),
               icon: Icons.play_circle_outline_rounded,
             )
           : GridView.builder(
@@ -105,20 +107,22 @@ class ContinueScreen extends ConsumerWidget {
                 const SizedBox(height: 2),
                 AppButton(
                   label: entry.isStarted
-                      ? 'Fortsetzen ab ${positionText(entry.position)}'
-                      : 'Abspielen',
+                      ? tr('Fortsetzen ab {0}', [positionText(entry.position)])
+                      : tr('Abspielen'),
                   icon: Icons.play_arrow_rounded,
                   primary: true,
                   autofocus: true,
                   onPressed: () => Navigator.pop(context, _Choice.resume),
                 ),
                 AppButton(
-                  label: entry.seriesId == null ? 'Zum Film' : 'Zur Serie',
+                  label: entry.seriesId == null
+                      ? tr('Zum Film')
+                      : tr('Zur Serie'),
                   icon: Icons.info_outline_rounded,
                   onPressed: () => Navigator.pop(context, _Choice.details),
                 ),
                 AppButton(
-                  label: 'Aus Liste entfernen',
+                  label: tr('Aus Liste entfernen'),
                   icon: Icons.delete_outline_rounded,
                   onPressed: () => Navigator.pop(context, _Choice.remove),
                 ),
@@ -161,7 +165,9 @@ class ContinueScreen extends ConsumerWidget {
     if (item == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('„${entry.title}“ gibt es beim Anbieter nicht mehr.'),
+          content: Text(
+            tr('„{0}“ gibt es beim Anbieter nicht mehr.', [entry.title]),
+          ),
         ),
       );
       return;
@@ -235,9 +241,9 @@ class _EntryCard extends StatelessWidget {
                       backgroundColor: AppColors.outline,
                     ),
                     const SizedBox(height: 6),
-                    Text('Noch ${durationText(left)}', style: muted),
+                    Text(tr('Noch {0}', [durationText(left)]), style: muted),
                   ] else
-                    const Text('Nächste Folge', style: muted),
+                    Text(tr('Nächste Folge'), style: muted),
                 ],
               ),
             ),

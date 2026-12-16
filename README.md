@@ -48,11 +48,11 @@ Alles, was man für den Alltag braucht, ohne Ballast.
 | ⬇️ **Downloads** | Filme, Folgen und ganze Staffeln offline speichern, anhalten und fortsetzen. |
 | ⏺️ **Aufnahmen** | Sendungen im TV-Guide vormerken oder sofort aufnehmen, solange die App offen ist. |
 | 🗄️ **NAS-Mediathek** | Eigene Videos von einem NAS oder PC im Heimnetz (SMB) abspielen. |
-| 📱 **Handy als Fernbedienung** | Steuerkreuz, OK, Kanal und Texteingabe im Handy-Browser, geschützt mit PIN. |
 | ⭐ **Ordner für Favoriten** | Eigene Ordner für Sender, Filme und Serien, mit Sichern und Einspielen. |
 | 👤 **Mehrere Profile** | Beliebig viele Zugänge. Zugangsdaten liegen verschlüsselt auf dem Gerät. |
 | 🔒 **Kindersicherung** | Kategorien ausblenden oder mit PIN sperren. |
 | 🪶 **Leicht** | Wenig Arbeitsspeicher, statischer Hintergrund und ein sparsamer Puffer für Fire TV Sticks. |
+| 🗣️ **Deutsch und Englisch** | Sprache und Uhrzeit (24 oder 12 Stunden) wählbar, schon beim ersten Anmelden. |
 | 🌍 **Überall** | Fire TV, Android TV, Android-Handys, Windows und Linux. |
 
 ## ⬇️ Download

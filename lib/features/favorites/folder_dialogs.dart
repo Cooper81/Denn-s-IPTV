@@ -1,3 +1,5 @@
+import '../../core/l10n/l10n.dart';
+
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -26,7 +28,7 @@ Future<String?> askName(
         width: 360,
         child: AppTextField(
           controller: controller,
-          label: 'Name',
+          label: tr('Name'),
           autofocus: true,
           textInputAction: TextInputAction.done,
           onSubmitted: () => Navigator.pop(context, controller.text),
@@ -34,9 +36,12 @@ Future<String?> askName(
       ),
       actionsPadding: const EdgeInsets.all(20),
       actions: [
-        AppButton(label: 'Abbrechen', onPressed: () => Navigator.pop(context)),
         AppButton(
-          label: 'Speichern',
+          label: tr('Abbrechen'),
+          onPressed: () => Navigator.pop(context),
+        ),
+        AppButton(
+          label: tr('Speichern'),
           primary: true,
           onPressed: () => Navigator.pop(context, controller.text),
         ),
@@ -50,14 +55,11 @@ Future<String?> askName(
 
 /// Legt einen Eintrag in Ordner oder nimmt ihn heraus. Der Dialog bleibt offen,
 /// so lässt sich mehreren Ordnern zuweisen.
-Future<void> pickFolders(
-  BuildContext context,
-  MediaKind kind,
-  int itemId,
-) => showDialog<void>(
-  context: context,
-  builder: (context) => _PickFolders(kind, itemId),
-);
+Future<void> pickFolders(BuildContext context, MediaKind kind, int itemId) =>
+    showDialog<void>(
+      context: context,
+      builder: (context) => _PickFolders(kind, itemId),
+    );
 
 class _PickFolders extends ConsumerWidget {
   const _PickFolders(this.kind, this.itemId);
@@ -79,10 +81,10 @@ class _PickFolders extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 8,
             children: [
-              const Padding(
+              Padding(
                 padding: EdgeInsets.all(8),
                 child: Text(
-                  'Zu Ordner hinzufügen',
+                  tr('Zu Ordner hinzufügen'),
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
                 ),
               ),
@@ -118,11 +120,14 @@ class _PickFolders extends ConsumerWidget {
                   ),
                 ),
               AppButton(
-                label: 'Neuer Ordner',
+                label: tr('Neuer Ordner'),
                 icon: Icons.create_new_folder_rounded,
                 autofocus: folders.isEmpty,
                 onPressed: () async {
-                  final name = await askName(context, title: 'Neuer Ordner');
+                  final name = await askName(
+                    context,
+                    title: tr('Neuer Ordner'),
+                  );
                   if (name == null) return;
                   final folder = await controller.mutate((r) => r.create(name));
                   if (folder != null) {
@@ -133,7 +138,7 @@ class _PickFolders extends ConsumerWidget {
                 },
               ),
               AppButton(
-                label: 'Fertig',
+                label: tr('Fertig'),
                 primary: true,
                 onPressed: () => Navigator.pop(context),
               ),
@@ -154,17 +159,17 @@ Future<void> manageFolders(BuildContext context, WidgetRef ref) async {
     const create = '';
     final id = await choose<String>(
       context,
-      title: 'Ordner verwalten',
+      title: tr('Ordner verwalten'),
       options: {
         for (final folder in folders)
           folder.id: '${folder.name} (${folder.entries.length})',
-        create: '+ Neuer Ordner',
+        create: tr('+ Neuer Ordner'),
       },
       selected: create,
     );
     if (id == null || !context.mounted) return;
     if (id == create) {
-      final name = await askName(context, title: 'Neuer Ordner');
+      final name = await askName(context, title: tr('Neuer Ordner'));
       if (name != null) await controller.mutate((r) => r.create(name));
       continue;
     }
@@ -174,22 +179,22 @@ Future<void> manageFolders(BuildContext context, WidgetRef ref) async {
     final action = await choose<String>(
       context,
       title: folder.name,
-      options: const {rename: 'Umbenennen', delete: 'Löschen'},
+      options: {rename: tr('Umbenennen'), delete: tr('Löschen')},
       selected: rename,
     );
     if (action == rename && context.mounted) {
       final name = await askName(
         context,
-        title: 'Ordner umbenennen',
+        title: tr('Ordner umbenennen'),
         initial: folder.name,
       );
       if (name != null) await controller.mutate((r) => r.rename(id, name));
     } else if (action == delete && context.mounted) {
       final sure = await confirm(
         context,
-        title: '„${folder.name}“ löschen?',
-        message: 'Die Sender, Filme und Serien bleiben erhalten.',
-        action: 'Löschen',
+        title: tr('„{0}“ löschen?', [folder.name]),
+        message: tr('Die Sender, Filme und Serien bleiben erhalten.'),
+        action: tr('Löschen'),
       );
       if (sure) await controller.mutate((r) => r.delete(id));
     }

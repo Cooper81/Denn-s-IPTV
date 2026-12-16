@@ -1,3 +1,5 @@
+import '../../core/l10n/l10n.dart';
+
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -51,8 +53,8 @@ Future<void> showProgram(
               ],
               if (isMissed) ...[
                 const SizedBox(height: 12),
-                const Text(
-                  'Diese Sendung ist nicht im Archiv verfügbar.',
+                Text(
+                  tr('Diese Sendung ist nicht im Archiv verfügbar.'),
                   style: muted,
                 ),
               ],
@@ -69,7 +71,7 @@ Future<void> showProgram(
           children: [
             if (isLive)
               AppButton(
-                label: 'Live ansehen',
+                label: tr('Live ansehen'),
                 icon: Icons.play_arrow_rounded,
                 primary: true,
                 autofocus: true,
@@ -77,7 +79,7 @@ Future<void> showProgram(
               ),
             if (hasCatchUp)
               AppButton(
-                label: isLive ? 'Von Anfang' : 'Aufzeichnung ansehen',
+                label: isLive ? tr('Von Anfang') : tr('Aufzeichnung ansehen'),
                 icon: Icons.history_rounded,
                 primary: !isLive,
                 autofocus: !isLive,
@@ -86,8 +88,10 @@ Future<void> showProgram(
             if (canRecord)
               AppButton(
                 label: planned == null
-                    ? (isLive ? 'Jetzt aufnehmen' : 'Aufnahme vormerken')
-                    : 'Aufnahme entfernen',
+                    ? (isLive
+                          ? tr('Jetzt aufnehmen')
+                          : tr('Aufnahme vormerken'))
+                    : tr('Aufnahme entfernen'),
                 icon: planned == null
                     ? Icons.fiber_manual_record_rounded
                     : Icons.cancel_outlined,
@@ -97,11 +101,10 @@ Future<void> showProgram(
                 ),
               ),
             AppButton(
-              label: 'Schließen',
+              label: tr('Schließen'),
               autofocus: !isLive && !hasCatchUp,
               onPressed: () => Navigator.pop(context),
             ),
-
           ],
         ),
       ],
@@ -127,9 +130,11 @@ Future<void> showProgram(
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
           ..showSnackBar(
-            const SnackBar(
+            SnackBar(
               content: Text(
-                'Aufnahme vorgemerkt. Die App muss zur Sendezeit offen sein.',
+                tr(
+                  'Aufnahme vorgemerkt. Die App muss zur Sendezeit offen sein.',
+                ),
               ),
             ),
           );

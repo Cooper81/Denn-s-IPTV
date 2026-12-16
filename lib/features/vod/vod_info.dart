@@ -1,3 +1,5 @@
+import '../../core/l10n/l10n.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -13,10 +15,10 @@ import 'vod_providers.dart';
 /// "1 Std. 52 Min."
 String durationText(Duration duration) {
   final minutes = duration.inMinutes.remainder(60);
-  if (duration.inHours == 0) return '$minutes Min.';
+  if (duration.inHours == 0) return tr('{0} Min.', [minutes]);
   return minutes == 0
-      ? '${duration.inHours} Std.'
-      : '${duration.inHours} Std. $minutes Min.';
+      ? tr('{0} Std.', [duration.inHours])
+      : tr('{0} Std. {1} Min.', [duration.inHours, minutes]);
 }
 
 /// "1:12:03" oder "12:03"
@@ -64,8 +66,8 @@ class VodPlot extends StatelessWidget {
   final XtreamInfo info;
 
   String get _credits => [
-    if (info.director case final director?) 'Regie: $director',
-    if (info.cast case final cast?) 'Besetzung: $cast',
+    if (info.director case final director?) tr('Regie: {0}', [director]),
+    if (info.cast case final cast?) tr('Besetzung: {0}', [cast]),
   ].join('\n');
 
   @override
@@ -120,7 +122,7 @@ class VodPlot extends StatelessWidget {
       actionsPadding: const EdgeInsets.all(20),
       actions: [
         AppButton(
-          label: 'Schließen',
+          label: tr('Schließen'),
           autofocus: true,
           onPressed: () => Navigator.pop(context),
         ),
@@ -144,14 +146,14 @@ class FavoriteButton extends ConsumerWidget {
       runSpacing: 12,
       children: [
         AppButton(
-          label: favorite ? 'Favorit entfernen' : 'Zu Favoriten',
+          label: favorite ? tr('Favorit entfernen') : tr('Zu Favoriten'),
           icon: favorite
               ? Icons.favorite_rounded
               : Icons.favorite_border_rounded,
           onPressed: () => ref.toggleFavorite(item.kind, item.id),
         ),
         AppButton(
-          label: 'Zu Ordner',
+          label: tr('Zu Ordner'),
           icon: Icons.folder_special_rounded,
           onPressed: () => pickFolders(context, item.kind, item.id),
         ),

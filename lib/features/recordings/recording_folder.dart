@@ -1,3 +1,5 @@
+import '../../core/l10n/l10n.dart';
+
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
@@ -14,10 +16,13 @@ import 'recording_providers.dart';
 enum _Choice { standard, nas, pick, manual }
 
 /// Wählt das NAS und den Ordner darauf. Gibt eine Meldung zurück oder `null`.
-Future<String?> chooseNasRecordTarget(BuildContext context, WidgetRef ref) async {
+Future<String?> chooseNasRecordTarget(
+  BuildContext context,
+  WidgetRef ref,
+) async {
   final servers = await ref.read(nasServersProvider.future);
   if (servers.isEmpty) {
-    return 'Lege zuerst unter „NAS öffnen“ einen Server an.';
+    return tr('Lege zuerst unter „NAS öffnen“ einen Server an.');
   }
   if (!context.mounted) return null;
   final current = await ref.read(nasRecordTargetProvider.future);
@@ -26,7 +31,7 @@ Future<String?> chooseNasRecordTarget(BuildContext context, WidgetRef ref) async
       ? servers.single.id
       : await choose<int>(
           context,
-          title: 'Welches NAS?',
+          title: tr('Welches NAS?'),
           selected: current?.serverId ?? servers.first.id,
           options: {for (final s in servers) s.id: s.name},
         );
@@ -41,11 +46,14 @@ Future<String?> chooseNasRecordTarget(BuildContext context, WidgetRef ref) async
   await ref
       .read(nasRecordTargetProvider.notifier)
       .set(NasRecordTarget(serverId: id, folder: folder));
-  return 'Neue Aufnahmen landen auf dem NAS in $folder.';
+  return tr('Neue Aufnahmen landen auf dem NAS in {0}.', [folder]);
 }
 
 /// Ändert nur den Ordner auf dem gewählten NAS.
-Future<String?> changeNasRecordFolder(BuildContext context, WidgetRef ref) async {
+Future<String?> changeNasRecordFolder(
+  BuildContext context,
+  WidgetRef ref,
+) async {
   final target = await ref.read(nasRecordTargetProvider.future);
   final servers = await ref.read(nasServersProvider.future);
   final server = servers.where((s) => s.id == target?.serverId).firstOrNull;
@@ -55,20 +63,23 @@ Future<String?> changeNasRecordFolder(BuildContext context, WidgetRef ref) async
   await ref
       .read(nasRecordTargetProvider.notifier)
       .set(NasRecordTarget(serverId: target.serverId, folder: folder));
-  return 'Neue Aufnahmen landen jetzt in $folder.';
+  return tr('Neue Aufnahmen landen jetzt in {0}.', [folder]);
 }
 
 /// Dialog zur Wahl des Aufnahme-Ziels. Gibt eine Meldung zurück oder `null`.
-Future<String?> chooseRecordingFolder(BuildContext context, WidgetRef ref) async {
+Future<String?> chooseRecordingFolder(
+  BuildContext context,
+  WidgetRef ref,
+) async {
   final choice = await choose<_Choice>(
     context,
-    title: 'Aufnahme-Ziel',
+    title: tr('Aufnahme-Ziel'),
     selected: _Choice.standard,
     options: {
-      _Choice.standard: 'Standard (App-Speicher)',
-      _Choice.nas: 'Auf dem NAS …',
-      if (!Platform.isAndroid) _Choice.pick: 'Ordner wählen …',
-      _Choice.manual: 'Pfad eingeben …',
+      _Choice.standard: tr('Standard (App-Speicher)'),
+      _Choice.nas: tr('Auf dem NAS …'),
+      if (!Platform.isAndroid) _Choice.pick: tr('Ordner wählen …'),
+      _Choice.manual: tr('Pfad eingeben …'),
     },
   );
   if (choice == null || !context.mounted) return null;
@@ -79,13 +90,13 @@ Future<String?> chooseRecordingFolder(BuildContext context, WidgetRef ref) async
     case _Choice.standard:
       await nas.set(null);
       await folder.set(null);
-      return 'Neue Aufnahmen landen wieder im Standard-Ordner.';
+      return tr('Neue Aufnahmen landen wieder im Standard-Ordner.');
     case _Choice.nas:
       return chooseNasRecordTarget(context, ref);
     case _Choice.pick:
       try {
         final uri = await FilePicker.pickDirectory(
-          dialogTitle: 'Aufnahme-Ordner wählen',
+          dialogTitle: tr('Aufnahme-Ordner wählen'),
         );
         if (uri == null) return null;
         path = uri.scheme == 'file' || uri.scheme.isEmpty
@@ -94,7 +105,7 @@ Future<String?> chooseRecordingFolder(BuildContext context, WidgetRef ref) async
       } on Object {
         path = null;
       }
-      if (path == null) return 'Dieser Ordner ist nicht nutzbar.';
+      if (path == null) return tr('Dieser Ordner ist nicht nutzbar.');
     case _Choice.manual:
       final current =
           ref.read(customRecordingFolderProvider).value ??
@@ -106,6 +117,8 @@ Future<String?> chooseRecordingFolder(BuildContext context, WidgetRef ref) async
   final ok = await folder.set(path.trim());
   if (ok) await nas.set(null);
   return ok
-      ? 'Neue Aufnahmen landen in ${path.trim()}.'
-      : 'In diesen Ordner kann nicht geschrieben werden. Wähle einen anderen.';
+      ? tr('Neue Aufnahmen landen in {0}.', [path.trim()])
+      : tr(
+          'In diesen Ordner kann nicht geschrieben werden. Wähle einen anderen.',
+        );
 }

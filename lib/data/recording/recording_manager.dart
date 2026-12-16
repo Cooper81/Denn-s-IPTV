@@ -271,7 +271,9 @@ class RecordingManager {
           : target.folder;
       recording = recording.onNas(
         target.serverId,
-        folder == '/' ? '/${recording.fileName}' : '$folder/${recording.fileName}',
+        folder == '/'
+            ? '/${recording.fileName}'
+            : '$folder/${recording.fileName}',
       );
     }
     entries.value = [...entries.value, recording];
@@ -446,8 +448,10 @@ class RecordingManager {
       );
     } on DioException catch (error) {
       await _finish(sink, writer, flush);
-      final byEnd = CancelToken.isCancel(error) && cancel.cancelError?.error == 'end';
-      final removed = CancelToken.isCancel(error) && cancel.cancelError?.error == 'remove';
+      final byEnd =
+          CancelToken.isCancel(error) && cancel.cancelError?.error == 'end';
+      final removed =
+          CancelToken.isCancel(error) && cancel.cancelError?.error == 'remove';
       if (!removed) {
         _update(
           id,

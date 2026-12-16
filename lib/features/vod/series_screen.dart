@@ -1,3 +1,5 @@
+import '../../core/l10n/l10n.dart';
+
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -61,8 +63,8 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
       child: switch (state) {
         AsyncValue(:final error?) => MessageView(
           error is XtreamException
-              ? error.message
-              : 'Die Serie konnte nicht geladen werden.',
+              ? tr(error.message)
+              : tr('Die Serie konnte nicht geladen werden.'),
           icon: Icons.error_outline_rounded,
           onRetry: () => ref.invalidate(provider),
         ),
@@ -88,7 +90,13 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
         )
         .value;
     if (bytes == null || bytes <= 0) return '';
-    return ' · ca. ${sizeText(estimateSeasonBytes(bytes, [for (final e in season.episodes) e.duration]))}';
+    return tr(' · ca. {0}', [
+      sizeText(
+        estimateSeasonBytes(bytes, [
+          for (final e in season.episodes) e.duration,
+        ]),
+      ),
+    ]);
   }
 
   /// Reiht alle Folgen der Staffel ein. Vorhandene bleiben unverändert.
@@ -118,8 +126,10 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
       ..showSnackBar(
         SnackBar(
           content: Text(
-            '${season.episodes.length} Folgen in der Warteschlange. '
-            'Du findest sie unter „Downloads“.',
+            tr(
+              '{0} Folgen in der Warteschlange. Du findest sie unter „Downloads“.',
+              [season.episodes.length],
+            ),
           ),
         ),
       );
@@ -159,7 +169,10 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
       FavoriteButton(widget.series),
       if (season != null && season.episodes.length > 1)
         AppButton(
-          label: 'Staffel ${season.number} herunterladen${_seasonSize(season)}',
+          label: tr('Staffel {0} herunterladen{1}', [
+            season.number,
+            _seasonSize(season),
+          ]),
           icon: Icons.download_for_offline_rounded,
           onPressed: () => unawaited(_downloadSeason(season, widget.series)),
         ),
@@ -176,9 +189,9 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
           seriesId: widget.series.id,
           season: upNext.episode.season,
           episode: upNext.episode.number,
-          label:
-              '${episodeCode(upNext.episode.season, upNext.episode.number)} '
-              'herunterladen',
+          label: tr('{0} herunterladen', [
+            episodeCode(upNext.episode.season, upNext.episode.number),
+          ]),
         ),
     ];
     final info = [
@@ -222,8 +235,8 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
       );
     }
 
-    const noEpisodes = MessageView(
-      'Für diese Serie liefert dein Anbieter noch keine Folgen.',
+    final noEpisodes = MessageView(
+      tr('Für diese Serie liefert dein Anbieter noch keine Folgen.'),
       icon: Icons.movie_filter_rounded,
     );
 
@@ -252,7 +265,7 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
             ),
           ),
           if (season == null)
-            const SliverToBoxAdapter(child: noEpisodes)
+            SliverToBoxAdapter(child: noEpisodes)
           else
             SliverFixedExtentList.builder(
               itemExtent: _EpisodeTile.height,
@@ -425,77 +438,77 @@ class _EpisodeTile extends StatelessWidget {
       ?episode.plot?.replaceAll('\n', ' '),
     ].join(' · ');
     final card = FocusCard(
-        focusedScale: 1.015,
-        borderRadius: const BorderRadius.all(Radius.circular(12)),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(8),
-          child: Row(
-            children: [
-              ClipRRect(
-                borderRadius: const BorderRadius.all(Radius.circular(8)),
-                child: NetworkPicture(
-                  episode.image ?? fallbackImage,
-                  width: 116,
-                  height: 68,
-                  fallback: const PosterFallback(),
-                ),
+      focusedScale: 1.015,
+      borderRadius: const BorderRadius.all(Radius.circular(12)),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.all(8),
+        child: Row(
+          children: [
+            ClipRRect(
+              borderRadius: const BorderRadius.all(Radius.circular(8)),
+              child: NetworkPicture(
+                episode.image ?? fallbackImage,
+                width: 116,
+                height: 68,
+                fallback: const PosterFallback(),
               ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${episode.number}. ${episodeTitle(episode.title, number: episode.number)}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  if (muted.isNotEmpty)
                     Text(
-                      '${episode.number}. ${episodeTitle(episode.title, number: episode.number)}',
+                      muted,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
+                        fontSize: 13,
+                        color: AppColors.textMuted,
                       ),
                     ),
-                    if (muted.isNotEmpty)
-                      Text(
-                        muted,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: AppColors.textMuted,
-                        ),
-                      ),
-                    if (entry != null && entry.isStarted) ...[
-                      const SizedBox(height: 6),
-                      LinearProgressIndicator(
-                        value: entry.progress,
-                        minHeight: 3,
-                        color: AppColors.accentBright,
-                        backgroundColor: AppColors.outline,
-                      ),
-                    ],
+                  if (entry != null && entry.isStarted) ...[
+                    const SizedBox(height: 6),
+                    LinearProgressIndicator(
+                      value: entry.progress,
+                      minHeight: 3,
+                      color: AppColors.accentBright,
+                      backgroundColor: AppColors.outline,
+                    ),
                   ],
-                ),
+                ],
               ),
-              if (trailing case final trailing?) ...[
-                const SizedBox(width: 8),
-                // Der Fokus soll die Folge betreten, nicht ihren Knopf.
-                ColumnEntry(isEntry: false, child: trailing),
-              ],
-              if (entry?.completed ?? false) ...[
-                const SizedBox(width: 12),
-                const Icon(
-                  Icons.check_circle_rounded,
-                  color: AppColors.success,
-                  semanticLabel: 'Gesehen',
-                ),
-              ],
-              const SizedBox(width: 6),
+            ),
+            if (trailing case final trailing?) ...[
+              const SizedBox(width: 8),
+              // Der Fokus soll die Folge betreten, nicht ihren Knopf.
+              ColumnEntry(isEntry: false, child: trailing),
             ],
-          ),
+            if (entry?.completed ?? false) ...[
+              const SizedBox(width: 12),
+              Icon(
+                Icons.check_circle_rounded,
+                color: AppColors.success,
+                semanticLabel: tr('Gesehen'),
+              ),
+            ],
+            const SizedBox(width: 6),
+          ],
         ),
-      );
+      ),
+    );
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       child: card,

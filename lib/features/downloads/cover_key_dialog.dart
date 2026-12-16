@@ -1,3 +1,5 @@
+import '../../core/l10n/l10n.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -9,8 +11,9 @@ import 'download_providers.dart';
 
 /// Ist ein TMDB-Schlüssel gespeichert? Für die Anzeige in den Einstellungen.
 final hasTmdbKeyProvider = FutureProvider<bool>((ref) async {
-  final key =
-      (await ref.watch(settingsRepositoryProvider).readAll())[CoverLookup.tmdbKeySetting];
+  final key = (await ref
+      .watch(settingsRepositoryProvider)
+      .readAll())[CoverLookup.tmdbKeySetting];
   return key != null && key.isNotEmpty;
 });
 
@@ -24,7 +27,7 @@ Future<String?> editCoverKey(BuildContext context, WidgetRef ref) async {
   final result = await showDialog<String>(
     context: context,
     builder: (context) => AlertDialog(
-      title: const Text('Cover aus dem Internet'),
+      title: Text(tr('Cover aus dem Internet')),
       content: SizedBox(
         width: 440,
         child: Column(
@@ -32,16 +35,15 @@ Future<String?> editCoverKey(BuildContext context, WidgetRef ref) async {
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: 12,
           children: [
-            const Text(
-              'Serien findet die App automatisch über TVmaze. Für Filme '
-              'braucht sie einen kostenlosen Schlüssel von themoviedb.org '
-              '(Konto, Einstellungen, API). Gesendet werden nur Titel und '
-              'Jahr.',
+            Text(
+              tr(
+                'Serien findet die App automatisch über TVmaze. Für Filme braucht sie einen kostenlosen Schlüssel von themoviedb.org (Konto, Einstellungen, API). Gesendet werden nur Titel und Jahr.',
+              ),
             ),
             AppTextField(
               controller: controller,
-              label: 'TMDB-Schlüssel (API v3)',
-              hint: 'leer lassen für nur Serien',
+              label: tr('TMDB-Schlüssel (API v3)'),
+              hint: tr('leer lassen für nur Serien'),
               icon: Icons.key_rounded,
               autofocus: true,
               textInputAction: TextInputAction.done,
@@ -52,9 +54,12 @@ Future<String?> editCoverKey(BuildContext context, WidgetRef ref) async {
       ),
       actionsPadding: const EdgeInsets.all(20),
       actions: [
-        AppButton(label: 'Abbrechen', onPressed: () => Navigator.pop(context)),
         AppButton(
-          label: 'Speichern',
+          label: tr('Abbrechen'),
+          onPressed: () => Navigator.pop(context),
+        ),
+        AppButton(
+          label: tr('Speichern'),
           primary: true,
           onPressed: () => Navigator.pop(context, controller.text),
         ),
@@ -70,6 +75,8 @@ Future<String?> editCoverKey(BuildContext context, WidgetRef ref) async {
     ..invalidate(hasTmdbKeyProvider)
     ..invalidate(coverLookupProvider);
   return key.isEmpty
-      ? 'Der Schlüssel ist entfernt. Filme bekommen keine Cover mehr aus dem Internet.'
-      : 'Gespeichert. Fehlende Cover werden jetzt gesucht.';
+      ? tr(
+          'Der Schlüssel ist entfernt. Filme bekommen keine Cover mehr aus dem Internet.',
+        )
+      : tr('Gespeichert. Fehlende Cover werden jetzt gesucht.');
 }

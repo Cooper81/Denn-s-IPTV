@@ -1,3 +1,5 @@
+import '../../core/l10n/l10n.dart';
+
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -58,7 +60,7 @@ class LiveDetails extends ConsumerWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
           child: AppButton(
-            label: 'Jetzt aufnehmen',
+            label: tr('Jetzt aufnehmen'),
             icon: Icons.fiber_manual_record_rounded,
             onPressed: () =>
                 recordNowDialog(context, ref, channel, current: current),
@@ -98,8 +100,8 @@ class LiveDetails extends ConsumerWidget {
                           ),
                           Text(
                             isPreviewed
-                                ? 'Nochmal tippen für Vollbild'
-                                : 'Tippen für die Vorschau',
+                                ? tr('Nochmal tippen für Vollbild')
+                                : tr('Tippen für die Vorschau'),
                             style: const TextStyle(
                               color: AppColors.textMuted,
                               fontSize: 13,
@@ -120,14 +122,14 @@ class LiveDetails extends ConsumerWidget {
                 if (current != null)
                   _NowCard(current, now: now)
                 else if (next == null && !programs.isLoading)
-                  const Text(
-                    'Keine Programmdaten',
+                  Text(
+                    tr('Keine Programmdaten'),
                     style: TextStyle(color: AppColors.textMuted),
                   ),
                 if (next != null) ...[
                   const SizedBox(height: 12),
                   Text(
-                    'Danach · ${timeText(next.start)}',
+                    tr('Danach · {0}', [timeText(next.start)]),
                     style: const TextStyle(
                       color: AppColors.textMuted,
                       fontWeight: FontWeight.w600,
@@ -149,24 +151,32 @@ class LiveDetails extends ConsumerWidget {
                       children: [
                         AppButton(
                           label: channel.archiveDays > 0
-                              ? 'Programm & Archiv'
-                              : 'Programm',
+                              ? tr('Programm & Archiv')
+                              : tr('Programm'),
                           icon: Icons.event_note_rounded,
                           onPressed: () => openChannelProgram(context, channel),
                         ),
                         AppButton(
-                          label: 'Zu Ordner',
+                          label: tr('Zu Ordner'),
                           icon: Icons.folder_special_rounded,
-                          onPressed: () =>
-                              pickFolders(context, MediaKind.live, channel.streamId),
+                          onPressed: () => pickFolders(
+                            context,
+                            MediaKind.live,
+                            channel.streamId,
+                          ),
                         ),
                         AppButton(
-                          label: favorite ? 'Favorit entfernen' : 'Zu Favoriten',
+                          label: favorite
+                              ? tr('Favorit entfernen')
+                              : tr('Zu Favoriten'),
                           icon: favorite
                               ? Icons.favorite_rounded
                               : Icons.favorite_border_rounded,
                           onPressed: () => unawaited(
-                            ref.toggleFavorite(MediaKind.live, channel.streamId),
+                            ref.toggleFavorite(
+                              MediaKind.live,
+                              channel.streamId,
+                            ),
                           ),
                         ),
                       ],
@@ -211,7 +221,7 @@ class _Video extends StatelessWidget {
                     bottom: 8,
                     child: AppIconButton(
                       icon: Icons.fullscreen_rounded,
-                      label: 'Vollbild',
+                      label: tr('Vollbild'),
                       gradient: AppGradients.selected,
                       onPressed: onFullscreen,
                     ),
@@ -256,10 +266,10 @@ class _NowCard extends StatelessWidget {
                   color: AppColors.cyan,
                   borderRadius: BorderRadius.all(Radius.circular(4)),
                 ),
-                child: const Padding(
+                child: Padding(
                   padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   child: Text(
-                    'JETZT',
+                    tr('JETZT'),
                     style: TextStyle(
                       color: Color(0xFF05060D),
                       fontSize: 11,

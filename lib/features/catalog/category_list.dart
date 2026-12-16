@@ -1,3 +1,5 @@
+import '../../core/l10n/l10n.dart';
+
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -23,7 +25,7 @@ typedef _Entry = ({
 List<_Entry> _entries(WidgetRef ref, MediaKind kind) => [
   (
     filter: const FavoriteItems(),
-    name: 'Favoriten',
+    name: tr('Favoriten'),
     icon: Icons.favorite_rounded,
     count: ref.watch(favoriteIdsProvider(kind)).value?.length,
     locked: false,
@@ -31,9 +33,9 @@ List<_Entry> _entries(WidgetRef ref, MediaKind kind) => [
   (
     filter: const AllItems(),
     name: switch (kind) {
-      MediaKind.live => 'Alle Sender',
-      MediaKind.movie => 'Alle Filme',
-      _ => 'Alle Serien',
+      MediaKind.live => tr('Alle Sender'),
+      MediaKind.movie => tr('Alle Filme'),
+      _ => tr('Alle Serien'),
     },
     icon: Icons.list_rounded,
     count: null,
@@ -172,7 +174,7 @@ class CategoryButton extends ConsumerWidget {
         .map((entry) => entry.name)
         .firstOrNull;
     return AppButton(
-      label: name ?? 'Kategorie',
+      label: name ?? tr('Kategorie'),
       icon: Icons.filter_list_rounded,
       onPressed: () async {
         final filter = await showDialog<CatalogFilter>(

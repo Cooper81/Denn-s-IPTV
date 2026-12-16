@@ -28,28 +28,27 @@ final downloadDirectoryProvider = Provider<Future<Directory> Function()>(
 final sizeLookupProvider = Provider((ref) => SizeLookup());
 
 /// Größe der Datei eines Films oder einer Folge in Bytes oder `null`.
-final downloadSizeProvider =
-    FutureProvider.autoDispose.family<int?, ({MediaKind kind, int itemId, String extension})>(
-      (ref, item) async {
-        final session = ref.watch(currentSessionProvider);
-        if (session == null) return null;
-        // Nicht nebenher fragen, während etwas lädt: Viele Anbieter erlauben
-        // nur eine Verbindung. Der Knopf zeigt dann keine Größe.
-        final manager = ref.read(downloadManagerProvider);
-        if (manager != null &&
-            manager.entries.value.any(
-              (e) => e.state == DownloadState.running,
-            )) {
-          return null;
-        }
-        final uri = item.kind == MediaKind.movie
-            ? session.credentials.movieUri(item.itemId, item.extension)
-            : session.credentials.episodeUri(item.itemId, item.extension);
-        return ref
-            .watch(sizeLookupProvider)
-            .sizeOf('${item.kind.name}:${item.itemId}', uri);
-      },
-    );
+final downloadSizeProvider = FutureProvider.autoDispose
+    .family<int?, ({MediaKind kind, int itemId, String extension})>((
+      ref,
+      item,
+    ) async {
+      final session = ref.watch(currentSessionProvider);
+      if (session == null) return null;
+      // Nicht nebenher fragen, während etwas lädt: Viele Anbieter erlauben
+      // nur eine Verbindung. Der Knopf zeigt dann keine Größe.
+      final manager = ref.read(downloadManagerProvider);
+      if (manager != null &&
+          manager.entries.value.any((e) => e.state == DownloadState.running)) {
+        return null;
+      }
+      final uri = item.kind == MediaKind.movie
+          ? session.credentials.movieUri(item.itemId, item.extension)
+          : session.credentials.episodeUri(item.itemId, item.extension);
+      return ref
+          .watch(sizeLookupProvider)
+          .sizeOf('${item.kind.name}:${item.itemId}', uri);
+    });
 
 /// Sucht Cover im Internet, wenn der Anbieter keines liefert.
 final coverLookupProvider = Provider(
@@ -57,11 +56,12 @@ final coverLookupProvider = Provider(
 );
 
 /// Das Cover zu einem Titel aus dem Internet oder `null`.
-final coverProvider = FutureProvider.family<String?, ({String title, bool series})>(
-  (ref, query) => ref
-      .watch(coverLookupProvider)
-      .find(query.title, series: query.series),
-);
+final coverProvider =
+    FutureProvider.family<String?, ({String title, bool series})>(
+      (ref, query) => ref
+          .watch(coverLookupProvider)
+          .find(query.title, series: query.series),
+    );
 
 /// Der Download-Verwalter des aktiven Profils.
 final downloadManagerProvider = Provider<DownloadManager?>((ref) {
@@ -90,9 +90,8 @@ extension DownloadActions on WidgetRef {
     final Uri uri;
     if (entry.isOnNas) {
       // Vom NAS über den lokalen Proxy, damit Spulen funktioniert.
-      uri = await read(
-        nasProxyProvider,
-      ).urlFor(entry.nasServerId!, entry.nasPath!);
+      uri = await read(nasProxyProvider)
+          .urlFor(entry.nasServerId!, entry.nasPath!);
     } else {
       uri = Uri.file((await manager.fileOf(entry)).path);
     }
@@ -104,7 +103,9 @@ extension DownloadActions on WidgetRef {
             extension: entry.extension,
             image: entry.image,
           )
-        : entry.seriesId == null || entry.season == null || entry.episode == null
+        : entry.seriesId == null ||
+              entry.season == null ||
+              entry.episode == null
         ? null
         : WatchedItem.episode(
             itemId: entry.itemId,

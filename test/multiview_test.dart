@@ -33,7 +33,9 @@ void main() {
     await app.waitFor(find.text('Sender 1'));
 
     await tester.tap(
-      find.byWidgetPredicate((w) => w is AppIconButton && w.label == 'Multiview'),
+      find.byWidgetPredicate(
+        (w) => w is AppIconButton && w.label == 'Multiview',
+      ),
     );
     await app.waitFor(find.text('Multiview'));
     // Das gewählte Bild läuft schon und hat den Ton.

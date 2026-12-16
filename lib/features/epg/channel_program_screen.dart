@@ -1,3 +1,5 @@
+import '../../core/l10n/l10n.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -59,13 +61,13 @@ class _ChannelProgramScreenState extends ConsumerState<ChannelProgramScreen> {
       child: switch (programs) {
         AsyncValue(:final error?) => MessageView(
           error is XtreamException
-              ? error.message
-              : 'Das Programm konnte nicht geladen werden.',
+              ? tr(error.message)
+              : tr('Das Programm konnte nicht geladen werden.'),
           icon: Icons.error_outline_rounded,
           onRetry: () => ref.invalidate(provider),
         ),
-        AsyncValue(value: final items?) when items.isEmpty => const MessageView(
-          'Für diesen Sender gibt es keine Programmdaten.',
+        AsyncValue(value: final items?) when items.isEmpty => MessageView(
+          tr('Für diesen Sender gibt es keine Programmdaten.'),
           icon: Icons.event_busy_rounded,
         ),
         AsyncValue(value: final items?) => _buildContent(items),
@@ -251,7 +253,9 @@ class _ProgramListState extends ConsumerState<_ProgramList> {
                     Icon(
                       isLive ? Icons.play_arrow_rounded : Icons.history_rounded,
                       color: AppColors.accentBright,
-                      semanticLabel: isLive ? 'Läuft gerade' : 'Im Archiv',
+                      semanticLabel: isLive
+                          ? tr('Läuft gerade')
+                          : tr('Im Archiv'),
                     ),
                   ],
                 ],

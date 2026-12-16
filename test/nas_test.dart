@@ -8,7 +8,6 @@ import 'package:denns_iptv/data/nas/nas_server.dart';
 import 'package:denns_iptv/data/repositories/settings_repository.dart';
 import 'package:denns_iptv/features/nas/nas_providers.dart';
 import 'package:drift/native.dart';
-import 'package:denns_iptv/core/widgets/app_button.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -23,12 +22,15 @@ class _FakeNas implements NasClient {
 
   @override
   Future<List<NasEntry>> list(String path) async => switch (path) {
-    '/' => const [
-      NasEntry(name: 'Filme', path: '/Filme', isDirectory: true),
-    ],
+    '/' => const [NasEntry(name: 'Filme', path: '/Filme', isDirectory: true)],
     '/Filme' => const [
       NasEntry(name: 'Serien', path: '/Filme/Serien', isDirectory: true),
-      NasEntry(name: 'Film.mkv', path: '/Filme/Film.mkv', isDirectory: false, size: 3000000),
+      NasEntry(
+        name: 'Film.mkv',
+        path: '/Filme/Film.mkv',
+        isDirectory: false,
+        size: 3000000,
+      ),
       NasEntry(name: 'notiz.txt', path: '/Filme/notiz.txt', isDirectory: false),
     ],
     _ => const [],
@@ -66,9 +68,6 @@ class _FakeNas implements NasClient {
 }
 
 // find.byTooltip kennt nur das alte Tooltip aus package:flutter.
-Finder _iconButton(String label) =>
-    find.byWidgetPredicate((w) => w is AppIconButton && w.label == label);
-
 void main() {
   group('Einrichtung', () {
     late AppDatabase db;
@@ -83,7 +82,12 @@ void main() {
 
     test('Server speichern, ändern und löschen samt Passwort', () async {
       final saved = await repository.save(
-        const NasServer(id: 0, name: 'Heim', host: '192.168.1.20', username: 'anna'),
+        const NasServer(
+          id: 0,
+          name: 'Heim',
+          host: '192.168.1.20',
+          username: 'anna',
+        ),
         password: 'geheim',
       );
       expect(saved.id, 1);
@@ -125,7 +129,10 @@ void main() {
       await proxy.close();
     });
 
-    Future<(HttpClientResponse, List<int>)> get(Uri uri, [String? range]) async {
+    Future<(HttpClientResponse, List<int>)> get(
+      Uri uri, [
+      String? range,
+    ]) async {
       final request = await http.getUrl(uri);
       if (range != null) request.headers.set('range', range);
       final response = await request.close();
@@ -183,7 +190,7 @@ void main() {
     await app.addProfile('Anna');
     await app.start();
     await app.waitForCatalog();
-    await tester.tap(_iconButton('Einstellungen'));
+    await app.openSettings('DOWNLOADS');
     await app.waitFor(find.text('NAS öffnen'));
     await tester.ensureVisible(find.text('NAS öffnen'));
     await tester.pump(const Duration(milliseconds: 300));

@@ -12,26 +12,26 @@ void main() {
     await app.addProfile('Anna');
     // Ein NAS ist schon eingerichtet.
     await app.complete(
-      NasRepository(
-        SettingsRepository(app.db),
-        app.passwords,
-      ).save(const NasServer(
+      NasRepository(SettingsRepository(app.db), app.passwords).save(
+        const NasServer(
           id: 0,
           name: 'Heim-NAS',
           host: 'nas.local',
           username: 'anna',
-        )),
+        ),
+      ),
     );
     await app.start();
     await app.waitForCatalog();
 
     await tester.tap(find.text('Downloads'));
-    await app.waitFor(find.text('Neue Downloads speichern auf:'));
+    await app.waitFor(find.text('Lokal'));
     for (final label in ['Lokal', 'NAS', 'Aufnahmen', 'Filme', 'Serien']) {
       expect(find.text(label), findsWidgets, reason: label);
     }
-    expect(find.text('Dieses Gerät'), findsOneWidget);
-    expect(find.text('Heim-NAS'), findsOneWidget);
+    // Das Ziel wird nur noch in den Einstellungen gewählt.
+    expect(find.textContaining('speichern auf'), findsNothing);
+    expect(find.text('Dieses Gerät'), findsNothing);
     expect(
       find.textContaining('Noch keine Downloads'),
       findsOneWidget,
@@ -62,7 +62,7 @@ void main() {
     await app.start();
     await app.waitForCatalog();
     await tester.tap(find.text('Downloads'));
-    await app.waitFor(find.text('Neue Downloads speichern auf:'));
+    await app.waitFor(find.text('Lokal'));
     await tester.tap(find.text('Aufnahmen'));
     await app.waitFor(find.textContaining('Auf dem Gerät'));
     expect(find.textContaining('Auf dem NAS'), findsNothing);
@@ -96,9 +96,12 @@ void main() {
     expect(find.text('2,0 MB'), findsOneWidget);
     expect(find.text('Halb'), findsOneWidget);
     expect(find.text('Pause'), findsOneWidget);
-    expect(find.byWidgetPredicate(
-      (w) => w is AppIconButton && w.label == 'Der Film löschen',
-    ), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is AppIconButton && w.label == 'Der Film löschen',
+      ),
+      findsOneWidget,
+    );
 
     // Auf dem Reiter Serien liegt nichts.
     await tester.tap(find.text('Serien').last);

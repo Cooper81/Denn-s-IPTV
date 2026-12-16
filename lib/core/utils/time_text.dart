@@ -1,6 +1,9 @@
 import 'package:intl/intl.dart';
 
-String timeText(DateTime time) => DateFormat('HH:mm').format(time.toLocal());
+import '../l10n/l10n.dart';
+
+String timeText(DateTime time) =>
+    DateFormat(appUse24h ? 'HH:mm' : 'h:mm a', 'en_US').format(time.toLocal());
 
 String timeRangeText(DateTime start, DateTime stop) =>
     '${timeText(start)} – ${timeText(stop)}';
@@ -15,9 +18,17 @@ DateTime dayOf(DateTime time, [int offset = 0]) {
 String dayText(DateTime day, {DateTime? now}) {
   final today = now ?? DateTime.now();
   final date = dayOf(day);
-  if (date == dayOf(today)) return 'Heute';
-  if (date == dayOf(today, 1)) return 'Morgen';
-  if (date == dayOf(today, -1)) return 'Gestern';
-  const weekdays = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+  if (date == dayOf(today)) return tr('Heute');
+  if (date == dayOf(today, 1)) return tr('Morgen');
+  if (date == dayOf(today, -1)) return tr('Gestern');
+  final weekdays = [
+    tr('Mo'),
+    tr('Di'),
+    tr('Mi'),
+    tr('Do'),
+    tr('Fr'),
+    tr('Sa'),
+    tr('So'),
+  ];
   return '${weekdays[date.weekday - 1]} ${DateFormat('dd.MM.').format(date)}';
 }

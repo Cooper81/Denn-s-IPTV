@@ -171,12 +171,15 @@ void main() {
     expect(nas.files, isEmpty);
   });
 
-  test('Ist das NAS nicht erreichbar, scheitert die Aufnahme mit Hinweis', () async {
-    nasError = const SocketException('weg');
-    await recordFor(const Duration(milliseconds: 600));
-    await until(() => first()!.state == RecordingState.failed);
-    expect(first()!.note, contains('NAS'));
-  });
+  test(
+    'Ist das NAS nicht erreichbar, scheitert die Aufnahme mit Hinweis',
+    () async {
+      nasError = const SocketException('weg');
+      await recordFor(const Duration(milliseconds: 600));
+      await until(() => first()!.state == RecordingState.failed);
+      expect(first()!.note, contains('NAS'));
+    },
+  );
 
   test('Entfernen löscht die Datei auf dem NAS', () async {
     await recordFor(const Duration(milliseconds: 600));

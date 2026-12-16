@@ -1,3 +1,5 @@
+import '../../core/l10n/l10n.dart';
+
 /// Ton- oder Untertitelspur eines Streams.
 class MediaTrack {
   const MediaTrack(this.id, {this.title, this.language, this.channels});
@@ -80,11 +82,11 @@ String? languageName(String? code) {
   if (code == null) return null;
   final base = _base(code);
   if (base.isEmpty || base == 'und') return null;
-  return _languages.entries
-          .where((entry) => entry.value.contains(base))
-          .firstOrNull
-          ?.key ??
-      base.toUpperCase();
+  final name = _languages.entries
+      .where((entry) => entry.value.contains(base))
+      .firstOrNull
+      ?.key;
+  return name == null ? base.toUpperCase() : tr(name);
 }
 
 /// Beschriftung für die Auswahl, etwa "Deutsch · 5.1 · Hörfilm".
@@ -99,7 +101,7 @@ String trackLabel(MediaTrack track, int number) {
     _ => null,
   };
   return [
-    language ?? (title.isEmpty ? 'Spur $number' : title),
+    language ?? (title.isEmpty ? tr('Spur {0}', [number]) : title),
     ?channels,
     if (language != null &&
         title.isNotEmpty &&

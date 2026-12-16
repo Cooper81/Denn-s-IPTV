@@ -1,3 +1,5 @@
+import '../../core/l10n/l10n.dart';
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -26,8 +28,9 @@ final customRecordingFolderProvider =
 class CustomRecordingFolder extends AsyncNotifier<String?> {
   @override
   Future<String?> build() async {
-    final value =
-        (await ref.watch(settingsRepositoryProvider).readAll())[_folderKey];
+    final value = (await ref
+        .watch(settingsRepositoryProvider)
+        .readAll())[_folderKey];
     return value == null || value.isEmpty ? null : value;
   }
 
@@ -50,8 +53,9 @@ final nasRecordTargetProvider =
 class NasRecordTargetController extends AsyncNotifier<NasRecordTarget?> {
   @override
   Future<NasRecordTarget?> build() async {
-    final text =
-        (await ref.watch(settingsRepositoryProvider).readAll())[_nasKey];
+    final text = (await ref
+        .watch(settingsRepositoryProvider)
+        .readAll())[_nasKey];
     if (text == null) return null;
     try {
       return NasRecordTarget.fromJson(jsonDecode(text));
@@ -75,12 +79,14 @@ final recordingFolderLabelProvider = FutureProvider<String>((ref) async {
     final servers = await ref.watch(nasServersProvider.future);
     final name =
         servers.where((s) => s.id == nas.serverId).firstOrNull?.name ??
-        'NAS (gelöscht)';
+        tr('NAS (gelöscht)');
     return 'NAS „$name“ · ${nas.folder}';
   }
   final custom = await ref.watch(customRecordingFolderProvider.future);
   if (custom != null) return custom;
-  return 'Standard · ${(await ref.read(recordingDirectoryProvider)()).path}';
+  return tr('Standard · {0}', [
+    (await ref.read(recordingDirectoryProvider)()).path,
+  ]);
 });
 
 /// Speicherort der Aufnahmen auf dem Gerät: der gewählte Ordner oder der
@@ -123,9 +129,8 @@ extension PlayRecording on WidgetRef {
     final Uri uri;
     if (recording.isOnNas) {
       // Vom NAS über den lokalen Proxy, damit Spulen funktioniert.
-      uri = await read(
-        nasProxyProvider,
-      ).urlFor(recording.nasServerId!, recording.nasPath!);
+      uri = await read(nasProxyProvider)
+          .urlFor(recording.nasServerId!, recording.nasPath!);
     } else {
       uri = Uri.file((await manager.fileOf(recording)).path);
     }

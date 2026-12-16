@@ -1,3 +1,5 @@
+import '../../core/l10n/l10n.dart';
+
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -23,7 +25,7 @@ class DownloadButton extends ConsumerWidget {
     this.seriesId,
     this.season,
     this.episode,
-    this.label = 'Herunterladen',
+    this.label,
     this.compact = false,
   });
 
@@ -36,13 +38,14 @@ class DownloadButton extends ConsumerWidget {
   final int? seriesId;
   final int? season;
   final int? episode;
-  final String label;
+  final String? label;
 
   /// Nur das Symbol, zum Beispiel in der Folgenliste.
   final bool compact;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final label = this.label ?? tr('Herunterladen');
     final manager = ref.watch(downloadManagerProvider);
     if (manager == null) return const SizedBox();
     return ValueListenableBuilder(
@@ -65,10 +68,10 @@ class DownloadButton extends ConsumerWidget {
         final sizeLabel = size == null || size <= 0 ? null : sizeText(size);
         final text = switch (entry?.state) {
           null => sizeLabel == null ? label : '$label · $sizeLabel',
-          DownloadState.done => 'Heruntergeladen · abspielen',
-          DownloadState.running => 'Lädt … anhalten',
-          DownloadState.failed => 'Fehlgeschlagen · wiederholen',
-          _ => 'Download fortsetzen',
+          DownloadState.done => tr('Heruntergeladen · abspielen'),
+          DownloadState.running => tr('Lädt … anhalten'),
+          DownloadState.failed => tr('Fehlgeschlagen · wiederholen'),
+          _ => tr('Download fortsetzen'),
         };
         final icon = switch (entry?.state) {
           null => Icons.download_rounded,
@@ -78,29 +81,29 @@ class DownloadButton extends ConsumerWidget {
           _ => Icons.download_rounded,
         };
         void onPressed() {
-            if (entry == null) {
-              unawaited(
-                manager.enqueue(
-                  DownloadManager.newEntry(
-                    kind: kind,
-                    itemId: itemId,
-                    title: title,
-                    subtitle: subtitle,
-                    extension: extension,
-                    seriesId: seriesId,
-                    season: season,
-                    episode: episode,
-                    image: image,
-                  ),
+          if (entry == null) {
+            unawaited(
+              manager.enqueue(
+                DownloadManager.newEntry(
+                  kind: kind,
+                  itemId: itemId,
+                  title: title,
+                  subtitle: subtitle,
+                  extension: extension,
+                  seriesId: seriesId,
+                  season: season,
+                  episode: episode,
+                  image: image,
                 ),
-              );
-            } else if (done) {
-              unawaited(ref.playDownload(context, entry));
-            } else if (entry.state == DownloadState.running) {
-              unawaited(manager.pause(entry.key));
-            } else {
-              unawaited(manager.resume(entry.key));
-            }
+              ),
+            );
+          } else if (done) {
+            unawaited(ref.playDownload(context, entry));
+          } else if (entry.state == DownloadState.running) {
+            unawaited(manager.pause(entry.key));
+          } else {
+            unawaited(manager.resume(entry.key));
+          }
         }
 
         return compact

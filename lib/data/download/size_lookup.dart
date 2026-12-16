@@ -46,10 +46,14 @@ class SizeLookup {
       );
       unawaited(response.data?.stream.listen(null).cancel());
       final range = response.headers.value('content-range') ?? '';
-      final total = int.tryParse(RegExp(r'/(\d+)$').firstMatch(range)?.group(1) ?? '');
+      final total = int.tryParse(
+        RegExp(r'/(\d+)$').firstMatch(range)?.group(1) ?? '',
+      );
       final size =
           total ??
-          int.tryParse(response.headers.value(Headers.contentLengthHeader) ?? '');
+          int.tryParse(
+            response.headers.value(Headers.contentLengthHeader) ?? '',
+          );
       // Ohne Bereichsunterstützung antwortet der Server mit der ganzen Datei:
       // dann ist die Länge die Größe. Bei 206 wäre sie nur 1.
       if (size != null && size > 1) return size;

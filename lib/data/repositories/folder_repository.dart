@@ -179,7 +179,10 @@ class FavoritesBackup {
       if (json['favorites'] case final Map map) {
         for (final kind in _kinds) {
           if (map[kind.name] case final List list) {
-            favorites[kind] = [for (final id in list) if (id is int) id];
+            favorites[kind] = [
+              for (final id in list)
+                if (id is int) id,
+            ];
           }
         }
       }

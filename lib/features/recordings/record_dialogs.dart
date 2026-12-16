@@ -1,3 +1,5 @@
+import '../../core/l10n/l10n.dart';
+
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,15 +23,15 @@ Future<void> recordNowDialog(
   final remaining = current?.stop.difference(now);
   final minutes = await choose<int>(
     context,
-    title: 'Aufnehmen: ${channel.name}',
+    title: tr('Aufnehmen: {0}', [channel.name]),
     selected: remaining != null && remaining.inMinutes >= 1 ? untilEnd : 60,
     options: {
       if (remaining != null && remaining.inMinutes >= 1)
-        untilEnd: 'Bis Ende der Sendung (${remaining.inMinutes} Min.)',
-      30: '30 Minuten',
-      60: '1 Stunde',
-      90: '1,5 Stunden',
-      120: '2 Stunden',
+        untilEnd: tr('Bis Ende der Sendung ({0} Min.)', [remaining.inMinutes]),
+      30: tr('30 Minuten'),
+      60: tr('1 Stunde'),
+      90: tr('1,5 Stunden'),
+      120: tr('2 Stunden'),
     },
   );
   if (minutes == null || !context.mounted) return;
@@ -46,8 +48,8 @@ Future<void> recordNowDialog(
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(
-      const SnackBar(
-        content: Text('Aufnahme läuft. Du findest sie unter „Aufnahmen“.'),
+      SnackBar(
+        content: Text(tr('Aufnahme läuft. Du findest sie unter „Aufnahmen“.')),
       ),
     );
 }

@@ -1,3 +1,5 @@
+import '../../core/l10n/l10n.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -54,16 +56,16 @@ class _ChannelPickerState extends ConsumerState<_ChannelPicker> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Padding(
+              Padding(
                 padding: EdgeInsets.all(8),
                 child: Text(
-                  'Sender wählen',
+                  tr('Sender wählen'),
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
                 ),
               ),
               AppTextField(
                 controller: _query,
-                label: 'Sender suchen',
+                label: tr('Sender suchen'),
                 icon: Icons.search_rounded,
                 textInputAction: TextInputAction.search,
                 onChanged: (_) => setState(() {}),
@@ -73,9 +75,9 @@ class _ChannelPickerState extends ConsumerState<_ChannelPicker> {
                 child: all == null
                     ? const Center(child: CircularProgressIndicator())
                     : items.isEmpty
-                    ? const Center(
+                    ? Center(
                         child: Text(
-                          'Kein Sender gefunden.',
+                          tr('Kein Sender gefunden.'),
                           style: TextStyle(color: AppColors.textMuted),
                         ),
                       )
@@ -137,7 +139,7 @@ class _ChannelPickerState extends ConsumerState<_ChannelPicker> {
               ),
               const SizedBox(height: 8),
               AppButton(
-                label: 'Abbrechen',
+                label: tr('Abbrechen'),
                 onPressed: () => Navigator.pop(context),
               ),
             ],

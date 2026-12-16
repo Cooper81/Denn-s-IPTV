@@ -21,7 +21,12 @@ void main() {
         {'category_id': '1', 'category_name': 'Nachrichten'},
       ],
       'get_live_streams': [
-        {'stream_id': 1, 'name': 'Sender 1', 'category_id': '1', 'epg_channel_id': 'e1'},
+        {
+          'stream_id': 1,
+          'name': 'Sender 1',
+          'category_id': '1',
+          'epg_channel_id': 'e1',
+        },
       ],
       'get_simple_data_table': {'epg_listings': programs},
       'get_short_epg': {'epg_listings': programs},
