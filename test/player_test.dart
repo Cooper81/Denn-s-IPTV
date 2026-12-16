@@ -326,6 +326,12 @@ void main() {
     await app.press(_down);
     await tester.pump();
     expect(app.focusedText, 'Pause');
+    // Von den Knöpfen führt „hoch“ zurück zur Zeitleiste, dort spult links.
+    await app.press(_up);
+    await app.press(_down);
+    expect(app.focusedText, 'Pause');
+    await app.press(_right);
+    expect(app.focusedText, 'Stopp');
     await app.press(_right);
     expect(app.focusedText, 'Ton');
     await app.press(_ok);
@@ -335,6 +341,13 @@ void main() {
     await app.press(_ok);
     expect(engine.calls.last, 'audio 2');
     expect(app.focusedText, 'Ton');
+    await app.press(_right);
+    expect(app.focusedText, 'Ton-Versatz');
+    await app.press(_ok);
+    expect(app.focusedText, 'Ohne Versatz');
+    await app.press(_down);
+    await app.press(_ok);
+    expect(engine.audioDelay, const Duration(milliseconds: 100));
     await app.press(_right);
     await app.press(_ok);
     expect(app.focusedText, 'Aus');
@@ -397,6 +410,9 @@ void main() {
     await tester.tap(find.text('Die Serie'));
     await app.waitFor(find.text('S1 F1 weitersehen'));
     await tester.tap(find.text('S1 F1 weitersehen'));
+    // Bei einem angefangenen Titel fragt die App, wo es weitergeht.
+    await app.waitFor(find.text('Wo möchtest du weitermachen?'));
+    await tester.tap(find.text('Fortsetzen ab 20:00'));
     await app.waitFor(find.byKey(const ValueKey('video')));
     final engine = app.engine;
     expect(engine.opened.single.startAt, _min(20));
@@ -598,7 +614,7 @@ void main() {
     await tester.pump();
     await app.press(_down);
     expect(app.focusedText, 'Pause');
-    for (var i = 0; i < 3; i++) {
+    for (var i = 0; i < 5; i++) {
       await app.press(_right);
     }
     expect(app.focusedText, 'Intro');

@@ -22,11 +22,13 @@ import '../../data/recording/recording_manager.dart';
 import '../downloads/download_folder.dart';
 import '../downloads/download_providers.dart';
 import '../player/playback.dart';
+import '../player/resume_dialog.dart';
 import '../recordings/recording_providers.dart';
 import '../vod/poster_card.dart' show PosterFallback;
 import 'nas_cover.dart';
 import 'nas_dvd.dart';
 import 'nas_folder_dialog.dart';
+import 'nas_positions.dart';
 import 'nas_providers.dart';
 import '../../data/nas/smb_nas_client.dart' show nasErrorText;
 
@@ -431,10 +433,19 @@ class _NasLibraryScreenState extends ConsumerState<NasLibraryScreen> {
         ? await proxy.urlFor(folder.serverId, entry.path)
         : await proxy.urlForParts(folder.serverId, parts);
     if (!mounted) return;
+    // Angefangene Videos: fragen, wo es weitergehen soll.
+    final positions = NasPositions(ref.read(settingsRepositoryProvider));
+    final id = '${folder.serverId}:${entry.path}';
+    final saved = await positions.of(id);
+    if (!mounted) return;
+    final startAt = await askResume(context, saved);
+    if (startAt == null || !mounted) return;
     await ref.read(playbackLauncherProvider)(
       context,
       PlaybackRequest(
         uri: url,
+        startAt: startAt,
+        onProgress: positions.recorder(id),
         title: libraryTitle(entry.name, folder: entry.isDirectory),
         subtitle: ref
             .read(nasServersProvider)

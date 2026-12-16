@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:collection';
 import 'dart:typed_data';
 
 import 'package:dart_smb2/dart_smb2.dart';
@@ -122,13 +123,23 @@ class SmbNasClient implements NasClient {
     final (share, inner) = _split(path);
     final pool = await _pool(share);
     const chunk = 1 << 20;
-    for (var offset = start; offset < end; offset += chunk) {
-      final length = end - offset < chunk ? end - offset : chunk;
-      final bytes = await pool.readFileRange(
-        inner,
-        offset: offset,
-        length: length,
-      );
+    // Einzeln nacheinander wäre das Netz die meiste Zeit unbenutzt und das
+    // Bild käme nicht hinterher. Deshalb sind mehrere Blöcke unterwegs.
+    const ahead = 4;
+    final pending = Queue<Future<Uint8List>>();
+    var offset = start;
+    while (true) {
+      while (pending.length < ahead && offset < end) {
+        final length = end - offset < chunk ? end - offset : chunk;
+        pending.add(
+          pool.readFileRange(inner, offset: offset, length: length)
+            // Bricht der Player ab, will niemand mehr den Fehler hören.
+            ..ignore(),
+        );
+        offset += length;
+      }
+      if (pending.isEmpty) return;
+      final bytes = await pending.removeFirst();
       if (bytes.isEmpty) return;
       yield bytes;
     }

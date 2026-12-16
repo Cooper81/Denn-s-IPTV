@@ -42,6 +42,7 @@ class _NasFolderDialogState extends ConsumerState<NasFolderDialog> {
         : (widget.server.share.isEmpty ? '/' : '/${widget.server.share}'),
   );
   final _newName = TextEditingController();
+  final _first = FocusNode();
   List<String>? _folders;
   String? _error;
   bool _busy = false;
@@ -65,6 +66,7 @@ class _NasFolderDialogState extends ConsumerState<NasFolderDialog> {
   @override
   void dispose() {
     _newName.dispose();
+    _first.dispose();
     super.dispose();
   }
 
@@ -85,6 +87,10 @@ class _NasFolderDialogState extends ConsumerState<NasFolderDialog> {
             if (e.isDirectory) e.name,
         ],
       );
+      // Der Cursor steht auf dem ersten Ordner, nicht auf „Eine Ebene hoch“.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && (_folders?.isNotEmpty ?? false)) _first.requestFocus();
+      });
     } on Object catch (error) {
       if (!mounted) return;
       // Gibt es den Ordner nicht mehr, geht es von oben los.
@@ -139,13 +145,19 @@ class _NasFolderDialogState extends ConsumerState<NasFolderDialog> {
     }
   }
 
-  Widget _row(IconData icon, String label, VoidCallback onTap) => FocusCard(
-    focusedScale: 1.02,
+  Widget _row(
+    IconData icon,
+    String label,
+    VoidCallback onTap, {
+    FocusNode? focusNode,
+  }) => FocusCard(
+    focusNode: focusNode,
+    focusedScale: 1.01,
     borderRadius: const BorderRadius.all(Radius.circular(12)),
     color: AppColors.surfaceHigh,
     onTap: onTap,
     child: Padding(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       child: Row(
         spacing: 10,
         children: [
@@ -168,13 +180,17 @@ class _NasFolderDialogState extends ConsumerState<NasFolderDialog> {
     final folders = _folders;
     return AlertDialog(
       title: Text(tr('Ordner auf dem NAS')),
+      // Am Fernseher zählt jede Zeile.
+      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
       content: SizedBox(
         width: 440,
         child: SingleChildScrollView(
+          // Platz für Rahmen und Schein der angewählten Zeile.
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 8,
+            spacing: 6,
             children: [
               Text(
                 '${widget.server.name}  ›  '
@@ -189,8 +205,13 @@ class _NasFolderDialogState extends ConsumerState<NasFolderDialog> {
                   child: Center(child: CircularProgressIndicator()),
                 )
               else ...[
-                for (final name in folders)
-                  _row(Icons.folder_rounded, name, () => _enter(_join(name))),
+                for (final (i, name) in folders.indexed)
+                  _row(
+                    Icons.folder_rounded,
+                    name,
+                    () => _enter(_join(name)),
+                    focusNode: i == 0 ? _first : null,
+                  ),
                 if (folders.isEmpty && _error == null)
                   Text(
                     tr('Keine Unterordner.'),
@@ -212,7 +233,7 @@ class _NasFolderDialogState extends ConsumerState<NasFolderDialog> {
           ),
         ),
       ),
-      actionsPadding: const EdgeInsets.all(20),
+      actionsPadding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
       actions: [
         AppButton(
           label: tr('Abbrechen'),

@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/platform/device.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_logo.dart';
@@ -35,15 +36,45 @@ const _liveColors = [AppColors.cyan, Color(0xFF3B82F6)];
 const _movieColors = [AppColors.pink, AppColors.violet];
 const _seriesColors = [Color(0xFF34D399), Color(0xFF0D9488)];
 
-class DashboardScreen extends ConsumerWidget {
+class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key, required this.profile});
 
   final Profile profile;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<DashboardScreen> createState() => _DashboardScreenState();
+}
+
+class _DashboardScreenState extends ConsumerState<DashboardScreen> {
+  static const _twice = Duration(seconds: 2);
+
+  DateTime? _backAt;
+
+  Profile get profile => widget.profile;
+
+  /// Erst das zweite Zurück kurz nacheinander beendet die App ganz.
+  void _onBack() {
+    final now = DateTime.now();
+    final last = _backAt;
+    if (last != null && now.difference(last) < _twice) {
+      ref.read(quitAppProvider)();
+      return;
+    }
+    _backAt = now;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          duration: _twice,
+          content: Text(tr('Noch einmal Zurück, um die App zu beenden')),
+        ),
+      );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final session = ref.watch(sessionProvider);
-    return AppPage(
+    final page = AppPage(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -79,6 +110,15 @@ class DashboardScreen extends ConsumerWidget {
           ),
         ],
       ),
+    );
+    // Am Computer schließt man das Fenster, Esc soll dort nichts beenden.
+    if (ref.watch(isDesktopProvider)) return page;
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _onBack();
+      },
+      child: page,
     );
   }
 }
@@ -422,12 +462,15 @@ class _Tiles extends ConsumerWidget {
         final tileWidth =
             (constraints.maxWidth - (main.length - 1) * _gap - 20) /
             main.length;
-        // Auf sehr flachen Bildschirmen gilt die halbe Höhe auch unter 120.
-        final double limit = constraints.maxHeight * 0.5;
-        final large = (tileWidth * 0.5)
-            .clamp(math.min(120.0, limit), limit)
+        // Die großen Kacheln füllen gut die halbe Höhe, werden aber nicht
+        // höher als breit.
+        final double limit = constraints.maxHeight * 0.56;
+        final large = (tileWidth * 0.95)
+            .clamp(math.min(130.0, limit), limit)
             .toDouble();
-        final small = (constraints.maxHeight * 0.13).clamp(60.0, 78.0);
+        final small = (constraints.maxHeight * 0.17).clamp(64.0, 108.0);
+        // Mit vier großen Kacheln steht die untere Reihe in denselben Spalten.
+        final aligned = main.length == 4;
         return SingleChildScrollView(
           child: ConstrainedBox(
             constraints: BoxConstraints(minHeight: constraints.maxHeight),
@@ -456,7 +499,7 @@ class _Tiles extends ConsumerWidget {
                         spacing: _gap,
                         children: [
                           Expanded(
-                            flex: 2,
+                            flex: aligned ? 1 : 2,
                             child: _ProfileTile(profile, onTap: switchProfile),
                           ),
                           Expanded(child: guide),

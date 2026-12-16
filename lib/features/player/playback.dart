@@ -24,6 +24,7 @@ class PlaybackRequest {
     this.channel,
     this.zap,
     this.adopted,
+    this.onProgress,
   });
 
   PlaybackRequest.live(
@@ -108,6 +109,7 @@ class PlaybackRequest {
     next: next,
     channel: channel,
     zap: zap,
+    onProgress: onProgress,
   );
 
   /// Enthält die Zugangsdaten und darf nirgends angezeigt werden.
@@ -132,6 +134,9 @@ class PlaybackRequest {
 
   /// Liefert den Sender, der in der Liste so viele Plätze weiter steht.
   final PlaybackRequest? Function(int step)? zap;
+
+  /// Bekommt die Abspielposition, für Titel außerhalb des Anbieterkatalogs.
+  final void Function(Duration position, Duration duration)? onProgress;
 }
 
 typedef PlaybackLauncher = Future<void> Function(

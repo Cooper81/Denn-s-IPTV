@@ -35,6 +35,13 @@ abstract class PlayerEngine {
   Future<void> pause();
   Future<void> seek(Duration position);
   Future<void> setSpeed(double speed);
+
+  /// Verschiebt den Ton gegen das Bild, für den laufenden Titel. Positiv
+  /// heißt: Der Ton kommt später.
+  Duration get audioDelay => _audioDelay;
+  Duration _audioDelay = Duration.zero;
+
+  Future<void> setAudioDelay(Duration delay) async => _audioDelay = delay;
   Future<void> selectAudio(String id);
   Future<void> selectSubtitle(String? id);
   Future<void> setDecoder(VideoDecoder decoder);

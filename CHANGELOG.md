@@ -2,6 +2,15 @@
 
 Jeder Abschnitt heißt wie die Version. Der Text daraus erscheint im Update-Fenster und auf der Release-Seite.
 
+## 1.4.0
+
+- Angefangene Folgen, Downloads und eigene Videos: Die App fragt, ob weiter oder von Anfang
+- Stopp-Knopf im Player und Ton-Versatz zum Nachstellen
+- Vom NAS flüssiger: Die App lädt weiter voraus, damit Bild und Ton zusammenbleiben
+- Zweimal Zurück auf der Startseite beendet die App
+- Größere Kacheln auf der Startseite, bequemere Ordnerauswahl auf dem NAS
+- Von den Knöpfen im Player führt „hoch“ zurück zur Zeitleiste
+
 ## 1.3.1
 
 - Meine Videos zeigt Cover aus deinen NAS-Ordnern, auch aus „Cover“-Unterordnern und Staffeln, sonst aus dem Internet

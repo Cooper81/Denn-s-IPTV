@@ -21,6 +21,7 @@ import '../../data/download/size_lookup.dart';
 import '../downloads/download_button.dart';
 import '../downloads/download_providers.dart';
 import '../downloads/downloads_screen.dart' show sizeText;
+import '../player/resume_dialog.dart';
 import 'episode_title.dart';
 import 'poster_card.dart';
 import 'vod_info.dart';
@@ -145,15 +146,17 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
         details.seasons.where((s) => s.number == number).firstOrNull ??
         details.seasons.firstOrNull;
 
-    void play(XtreamEpisode episode, Duration startAt) => unawaited(
-      ref.playEpisode(
+    Future<void> play(XtreamEpisode episode, Duration position) async {
+      final startAt = await askResume(context, position);
+      if (startAt == null || !mounted) return;
+      await ref.playEpisode(
         context,
         widget.series,
         details,
         episode,
         startAt: startAt,
-      ),
-    );
+      );
+    }
 
     final buttons = [
       if (upNext != null)

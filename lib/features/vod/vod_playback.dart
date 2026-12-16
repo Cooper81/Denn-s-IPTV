@@ -148,17 +148,22 @@ extension PlayVod on WidgetRef {
   }
 
   /// Setzt einen Eintrag aus "Weitersehen" fort.
-  Future<void> resume(BuildContext context, WatchEntry entry) async {
+  Future<void> resume(
+    BuildContext context,
+    WatchEntry entry, {
+    bool fromStart = false,
+  }) async {
     final session = read(currentSessionProvider);
     if (session == null) return;
     final item = WatchedItem.fromEntry(entry);
+    final position = fromStart ? Duration.zero : entry.position;
     final seriesId = entry.seriesId;
     PlaybackRequest? request;
     if (seriesId == null) {
       request = PlaybackRequest.movie(
         session.credentials,
         item,
-        startAt: entry.position,
+        startAt: position,
       );
     } else {
       // Die Folgenliste braucht nur die automatische nächste Folge. Ist sie
@@ -177,7 +182,7 @@ extension PlayVod on WidgetRef {
             seriesId: seriesId,
             seriesTitle: entry.title,
             image: entry.image,
-            startAt: entry.position,
+            startAt: position,
           );
         }
       } on XtreamException {
@@ -186,7 +191,7 @@ extension PlayVod on WidgetRef {
       request ??= PlaybackRequest.episode(
         session.credentials,
         item,
-        startAt: entry.position,
+        startAt: position,
       );
     }
     if (!context.mounted) return;

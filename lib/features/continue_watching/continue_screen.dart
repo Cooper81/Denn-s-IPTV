@@ -25,7 +25,7 @@ Future<void> openContinueWatching(BuildContext context) => Navigator.push(
   MaterialPageRoute<void>(builder: (_) => const ContinueScreen()),
 );
 
-enum _Choice { resume, details, remove }
+enum _Choice { resume, restart, details, remove }
 
 /// Angefangene Filme und Serien, zuletzt Gesehenes zuerst.
 class ContinueScreen extends ConsumerWidget {
@@ -114,6 +114,12 @@ class ContinueScreen extends ConsumerWidget {
                   autofocus: true,
                   onPressed: () => Navigator.pop(context, _Choice.resume),
                 ),
+                if (entry.isStarted)
+                  AppButton(
+                    label: tr('Von Anfang'),
+                    icon: Icons.replay_rounded,
+                    onPressed: () => Navigator.pop(context, _Choice.restart),
+                  ),
                 AppButton(
                   label: entry.seriesId == null
                       ? tr('Zum Film')
@@ -136,6 +142,8 @@ class ContinueScreen extends ConsumerWidget {
     switch (choice) {
       case _Choice.resume:
         unawaited(ref.resume(context, entry));
+      case _Choice.restart:
+        unawaited(ref.resume(context, entry, fromStart: true));
       case _Choice.details:
         await _openDetails(context, ref, entry);
       case _Choice.remove:

@@ -88,6 +88,10 @@ class MediaKitEngine extends PlayerEngine {
     buffered.value = Duration.zero;
     tracks.value = const MediaTracks();
     unawaited(_player.setRate(1));
+    await setAudioDelay(Duration.zero);
+    // Vom NAS darf der Decoder Bilder auslassen, damit das Bild dem Ton folgt,
+    // statt immer weiter zurückzufallen.
+    await _set('framedrop', uri.host == '127.0.0.1' ? 'decoder+vo' : 'vo');
     // Eine feste Spurnummer gälte sonst auch für den nächsten Titel.
     await _set('aid', 'auto');
     await _set('alang', languageCodes(settings.audioLanguage).join(','));
@@ -190,6 +194,12 @@ class MediaKitEngine extends PlayerEngine {
 
   @override
   Future<void> setSpeed(double speed) => _player.setRate(speed);
+
+  @override
+  Future<void> setAudioDelay(Duration delay) async {
+    await super.setAudioDelay(delay);
+    await _set('audio-delay', '${delay.inMilliseconds / 1000}');
+  }
 
   @override
   Widget buildVideo(BoxFit fit) => Video(

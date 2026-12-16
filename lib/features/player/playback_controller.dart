@@ -203,6 +203,7 @@ class PlaybackController extends ChangeNotifier {
     _position = current;
     position.value = current;
     _tracker?.update(_position, _duration);
+    _request.onProgress?.call(_position, _duration);
   }
 
   void _watch() {
@@ -226,6 +227,7 @@ class PlaybackController extends ChangeNotifier {
     _cancelTimers();
     _accepting = false;
     unawaited(_tracker?.finish());
+    _request.onProgress?.call(_duration, _duration);
     _phase = PlaybackPhase.ended;
     _nextIn = nextDelay;
     if (_next != null && _settings.autoNext) {

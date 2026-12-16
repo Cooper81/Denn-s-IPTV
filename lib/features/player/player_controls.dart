@@ -43,6 +43,7 @@ class PlayerControls extends ConsumerWidget {
     required this.isDesktop,
     required this.isFullscreen,
     required this.onBack,
+    required this.onStop,
     required this.onToggleFullscreen,
     required this.onToggleMute,
     required this.onInteraction,
@@ -59,6 +60,9 @@ class PlayerControls extends ConsumerWidget {
   final bool isDesktop;
   final bool isFullscreen;
   final VoidCallback onBack;
+
+  /// Beendet die Wiedergabe und schließt den Player.
+  final VoidCallback onStop;
   final VoidCallback onToggleFullscreen;
   final VoidCallback onToggleMute;
 
@@ -164,6 +168,12 @@ class PlayerControls extends ConsumerWidget {
                   label: controller.isPaused ? tr('Weiter') : tr('Pause'),
                   onTap: controller.togglePause,
                 ),
+                if (!controller.request.isLive)
+                  _ControlButton(
+                    icon: Icons.stop_rounded,
+                    label: tr('Stopp'),
+                    onTap: onStop,
+                  ),
                 if (controller.canZap && !isTv) ...[
                   _ControlButton(
                     icon: Icons.keyboard_arrow_down_rounded,
@@ -187,6 +197,12 @@ class PlayerControls extends ConsumerWidget {
                     icon: Icons.multitrack_audio_rounded,
                     label: tr('Ton'),
                     onTap: pick(() => _pickAudio(context, tracks)),
+                  ),
+                if (!controller.request.isLive)
+                  _ControlButton(
+                    icon: Icons.av_timer_rounded,
+                    label: tr('Ton-Versatz'),
+                    onTap: pick(() => _pickAudioDelay(context)),
                   ),
                 if (tracks.subtitles.isNotEmpty)
                   _ControlButton(
@@ -337,6 +353,39 @@ class PlayerControls extends ConsumerWidget {
       ),
     );
     if (format != null) controller.setFormat(format);
+  }
+
+  Future<void> _pickAudioDelay(BuildContext context) async {
+    final delay = await onDialog(
+      () => choose(
+        context,
+        title: tr('Ton-Versatz'),
+        selected: engine.audioDelay.inMilliseconds,
+        options: {
+          for (final ms in const [
+            -1000,
+            -600,
+            -400,
+            -200,
+            -100,
+            0,
+            100,
+            200,
+            400,
+            600,
+            1000,
+          ])
+            ms: ms == 0
+                ? tr('Ohne Versatz')
+                : ms < 0
+                ? tr('Ton {0} ms früher', [-ms])
+                : tr('Ton {0} ms später', [ms]),
+        },
+      ),
+    );
+    if (delay != null) {
+      await engine.setAudioDelay(Duration(milliseconds: delay));
+    }
   }
 
   static String _speedText(double speed) =>

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_theme.dart';
@@ -73,80 +75,91 @@ class DashboardTile extends StatelessWidget {
           Center(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Stack(
-                      alignment: Alignment.center,
+              child: LayoutBuilder(
+                builder: (context, box) => FittedBox(
+                  fit: BoxFit.scaleDown,
+                  // In hohen, breiten Kacheln wächst der Inhalt mit, in allen
+                  // gleich stark.
+                  child: Transform.scale(
+                    scale: math
+                        .min(box.maxHeight / 170, box.maxWidth / 230)
+                        .clamp(1.0, 1.5),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        // Leuchten hinter dem Symbol.
-                        Icon(
-                          icon,
-                          size: 56,
-                          color: accent.withValues(alpha: 0.9),
-                          shadows: [
-                            Shadow(
-                              color: accent.withValues(alpha: 0.7),
-                              blurRadius: 28,
+                        Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            // Leuchten hinter dem Symbol.
+                            Icon(
+                              icon,
+                              size: 56,
+                              color: accent.withValues(alpha: 0.9),
+                              shadows: [
+                                Shadow(
+                                  color: accent.withValues(alpha: 0.7),
+                                  blurRadius: 28,
+                                ),
+                              ],
                             ),
+                            GradientMask(
+                              gradient: _gradient,
+                              child: Icon(icon, size: 56, color: Colors.white),
+                            ),
+                            if (loading)
+                              const Positioned(
+                                top: 0,
+                                right: -26,
+                                child: SizedBox.square(
+                                  dimension: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                ),
+                              ),
                           ],
                         ),
-                        GradientMask(
-                          gradient: _gradient,
-                          child: Icon(icon, size: 56, color: Colors.white),
+                        const SizedBox(height: 10),
+                        Text(
+                          title.toUpperCase(),
+                          maxLines: 1,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 20,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 4,
+                          ),
                         ),
-                        if (loading)
-                          const Positioned(
-                            top: 0,
-                            right: -26,
-                            child: SizedBox.square(
-                              dimension: 16,
-                              child: CircularProgressIndicator(strokeWidth: 2),
+                        if (subtitle case final subtitle?)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Text(
+                              subtitle,
+                              maxLines: 1,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                color: AppColors.textMuted,
+                                fontSize: 13,
+                                letterSpacing: 0.6,
+                              ),
+                            ),
+                          ),
+                        if (detail case final detail?)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Text(
+                              detail,
+                              maxLines: 1,
+                              style: TextStyle(
+                                color: accent,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
                       ],
                     ),
-                    const SizedBox(height: 10),
-                    Text(
-                      title.toUpperCase(),
-                      maxLines: 1,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 20,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 4,
-                      ),
-                    ),
-                    if (subtitle case final subtitle?)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: Text(
-                          subtitle,
-                          maxLines: 1,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: AppColors.textMuted,
-                            fontSize: 13,
-                            letterSpacing: 0.6,
-                          ),
-                        ),
-                      ),
-                    if (detail case final detail?)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: Text(
-                          detail,
-                          maxLines: 1,
-                          style: TextStyle(
-                            color: accent,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -180,7 +193,7 @@ class DashboardTile extends StatelessWidget {
   }
 
   Widget _buildSmall() => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
     child: Row(
       children: [
         DecoratedBox(
@@ -193,8 +206,14 @@ class DashboardTile extends StatelessWidget {
             child: Icon(icon, size: 22, color: Colors.white),
           ),
         ),
-        const SizedBox(width: 14),
-        Expanded(child: _title(17)),
+        const SizedBox(width: 10),
+        Expanded(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: _title(17),
+          ),
+        ),
       ],
     ),
   );

@@ -1,5 +1,13 @@
 /// Englische Texte. Der Schlüssel ist der deutsche Text aus dem Code.
 const english = <String, String>{
+  'Wo möchtest du weitermachen?': 'Where do you want to continue?',
+  'Stopp': 'Stop',
+  'Ton-Versatz': 'Audio delay',
+  'Ohne Versatz': 'No delay',
+  'Ton {0} ms früher': 'Audio {0} ms earlier',
+  'Ton {0} ms später': 'Audio {0} ms later',
+  'Noch einmal Zurück, um die App zu beenden':
+      'Press Back again to close the app',
   'Zum Umbenennen oder Entfernen einen Ordner oben antippen':
       'To rename or remove a folder, tap it above',
   'Name für den Ordner': 'Name for the folder',

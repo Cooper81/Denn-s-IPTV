@@ -12,6 +12,7 @@ import '../../data/providers.dart';
 import '../../data/repositories/user_data_repository.dart';
 import '../catalog/catalog_providers.dart';
 import '../player/playback.dart';
+import '../player/resume_dialog.dart';
 import '../nas/nas_providers.dart';
 import 'download_folder.dart';
 
@@ -95,7 +96,6 @@ extension DownloadActions on WidgetRef {
     } else {
       uri = Uri.file((await manager.fileOf(entry)).path);
     }
-    if (!context.mounted) return;
     final item = entry.kind == MediaKind.movie
         ? WatchedItem.movie(
             itemId: entry.itemId,
@@ -117,10 +117,23 @@ extension DownloadActions on WidgetRef {
             extension: entry.extension,
             image: entry.image,
           );
+    final progress = item == null
+        ? null
+        : await read(currentSessionProvider)?.userData
+              .progressOf(item.kind, item.itemId);
+    if (!context.mounted) return;
+    final startAt = await askResume(
+      context,
+      progress != null && progress.isStarted
+          ? progress.position
+          : Duration.zero,
+    );
+    if (startAt == null || !context.mounted) return;
     await read(playbackLauncherProvider)(
       context,
       PlaybackRequest(
         uri: uri,
+        startAt: startAt,
         title: entry.title,
         subtitle: entry.subtitle,
         isLive: false,

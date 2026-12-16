@@ -316,6 +316,11 @@ class _PlayerState extends ConsumerState<_Player> {
 
     if (!onSurface) {
       _reveal();
+      // Aus der Leiste führt „hoch“ zurück zur Zeitleiste.
+      if (key == LogicalKeyboardKey.arrowUp) {
+        _surface.requestFocus();
+        return true;
+      }
       // Unter und über der Leiste liegt nichts Anwählbares.
       return key == LogicalKeyboardKey.arrowUp ||
           key == LogicalKeyboardKey.arrowDown;
@@ -530,6 +535,7 @@ class _PlayerState extends ConsumerState<_Player> {
                   isDesktop: _isDesktop,
                   isFullscreen: _fullscreen,
                   onBack: () => Navigator.pop(context),
+                  onStop: () => Navigator.pop(context),
                   onToggleFullscreen: _toggleFullscreen,
                   onToggleMute: _toggleMute,
                   onInteraction: _scheduleHide,
