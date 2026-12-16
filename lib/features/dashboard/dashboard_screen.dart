@@ -1,6 +1,7 @@
 import '../../core/l10n/l10n.dart';
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -92,12 +93,16 @@ class _Header extends StatelessWidget {
     final wide = width >= 900;
     return Row(
       children: [
-        const AppLogo(size: 48),
-        const SizedBox(width: 12),
-        const Expanded(
+        // Groß genug, dass man den Namen im Logo lesen kann.
+        Expanded(
           child: Align(
             alignment: Alignment.centerLeft,
-            child: AppWordmark(size: 22),
+            child: AppLogo(
+              // Auf kleinen Bildschirmen brauchen die Kacheln den Platz.
+              size: width >= 600 && MediaQuery.sizeOf(context).height >= 500
+                  ? 96
+                  : 64,
+            ),
           ),
         ),
         if (wide) ...[const Clock(), const SizedBox(width: 16)],
@@ -396,10 +401,11 @@ class _Tiles extends ConsumerWidget {
         // Die Kacheln bleiben handlich und stehen in der Mitte, auch auf
         // hohen Bildschirmen. Auf flachen wird gescrollt.
         final tileWidth = (constraints.maxWidth - 2 * _gap - 20) / 3;
-        final large = (tileWidth * 0.5).clamp(
-          120.0,
-          constraints.maxHeight * 0.5,
-        );
+        // Auf sehr flachen Bildschirmen gilt die halbe Höhe auch unter 120.
+        final double limit = constraints.maxHeight * 0.5;
+        final large = (tileWidth * 0.5)
+            .clamp(math.min(120.0, limit), limit)
+            .toDouble();
         final small = (constraints.maxHeight * 0.13).clamp(60.0, 78.0);
         return SingleChildScrollView(
           child: ConstrainedBox(

@@ -2,6 +2,10 @@
 
 Jeder Abschnitt heißt wie die Version. Der Text daraus erscheint im Update-Fenster und auf der Release-Seite.
 
+## 1.2.1
+
+Bugfixes
+
 ## 1.2.0
 
 - Sprache wählbar: Deutsch oder Englisch, auch schon beim ersten Anmelden

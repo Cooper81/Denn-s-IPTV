@@ -62,7 +62,7 @@ flutter:
   uses-material-design: true
   assets:
     - LICENSE
-    - assets/branding/icon_256.png
+    - assets/branding/logo.png
 
 flutter_launcher_icons:
   image_path: assets/branding/icon_1024.png
@@ -72,8 +72,8 @@ flutter_launcher_icons:
   adaptive_icon_foreground: assets/branding/icon_foreground.png
   ios: true
   remove_alpha_ios: true
+  # Das Windows-Symbol mit allen Größen schreibt tool/make_branding_test.dart.
   windows:
-    generate: true
-    icon_size: 256
+    generate: false
   macos:
     generate: true

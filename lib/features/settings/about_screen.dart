@@ -47,9 +47,8 @@ class AboutScreen extends ConsumerWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const AppLogo(size: 88),
-                const SizedBox(height: 14),
-                const AppWordmark(size: 28),
+                const AppLogo(size: 160),
+                const SizedBox(height: 8),
                 Text(
                   version == null ? '' : tr('Version {0}', [version]),
                   style: muted,

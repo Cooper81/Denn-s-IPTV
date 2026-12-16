@@ -115,7 +115,7 @@ class _Root extends ConsumerWidget {
       ),
       (AsyncData(), AsyncData(value: [])) => const LoginScreen(),
       (AsyncData(), AsyncData(:final value)) => ProfilesScreen(profiles: value),
-      _ => AppPage(child: Center(child: AppLogo(size: 96))),
+      _ => AppPage(child: Center(child: AppLogo(size: 200))),
     };
   }
 }

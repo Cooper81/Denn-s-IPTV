@@ -281,9 +281,8 @@ class _Welcome extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const AppLogo(size: 128),
-        const SizedBox(height: 20),
-        const AppWordmark(size: 34),
+        // Der Name steht im Logo selbst.
+        const AppLogo(size: 260),
         const SizedBox(height: 14),
         GlassPanel(
           borderRadius: const BorderRadius.all(Radius.circular(20)),

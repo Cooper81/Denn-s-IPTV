@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/logo.svg" alt="Logo von Denn's IPTV" width="140">
+<img src="assets/branding/icon_256.png" alt="Logo von Denn's IPTV" width="220">
 
 # Denn's IPTV
 
