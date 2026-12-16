@@ -15,11 +15,11 @@ Bedienbar mit der Fernbedienung, leicht genug für schwache Fire TV Sticks.
 [![Downloads](https://img.shields.io/github/downloads/Cooper81/Denn-s-IPTV/total?style=flat-square&label=Downloads&color=5EEAD4)](https://github.com/Cooper81/Denn-s-IPTV/releases)
 [![Lizenz: MIT](https://img.shields.io/badge/Lizenz-MIT-C084FC?style=flat-square)](LICENSE)
 
-**[🌐 Zur Homepage](https://cooper81.github.io/Denn-s-IPTV/)** · [⬇️ Download](https://github.com/Cooper81/Denn-s-IPTV/releases/latest) · [📝 Was ist neu?](CHANGELOG.md) · [🐞 Fehler melden](https://github.com/Cooper81/Denn-s-IPTV/issues)
+**[<img src="docs/icons/ueberall.png" width="18" height="18" align="top" alt=""> Zur Homepage](https://cooper81.github.io/Denn-s-IPTV/)** · [<img src="docs/icons/download.png" width="18" height="18" align="top" alt=""> Download](https://github.com/Cooper81/Denn-s-IPTV/releases/latest) · [<img src="docs/icons/neu.png" width="18" height="18" align="top" alt=""> Was ist neu?](CHANGELOG.md) · [<img src="docs/icons/fehler.png" width="18" height="18" align="top" alt=""> Fehler melden](https://github.com/Cooper81/Denn-s-IPTV/issues)
 
 </div>
 
-## 🖼️ So sieht es aus
+## <img src="docs/icons/bilder.png" width="28" height="28" align="top" alt=""> So sieht es aus
 
 Bilder mit erfundenen Beispieldaten, aufgenommen am Computer.
 
@@ -37,43 +37,43 @@ Bilder mit erfundenen Beispieldaten, aufgenommen am Computer.
   </tr>
 </table>
 
-## ✨ Funktionen
+## <img src="docs/icons/funktionen.png" width="28" height="28" align="top" alt=""> Funktionen
 
 Alles, was man für den Alltag braucht, ohne Ballast.
 
 | | |
 | --- | --- |
-| 📺 **Live-TV mit Vorschau** | Kategorien, Senderliste und Sendersuche. Erstes OK zeigt eine Vorschau, zweites OK das Vollbild. |
-| 🗓️ **TV-Guide** | Programmübersicht mit Wechsel der Tage und Aufzeichnungen, wenn dein Anbieter Catch-up bietet. |
-| 🎬 **Filme und Serien** | Stöbern, Favoriten und „Weitersehen“ mit gemerkter Position. Nächste Folge startet von selbst. |
-| 🎮 **Komplett per D-Pad** | Jede Funktion ist mit der Fernbedienung erreichbar. Auch Maus, Tastatur und Touch funktionieren. |
-| 🔲 **Multiview** | Zwei oder vier Sender gleichzeitig, der Ton kommt vom gewählten Bild. |
-| ⬇️ **Downloads** | Filme, Folgen und ganze Staffeln offline speichern, anhalten und fortsetzen. |
-| ⏺️ **Aufnahmen** | Sendungen im TV-Guide vormerken oder sofort aufnehmen, solange die App offen ist. |
-| 🗄️ **NAS-Mediathek** | Eigene Videos von einem NAS oder PC im Heimnetz (SMB) abspielen. |
-| ⭐ **Ordner für Favoriten** | Eigene Ordner für Sender, Filme und Serien, mit Sichern und Einspielen. |
-| 👤 **Mehrere Profile** | Beliebig viele Zugänge. Zugangsdaten liegen verschlüsselt auf dem Gerät. |
-| 🔒 **Kindersicherung** | Kategorien ausblenden oder mit PIN sperren. |
-| 🪶 **Leicht** | Wenig Arbeitsspeicher, statischer Hintergrund und ein sparsamer Puffer für Fire TV Sticks. |
-| 🗣️ **Deutsch und Englisch** | Sprache und Uhrzeit (24 oder 12 Stunden) wählbar, schon beim ersten Anmelden. |
-| 🌍 **Überall** | Fire TV, Android TV, Android-Handys, Windows und Linux. |
+| <img src="docs/icons/live.png" width="22" height="22" align="top" alt=""> **Live-TV mit Vorschau** | Kategorien, Senderliste und Sendersuche. Erstes OK zeigt eine Vorschau, zweites OK das Vollbild. |
+| <img src="docs/icons/guide.png" width="22" height="22" align="top" alt=""> **TV-Guide** | Programmübersicht mit Wechsel der Tage und Aufzeichnungen, wenn dein Anbieter Catch-up bietet. |
+| <img src="docs/icons/filme.png" width="22" height="22" align="top" alt=""> **Filme und Serien** | Stöbern, Favoriten und „Weitersehen“ mit gemerkter Position. Nächste Folge startet von selbst. |
+| <img src="docs/icons/dpad.png" width="22" height="22" align="top" alt=""> **Komplett per D-Pad** | Jede Funktion ist mit der Fernbedienung erreichbar. Auch Maus, Tastatur und Touch funktionieren. |
+| <img src="docs/icons/multiview.png" width="22" height="22" align="top" alt=""> **Multiview** | Zwei oder vier Sender gleichzeitig, der Ton kommt vom gewählten Bild. |
+| <img src="docs/icons/downloads.png" width="22" height="22" align="top" alt=""> **Downloads** | Filme, Folgen und ganze Staffeln offline speichern, anhalten und fortsetzen. |
+| <img src="docs/icons/aufnahmen.png" width="22" height="22" align="top" alt=""> **Aufnahmen** | Sendungen im TV-Guide vormerken oder sofort aufnehmen, solange die App offen ist. |
+| <img src="docs/icons/nas.png" width="22" height="22" align="top" alt=""> **NAS-Mediathek** | Eigene Videos von einem NAS oder PC im Heimnetz (SMB) abspielen. |
+| <img src="docs/icons/favoriten.png" width="22" height="22" align="top" alt=""> **Ordner für Favoriten** | Eigene Ordner für Sender, Filme und Serien, mit Sichern und Einspielen. |
+| <img src="docs/icons/profile.png" width="22" height="22" align="top" alt=""> **Mehrere Profile** | Beliebig viele Zugänge. Zugangsdaten liegen verschlüsselt auf dem Gerät. |
+| <img src="docs/icons/sperre.png" width="22" height="22" align="top" alt=""> **Kindersicherung** | Kategorien ausblenden oder mit PIN sperren. |
+| <img src="docs/icons/leicht.png" width="22" height="22" align="top" alt=""> **Leicht** | Wenig Arbeitsspeicher, statischer Hintergrund und ein sparsamer Puffer für Fire TV Sticks. |
+| <img src="docs/icons/sprache.png" width="22" height="22" align="top" alt=""> **Deutsch und Englisch** | Sprache und Uhrzeit (24 oder 12 Stunden) wählbar, schon beim ersten Anmelden. |
+| <img src="docs/icons/ueberall.png" width="22" height="22" align="top" alt=""> **Überall** | Fire TV, Android TV, Android-Handys, Windows und Linux. |
 
-## ⬇️ Download
+## <img src="docs/icons/download.png" width="28" height="28" align="top" alt=""> Download
 
 Die aktuelle Version findest du unter [Releases](https://github.com/Cooper81/Denn-s-IPTV/releases/latest).
 
 | Gerät | Datei im Release |
 | --- | --- |
-| 📺 Fire TV Stick, Android TV | `…-android-armeabi-v7a.apk` |
-| 📱 Aktuelle Android-Smartphones | `…-android-arm64-v8a.apk` |
-| 🪟 Windows | `…-windows-x64-setup.exe` oder `…-windows-x64.zip` |
-| 🐧 Linux | `…-linux-x86_64.AppImage` |
+| <img src="docs/icons/firetv.png" width="22" height="22" align="top" alt=""> Fire TV Stick, Android TV | `…-android-armeabi-v7a.apk` |
+| <img src="docs/icons/handy.png" width="22" height="22" align="top" alt=""> Aktuelle Android-Smartphones | `…-android-arm64-v8a.apk` |
+| <img src="docs/icons/windows.png" width="22" height="22" align="top" alt=""> Windows | `…-windows-x64-setup.exe` oder `…-windows-x64.zip` |
+| <img src="docs/icons/linux.png" width="22" height="22" align="top" alt=""> Linux | `…-linux-x86_64.AppImage` |
 
 Prüfsummen stehen in `SHA256SUMS.txt` im Release.
 Fire-TV-Geräte mit Vega OS führen keine Android-Apps aus und werden nicht unterstützt.
 Für iOS und macOS gibt es keine fertigen Downloads, weil dafür ein Apple-Entwicklerkonto nötig ist.
 
-## 📺 Auf dem Fire TV installieren
+## <img src="docs/icons/firetv.png" width="28" height="28" align="top" alt=""> Auf dem Fire TV installieren
 
 Die App kommt nicht aus dem Amazon-Store, du installierst die APK selbst.
 
@@ -82,12 +82,12 @@ Die App kommt nicht aus dem Amazon-Store, du installierst die APK selbst.
 3. Öffne in Downloader die Adresse `github.com/Cooper81/Denn-s-IPTV/releases/latest` und lade die **32-Bit-APK** herunter.
 4. Installieren, öffnen, Zugangsdaten deines Anbieters eingeben. Fertig.
 
-## ℹ️ Gut zu wissen
+## <img src="docs/icons/hinweis.png" width="28" height="28" align="top" alt=""> Gut zu wissen
 
 Denn's IPTV ist nur ein Player. Es enthält keine Sender, Filme oder Zugänge. Du brauchst einen eigenen Xtream-Codes-Zugang eines Anbieters, zu dessen Nutzung du berechtigt bist.
 Es gibt weder Werbung noch Tracking: Die App spricht nur mit deinem Anbieter und fragt bei GitHub nach neuen Versionen.
 
-## 🛠️ Für Entwickler
+## <img src="docs/icons/entwickler.png" width="28" height="28" align="top" alt=""> Für Entwickler
 
 <details>
 <summary>Projektstruktur, Build, Signaturschlüssel und Release</summary>

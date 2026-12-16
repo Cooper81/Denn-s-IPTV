@@ -32,11 +32,12 @@
   .btns{display:flex;flex-wrap:wrap;gap:12px}
   section{padding:40px 0}
   h2{font-size:28px;margin:0 0 8px;display:flex;align-items:center;gap:12px}
-  h2::before{content:"";width:5px;height:26px;border-radius:3px;background:linear-gradient(var(--cyan),var(--violet))}
   .sub{color:var(--muted);margin:0 0 24px}
   .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
   .card{background:var(--glass);border:1px solid var(--line);border-radius:20px;padding:20px}
-  .card h3{margin:0 0 6px;font-size:18px}
+  .card h3{margin:0 0 8px;font-size:18px;display:flex;align-items:center;gap:10px}
+  .card h3 .ic{width:30px;height:30px}
+  h2 .ic{width:36px;height:36px}
   .card p{margin:0;color:var(--muted);font-size:15px}
   .dl{display:flex;flex-direction:column;gap:10px}
   .best{background:var(--glass);border:1px solid var(--violet);border-radius:20px;padding:22px;margin-bottom:22px;display:flex;flex-direction:column;align-items:flex-start;gap:12px;box-shadow:0 0 40px rgba(139,92,246,.2)}
@@ -78,7 +79,7 @@
   </div>
 
   <section id="bilder">
-    <h2>🖼️ So sieht es aus</h2>
+    <h2><img class="ic" src="icons/bilder.png" alt="">So sieht es aus</h2>
     <p class="sub">Bilder mit erfundenen Beispieldaten, aufgenommen am Computer.</p>
     <div class="shots">
       <figure><a href="screenshots/startseite.png"><img src="screenshots/startseite.png" alt="Startseite mit Live-TV, Filmen und Serien" loading="lazy"></a><figcaption>Startseite</figcaption></figure>
@@ -90,28 +91,28 @@
   </section>
 
   <section id="funktionen">
-    <h2>✨ Funktionen</h2>
+    <h2><img class="ic" src="icons/funktionen.png" alt="">Funktionen</h2>
     <p class="sub">Alles, was man für den Alltag braucht, ohne Ballast.</p>
     <div class="grid">
-      <div class="card"><h3>📺 Live-TV mit Vorschau</h3><p>Kategorien, Senderliste und Sendersuche. Erstes OK zeigt eine Vorschau, zweites OK das Vollbild.</p></div>
-      <div class="card"><h3>🗓️ TV-Guide</h3><p>Programmübersicht mit Wechsel der Tage und Aufzeichnungen, wenn dein Anbieter Catch-up bietet.</p></div>
-      <div class="card"><h3>🎬 Filme und Serien</h3><p>Stöbern, Favoriten und „Weitersehen“ mit gemerkter Position. Nächste Folge startet von selbst.</p></div>
-      <div class="card"><h3>🎮 Komplett per D-Pad</h3><p>Jede Funktion ist mit der Fernbedienung erreichbar. Auch Maus, Tastatur und Touch funktionieren.</p></div>
-      <div class="card"><h3>🔲 Multiview</h3><p>Zwei oder vier Sender gleichzeitig, der Ton kommt vom gewählten Bild.</p></div>
-      <div class="card"><h3>⬇️ Downloads</h3><p>Filme, Folgen und ganze Staffeln offline speichern, anhalten und fortsetzen.</p></div>
-      <div class="card"><h3>⏺️ Aufnahmen</h3><p>Sendungen im TV-Guide vormerken oder sofort aufnehmen, solange die App offen ist.</p></div>
-      <div class="card"><h3>🗄️ NAS-Mediathek</h3><p>Eigene Videos von einem NAS oder PC im Heimnetz (SMB) abspielen.</p></div>
-      <div class="card"><h3>⭐ Ordner für Favoriten</h3><p>Eigene Ordner für Sender, Filme und Serien, mit Sichern und Einspielen.</p></div>
-      <div class="card"><h3>👤 Mehrere Profile</h3><p>Beliebig viele Zugänge. Zugangsdaten liegen verschlüsselt auf dem Gerät.</p></div>
-      <div class="card"><h3>🔒 Kindersicherung</h3><p>Kategorien ausblenden oder mit PIN sperren.</p></div>
-      <div class="card"><h3>🪶 Leicht</h3><p>Wenig Arbeitsspeicher, statischer Hintergrund und ein sparsamer Puffer für Fire TV Sticks.</p></div>
-      <div class="card"><h3>🗣️ Deutsch und Englisch</h3><p>Sprache und Uhrzeit (24 oder 12 Stunden) wählbar, schon beim ersten Anmelden.</p></div>
-      <div class="card"><h3>🌍 Überall</h3><p>Fire TV, Android TV, Android-Handys, Windows und Linux.</p></div>
+      <div class="card"><h3><img class="ic" src="icons/live.png" alt="">Live-TV mit Vorschau</h3><p>Kategorien, Senderliste und Sendersuche. Erstes OK zeigt eine Vorschau, zweites OK das Vollbild.</p></div>
+      <div class="card"><h3><img class="ic" src="icons/guide.png" alt="">TV-Guide</h3><p>Programmübersicht mit Wechsel der Tage und Aufzeichnungen, wenn dein Anbieter Catch-up bietet.</p></div>
+      <div class="card"><h3><img class="ic" src="icons/filme.png" alt="">Filme und Serien</h3><p>Stöbern, Favoriten und „Weitersehen“ mit gemerkter Position. Nächste Folge startet von selbst.</p></div>
+      <div class="card"><h3><img class="ic" src="icons/dpad.png" alt="">Komplett per D-Pad</h3><p>Jede Funktion ist mit der Fernbedienung erreichbar. Auch Maus, Tastatur und Touch funktionieren.</p></div>
+      <div class="card"><h3><img class="ic" src="icons/multiview.png" alt="">Multiview</h3><p>Zwei oder vier Sender gleichzeitig, der Ton kommt vom gewählten Bild.</p></div>
+      <div class="card"><h3><img class="ic" src="icons/downloads.png" alt="">Downloads</h3><p>Filme, Folgen und ganze Staffeln offline speichern, anhalten und fortsetzen.</p></div>
+      <div class="card"><h3><img class="ic" src="icons/aufnahmen.png" alt="">Aufnahmen</h3><p>Sendungen im TV-Guide vormerken oder sofort aufnehmen, solange die App offen ist.</p></div>
+      <div class="card"><h3><img class="ic" src="icons/nas.png" alt="">NAS-Mediathek</h3><p>Eigene Videos von einem NAS oder PC im Heimnetz (SMB) abspielen.</p></div>
+      <div class="card"><h3><img class="ic" src="icons/favoriten.png" alt="">Ordner für Favoriten</h3><p>Eigene Ordner für Sender, Filme und Serien, mit Sichern und Einspielen.</p></div>
+      <div class="card"><h3><img class="ic" src="icons/profile.png" alt="">Mehrere Profile</h3><p>Beliebig viele Zugänge. Zugangsdaten liegen verschlüsselt auf dem Gerät.</p></div>
+      <div class="card"><h3><img class="ic" src="icons/sperre.png" alt="">Kindersicherung</h3><p>Kategorien ausblenden oder mit PIN sperren.</p></div>
+      <div class="card"><h3><img class="ic" src="icons/leicht.png" alt="">Leicht</h3><p>Wenig Arbeitsspeicher, statischer Hintergrund und ein sparsamer Puffer für Fire TV Sticks.</p></div>
+      <div class="card"><h3><img class="ic" src="icons/sprache.png" alt="">Deutsch und Englisch</h3><p>Sprache und Uhrzeit (24 oder 12 Stunden) wählbar, schon beim ersten Anmelden.</p></div>
+      <div class="card"><h3><img class="ic" src="icons/ueberall.png" alt="">Überall</h3><p>Fire TV, Android TV, Android-Handys, Windows und Linux.</p></div>
     </div>
   </section>
 
   <section id="download">
-    <h2>⬇️ Download</h2>
+    <h2><img class="ic" src="icons/download.png" alt="">Download</h2>
     <p class="sub" id="ver">Aktuelle Version von GitHub.</p>
     <div class="best" id="best" hidden>
       <small id="bestLabel"></small>
@@ -130,7 +131,7 @@
   </section>
 
   <section id="firetv">
-    <h2>📺 Auf dem Fire TV installieren</h2>
+    <h2><img class="ic" src="icons/firetv.png" alt="">Auf dem Fire TV installieren</h2>
     <p class="sub">Die App kommt nicht aus dem Amazon-Store, du installierst die APK selbst.</p>
     <ol>
       <li><b>Einstellungen → Mein Fire TV → Entwickleroptionen:</b> „Apps unbekannter Herkunft“ erlauben (bei neueren Geräten für die Downloader-App).</li>
@@ -141,7 +142,7 @@
   </section>
 
   <section id="hinweis">
-    <h2>ℹ️ Gut zu wissen</h2>
+    <h2><img class="ic" src="icons/hinweis.png" alt="">Gut zu wissen</h2>
     <p class="sub">Denn's IPTV ist nur ein Player. Es enthält keine Sender, Filme oder Zugänge. Du brauchst einen eigenen Xtream-Codes-Zugang eines Anbieters, zu dessen Nutzung du berechtigt bist. Es gibt weder Werbung noch Tracking: Die App spricht nur mit deinem Anbieter und fragt bei GitHub nach neuen Versionen.</p>
   </section>
 
