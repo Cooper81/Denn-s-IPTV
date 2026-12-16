@@ -1,6 +1,7 @@
 import '../../core/l10n/l10n.dart';
 
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
@@ -105,7 +106,8 @@ class _PlayerState extends ConsumerState<_Player> {
     unawaited(
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky),
     );
-    if (!_isTv && !_isDesktop) {
+    // Android läuft laut Manifest immer im Querformat.
+    if (Platform.isIOS) {
       unawaited(
         SystemChrome.setPreferredOrientations(const [
           DeviceOrientation.landscapeLeft,
@@ -401,7 +403,7 @@ class _PlayerState extends ConsumerState<_Player> {
     _firstButton.dispose();
     if (_ownsFullscreen) unawaited(_window.set(false));
     unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
-    if (!_isTv && !_isDesktop) {
+    if (Platform.isIOS) {
       unawaited(SystemChrome.setPreferredOrientations(const []));
     }
     super.dispose();

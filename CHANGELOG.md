@@ -2,6 +2,10 @@
 
 Jeder Abschnitt heißt wie die Version. Der Text daraus erscheint im Update-Fenster und auf der Release-Seite.
 
+## 1.2.2
+
+- Die Android-App läuft jetzt immer im Querformat, wie auf dem Fernseher
+
 ## 1.2.1
 
 Bugfixes
