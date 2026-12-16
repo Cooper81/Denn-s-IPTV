@@ -10,9 +10,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
-import '../../core/widgets/app_button.dart';
-import '../../core/widgets/app_text_field.dart';
 import '../../core/widgets/choice_dialog.dart';
+import '../../core/widgets/text_dialog.dart';
 import '../../data/download/download_manager.dart';
 import '../../data/providers.dart';
 import '../nas/nas_folder_dialog.dart';
@@ -265,36 +264,12 @@ Future<String?> chooseDownloadFolder(
 }
 
 /// Fragt nach einem Ordnerpfad. `null` heißt abgebrochen.
-Future<String?> askFolderPath(BuildContext context, String current) {
-  final controller = TextEditingController(text: current);
-  return showDialog<String>(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: Text(tr('Pfad eingeben')),
-      content: SizedBox(
-        width: 420,
-        child: AppTextField(
-          controller: controller,
-          label: tr('Ordner'),
-          hint: Platform.isWindows ? r'D:\Videos' : '/pfad/zum/ordner',
-          icon: Icons.folder_open_rounded,
-          autofocus: true,
-          textInputAction: TextInputAction.done,
-          onSubmitted: () => Navigator.pop(context, controller.text),
-        ),
-      ),
-      actionsPadding: const EdgeInsets.all(20),
-      actions: [
-        AppButton(
-          label: tr('Abbrechen'),
-          onPressed: () => Navigator.pop(context),
-        ),
-        AppButton(
-          label: tr('Übernehmen'),
-          primary: true,
-          onPressed: () => Navigator.pop(context, controller.text),
-        ),
-      ],
-    ),
-  ).whenComplete(controller.dispose);
-}
+Future<String?> askFolderPath(BuildContext context, String current) => askText(
+  context,
+  title: tr('Pfad eingeben'),
+  label: tr('Ordner'),
+  icon: Icons.folder_open_rounded,
+  action: tr('Übernehmen'),
+  initial: current,
+  hint: Platform.isWindows ? r'D:\Videos' : '/pfad/zum/ordner',
+);

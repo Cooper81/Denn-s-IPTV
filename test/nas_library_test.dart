@@ -1,0 +1,238 @@
+import 'package:denns_iptv/data/nas/nas_client.dart';
+import 'package:denns_iptv/data/nas/nas_server.dart';
+import 'package:denns_iptv/data/repositories/settings_repository.dart';
+import 'package:denns_iptv/features/nas/nas_library.dart';
+import 'package:denns_iptv/features/nas/nas_providers.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'app_harness.dart';
+
+class _Nas implements NasClient {
+  static NasEntry _file(String path) => NasEntry(
+    name: path.split('/').last,
+    path: path,
+    isDirectory: false,
+    size: 1000,
+  );
+
+  static NasEntry _folder(String path) =>
+      NasEntry(name: path.split('/').last, path: path, isDirectory: true);
+
+  @override
+  Future<List<NasEntry>> list(String path) async => switch (path) {
+    '/Medien/Filme' => [
+      _file('/Medien/Filme/Der.Leuchtturm.2019.1080p.mkv'),
+      _file('/Medien/Filme/notiz.txt'),
+      _folder('/Medien/Filme/Urlaub'),
+      _folder('/Medien/Filme/IPTV Download'),
+    ],
+    '/Medien/Filme/Urlaub' => [_file('/Medien/Filme/Urlaub/Strand.mp4')],
+    '/Privat/Konzerte' => [_file('/Privat/Konzerte/Sommernacht.mp4')],
+    _ => const [],
+  };
+
+  @override
+  Future<int> sizeOf(String path) async => 1000;
+
+  @override
+  Stream<Uint8List> read(String path, int start, int end) =>
+      const Stream.empty();
+
+  @override
+  Future<void> close() async {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+Future<AppHarness> _start(
+  WidgetTester tester, {
+  bool library = true,
+  bool visible = true,
+}) async {
+  final app = await AppHarness.create(tester, size: const Size(1280, 720));
+  app.overrides.add(
+    nasClientFactoryProvider.overrideWithValue((_, _) async => _Nas()),
+  );
+  await app.addProfile('Anna');
+  final repository = NasRepository(SettingsRepository(app.db), app.passwords);
+  await app.complete(
+    repository.save(
+      const NasServer(
+        id: 0,
+        name: 'Heim-NAS',
+        host: 'nas.local',
+        username: 'anna',
+      ),
+      password: 'pw',
+    ),
+  );
+  if (library) {
+    final settings = SettingsRepository(app.db);
+    final server = (await tester.runAsync(repository.read))!.single;
+    await app.complete(
+      settings.write(
+        'nas.library',
+        '{"serverId":${server.id},"folder":"/Medien/Filme",'
+            '"visible":$visible}',
+      ),
+    );
+    await app.complete(
+      settings.write(
+        'download.nas',
+        '{"serverId":${server.id},'
+            '"movies":"/Medien/Filme/IPTV Download",'
+            '"series":"/Medien/Filme/IPTV Download"}',
+      ),
+    );
+  }
+  await app.start();
+  await app.waitForCatalog();
+  return app;
+}
+
+void main() {
+  test('Titel aus dem Dateinamen', () {
+    expect(
+      libraryTitle('Der.Leuchtturm.2019.1080p.BluRay.mkv'),
+      'Der Leuchtturm (2019)',
+    );
+    expect(libraryTitle('Sturm (1998).mp4'), 'Sturm (1998)');
+    expect(libraryTitle('Mein_Urlaub.720p.mkv'), 'Mein Urlaub');
+    expect(libraryTitle('2012.mkv'), '2012');
+    expect(libraryTitle('Kindergeburtstag.mov'), 'Kindergeburtstag');
+  });
+
+  testWidgets('Ohne Videoordner gibt es keine vierte Kachel', (tester) async {
+    await _start(tester, library: false);
+    expect(find.text('MEINE VIDEOS'), findsNothing);
+  });
+
+  testWidgets('Die Kachel erscheint erst, wenn man sie einschaltet', (
+    tester,
+  ) async {
+    final app = await _start(tester, visible: false);
+    expect(find.text('MEINE VIDEOS'), findsNothing);
+
+    await app.openSettings('DOWNLOADS');
+    const title = 'Kachel „Meine Videos“ auf der Startseite';
+    await app.waitFor(find.text(title));
+    Future<void> toggle() async {
+      await tester.ensureVisible(find.text(title));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text(title));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+
+    Future<void> home() async {
+      await app.press(LogicalKeyboardKey.escape);
+      await app.press(LogicalKeyboardKey.escape);
+      await app.waitForCatalog();
+    }
+
+    await toggle();
+    await home();
+    await app.waitFor(find.text('MEINE VIDEOS'));
+
+    await app.openSettings('DOWNLOADS');
+    await app.waitFor(find.text(title));
+    await toggle();
+    await home();
+    expect(find.text('MEINE VIDEOS'), findsNothing);
+  });
+
+  testWidgets('Vierte Kachel zeigt die eigenen Videos ohne Downloads', (
+    tester,
+  ) async {
+    final app = await _start(tester);
+    await app.waitFor(find.text('MEINE VIDEOS'));
+    await tester.tap(find.text('MEINE VIDEOS'));
+    await app.waitFor(find.text('Der Leuchtturm (2019)'));
+    expect(find.text('Urlaub'), findsOneWidget);
+    expect(find.text('IPTV Download'), findsNothing);
+    expect(find.textContaining('notiz'), findsNothing);
+
+    await tester.tap(find.text('Urlaub'));
+    await app.waitFor(find.text('Strand'));
+    await tester.tap(find.text('Strand'));
+    for (var i = 0; i < 20 && app.played.isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump();
+    }
+    expect(app.played.single.title, 'Strand');
+    expect(
+      app.played.single.uri.queryParameters['p'],
+      '/Medien/Filme/Urlaub/Strand.mp4',
+    );
+  });
+
+  testWidgets(
+    'Mehrere Ordner: oben auswählen, in den Einstellungen entfernen',
+    (tester) async {
+      final app = await _start(tester);
+      final settings = SettingsRepository(app.db);
+      await app.complete(
+        settings.write(
+          'nas.library',
+          '{"visible":true,"folders":['
+              '{"serverId":1,"folder":"/Medien/Filme","name":"Kino"},'
+              '{"serverId":1,"folder":"/Privat/Konzerte"}]}',
+        ),
+      );
+      // Neu starten, damit die geänderte Einstellung gelesen wird.
+      await tester.pumpWidget(const SizedBox());
+      await app.start();
+      await app.waitForCatalog();
+      await app.waitFor(find.text('2 Ordner'));
+
+      await tester.tap(find.text('MEINE VIDEOS'));
+      await app.waitFor(find.text('Der Leuchtturm (2019)'));
+      await tester.tap(find.text('Konzerte'));
+      await app.waitFor(find.text('Sommernacht'));
+      expect(find.text('Der Leuchtturm (2019)'), findsNothing);
+      // Mit eigenem Namen steht dieser in der Auswahl statt des Ordnernamens.
+      expect(find.text('Filme'), findsNothing);
+      await tester.tap(find.text('Kino'));
+      await app.waitFor(find.text('Der Leuchtturm (2019)'));
+      await app.press(LogicalKeyboardKey.escape);
+      await app.waitForCatalog();
+
+      await app.openSettings('DOWNLOADS');
+      await app.waitFor(find.text('Videoordner: Konzerte'));
+      Future<void> open(String title) async {
+        await tester.ensureVisible(find.text(title));
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.tap(find.text(title));
+      }
+
+      // Ein eigener Name ersetzt den Ordnernamen, leer kommt er zurück.
+      for (final (before, name, shown) in [
+        ('Konzerte', 'Live-Musik', 'Live-Musik'),
+        ('Live-Musik', '', 'Konzerte'),
+      ]) {
+        await open('Videoordner: $before');
+        await app.waitFor(find.text('Umbenennen'));
+        await tester.tap(find.text('Umbenennen'));
+        await app.waitFor(find.text('Name für den Ordner'));
+        await tester.enterText(find.byType(EditableText), name);
+        await tester.tap(find.text('Speichern'));
+        await app.waitFor(find.text('Videoordner: $shown'));
+      }
+
+      await open('Videoordner: Konzerte');
+      await app.waitFor(find.text('Entfernen'));
+      await tester.tap(find.text('Entfernen'));
+      await app.waitFor(find.textContaining('Die Dateien auf dem NAS bleiben'));
+      await tester.tap(find.text('Entfernen').last);
+      await app.waitGone(find.text('Videoordner: Konzerte'));
+      expect(find.text('Videoordner: Kino'), findsOneWidget);
+    },
+  );
+}

@@ -1,5 +1,21 @@
 /// Englische Texte. Der Schlüssel ist der deutsche Text aus dem Code.
 const english = <String, String>{
+  'Zum Umbenennen oder Entfernen einen Ordner oben antippen':
+      'To rename or remove a folder, tap it above',
+  'Name für den Ordner': 'Name for the folder',
+  'Name (optional)': 'Name (optional)',
+  'Zeigt die eigenen Videos aus Ordnern auf dem NAS':
+      'Shows your own videos from folders on the NAS',
+  'Videoordner: {0}': 'Video folder: {0}',
+  'Videoordner hinzufügen': 'Add video folder',
+  'Diesen Ordner gibt es schon.': 'This folder is already added.',
+  'Der Ordner erscheint nicht mehr bei „Meine Videos“. Die Dateien auf dem NAS bleiben.': 'The folder no longer appears in “My videos”. The files on the NAS remain.',
+  '{0} Ordner': '{0} folders',
+  'Kachel „Meine Videos“ auf der Startseite':
+      '“My videos” tile on the start page',
+  'Ordner für eigene Videos: {0}': 'Folder for own videos: {0}',
+  'Meine Videos': 'My videos',
+  'Vom eigenen NAS': 'From your own NAS',
   'Deutsch': 'German',
   'Folge {0}': 'Episode {0}',
   '192.168.1.20 oder nas.local': '192.168.1.20 or nas.local',

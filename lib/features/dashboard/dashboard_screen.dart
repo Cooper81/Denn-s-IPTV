@@ -24,6 +24,7 @@ import '../continue_watching/continue_screen.dart';
 import '../downloads/downloads_screen.dart';
 import '../epg/guide_screen.dart';
 import '../live/live_screen.dart';
+import '../nas/nas_library.dart';
 import '../search/search_screen.dart';
 import '../settings/settings_screen.dart';
 import '../update/update_dialog.dart';
@@ -352,6 +353,24 @@ class _Tiles extends ConsumerWidget {
       loading: sync.pending.contains(MediaKind.series),
       onTap: () => openVod(context, MediaKind.series),
     );
+    // Die vierte Kachel gibt es nur, wenn sie eingeschaltet ist.
+    final shown = ref.watch(nasLibraryProvider).value?.visible ?? false;
+    final shares = ref.watch(nasLibraryFoldersProvider);
+    final nas = !shown || shares.isEmpty
+        ? null
+        : DashboardTile(
+            title: tr('Meine Videos'),
+            subtitle: tr('Vom eigenen NAS'),
+            detail: shares.length == 1
+                ? shares.single.$1.name
+                : tr('{0} Ordner', [shares.length]),
+            icon: Icons.video_collection_rounded,
+            colors: const [Color(0xFFFB923C), Color(0xFFEA580C)],
+            large: true,
+            onTap: () => unawaited(openNasLibrary(context)),
+          );
+    final main = [live, movies, series, ?nas];
+
     void switchProfile() =>
         unawaited(ref.read(profileRepositoryProvider).signOut());
 
@@ -382,7 +401,7 @@ class _Tiles extends ConsumerWidget {
           return ListView(
             padding: padding,
             children: [
-              for (final tile in [live, movies, series]) ...[
+              for (final tile in main) ...[
                 SizedBox(height: 124, child: tile),
                 const SizedBox(height: _gap),
               ],
@@ -400,7 +419,9 @@ class _Tiles extends ConsumerWidget {
         }
         // Die Kacheln bleiben handlich und stehen in der Mitte, auch auf
         // hohen Bildschirmen. Auf flachen wird gescrollt.
-        final tileWidth = (constraints.maxWidth - 2 * _gap - 20) / 3;
+        final tileWidth =
+            (constraints.maxWidth - (main.length - 1) * _gap - 20) /
+            main.length;
         // Auf sehr flachen Bildschirmen gilt die halbe Höhe auch unter 120.
         final double limit = constraints.maxHeight * 0.5;
         final large = (tileWidth * 0.5)
@@ -424,9 +445,7 @@ class _Tiles extends ConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         spacing: _gap,
                         children: [
-                          Expanded(child: live),
-                          Expanded(child: movies),
-                          Expanded(child: series),
+                          for (final tile in main) Expanded(child: tile),
                         ],
                       ),
                     ),

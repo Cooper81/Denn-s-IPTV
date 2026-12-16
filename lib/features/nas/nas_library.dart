@@ -1,0 +1,593 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/l10n/l10n.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/widgets/app_button.dart';
+import '../../core/widgets/app_chip.dart';
+import '../../core/widgets/app_page.dart';
+import '../../core/widgets/choice_dialog.dart';
+import '../../core/widgets/focus_card.dart';
+import '../../core/widgets/message_view.dart';
+import '../../core/widgets/text_dialog.dart';
+import '../../core/widgets/network_picture.dart';
+import '../../data/download/download_manager.dart';
+import '../../data/nas/nas_client.dart';
+import '../../data/nas/nas_server.dart';
+import '../../data/providers.dart';
+import '../../data/recording/recording_manager.dart';
+import '../downloads/download_folder.dart';
+import '../downloads/download_providers.dart';
+import '../player/playback.dart';
+import '../recordings/recording_providers.dart';
+import '../vod/poster_card.dart' show PosterFallback;
+import 'nas_folder_dialog.dart';
+import 'nas_providers.dart';
+import '../../data/nas/smb_nas_client.dart' show nasErrorText;
+
+const _key = 'nas.library';
+
+/// Ein Ordner auf einem NAS mit eigenen Videos.
+class NasFolder {
+  const NasFolder({required this.serverId, required this.path, this.title});
+
+  final int serverId;
+  final String path;
+
+  /// Selbst vergebener Name, sonst `null`.
+  final String? title;
+
+  /// Der vergebene Name, sonst der Name des Ordners.
+  String get name =>
+      title ?? path.split('/').where((p) => p.isNotEmpty).lastOrNull ?? '/';
+
+  NasFolder renamed(String text) => NasFolder(
+    serverId: serverId,
+    path: path,
+    title: text.trim().isEmpty ? null : text.trim(),
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is NasFolder && other.serverId == serverId && other.path == path;
+
+  @override
+  int get hashCode => Object.hash(serverId, path);
+
+  Map<String, Object?> toJson() => {
+    'serverId': serverId,
+    'folder': path,
+    'name': ?title,
+  };
+
+  static NasFolder? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final serverId = json['serverId'];
+    final folder = json['folder'];
+    final name = json['name'];
+    if (serverId is! int || folder is! String) return null;
+    return NasFolder(
+      serverId: serverId,
+      path: folder,
+      title: name is String && name.isNotEmpty ? name : null,
+    );
+  }
+}
+
+/// Die eigenen Videos: ein oder mehrere Ordner.
+class NasLibrary {
+  const NasLibrary({this.folders = const [], this.visible = false});
+
+  final List<NasFolder> folders;
+
+  /// Ob die Startseite dafür eine Kachel zeigt. Aus, bis man sie einschaltet.
+  final bool visible;
+
+  NasLibrary copyWith({List<NasFolder>? folders, bool? visible}) => NasLibrary(
+    folders: folders ?? this.folders,
+    visible: visible ?? this.visible,
+  );
+
+  Map<String, Object?> toJson() => {
+    'folders': [for (final f in folders) f.toJson()],
+    'visible': visible,
+  };
+
+  static NasLibrary fromJson(Object? json) {
+    if (json is! Map) return const NasLibrary();
+    final list = json['folders'];
+    return NasLibrary(
+      folders: [
+        if (list is List)
+          for (final item in list) ?NasFolder.fromJson(item)
+        else
+          // Die erste Fassung kannte nur einen Ordner.
+          ?NasFolder.fromJson(json),
+      ],
+      visible: json['visible'] == true,
+    );
+  }
+}
+
+final nasLibraryProvider =
+    AsyncNotifierProvider<NasLibraryController, NasLibrary>(
+      NasLibraryController.new,
+    );
+
+class NasLibraryController extends AsyncNotifier<NasLibrary> {
+  @override
+  Future<NasLibrary> build() async {
+    final text = (await ref.watch(settingsRepositoryProvider).readAll())[_key];
+    if (text == null) return const NasLibrary();
+    try {
+      return NasLibrary.fromJson(jsonDecode(text));
+    } on FormatException {
+      return const NasLibrary();
+    }
+  }
+
+  Future<void> set(NasLibrary library) async {
+    await ref
+        .read(settingsRepositoryProvider)
+        .write(_key, jsonEncode(library.toJson()));
+    state = AsyncData(library);
+  }
+}
+
+/// Ordner samt Server. Ordner gelöschter Server fehlen.
+final nasLibraryFoldersProvider = Provider<List<(NasFolder, NasServer)>>((ref) {
+  final library = ref.watch(nasLibraryProvider).value ?? const NasLibrary();
+  final servers = ref.watch(nasServersProvider).value ?? const [];
+  return [
+    for (final folder in library.folders)
+      if (servers.where((s) => s.id == folder.serverId).firstOrNull
+          case final server?)
+        (folder, server),
+  ];
+});
+
+/// Beschriftung eines Ordners. Ohne eigenen Namen und bei zwei gleich
+/// benannten Ordnern steht der Server davor.
+String nasFolderLabel(
+  (NasFolder, NasServer) entry,
+  List<(NasFolder, NasServer)> all,
+) {
+  final (folder, server) = entry;
+  final twice = all.where((e) => e.$1.name == folder.name).length > 1;
+  return folder.title == null && twice
+      ? '${server.name} · ${folder.name}'
+      : folder.name;
+}
+
+/// Fragt nach dem Namen für die Auswahl. Leer heißt Ordnername, `null`
+/// abgebrochen.
+Future<String?> _askName(BuildContext context, NasFolder folder) => askText(
+  context,
+  title: tr('Name für den Ordner'),
+  label: tr('Name (optional)'),
+  icon: Icons.label_outline_rounded,
+  action: tr('Speichern'),
+  initial: folder.title ?? '',
+  hint: folder.renamed('').name,
+);
+
+/// Wählt ein NAS und einen Ordner und nimmt ihn dazu. Gibt eine Meldung
+/// zurück oder `null`.
+Future<String?> addNasLibraryFolder(BuildContext context, WidgetRef ref) async {
+  final servers = await ref.read(nasServersProvider.future);
+  if (servers.isEmpty) {
+    return tr('Lege zuerst unter „NAS öffnen“ einen Server an.');
+  }
+  await ref.read(nasLibraryProvider.future);
+  if (!context.mounted) return null;
+  final id = servers.length == 1
+      ? servers.single.id
+      : await choose<int>(
+          context,
+          title: tr('Welches NAS?'),
+          selected: servers.first.id,
+          options: {for (final s in servers) s.id: s.name},
+        );
+  if (id == null || !context.mounted) return null;
+  final path = await pickNasFolder(
+    context,
+    servers.firstWhere((s) => s.id == id),
+  );
+  if (path == null) return null;
+  final library = await ref.read(nasLibraryProvider.future);
+  final folder = NasFolder(serverId: id, path: path);
+  if (library.folders.contains(folder)) {
+    return tr('Diesen Ordner gibt es schon.');
+  }
+  if (!context.mounted) return null;
+  // Auch ohne Namen, auch bei Abbruch, ist der Ordner gewählt.
+  final name = await _askName(context, folder) ?? '';
+  await ref
+      .read(nasLibraryProvider.notifier)
+      .set(
+        library.copyWith(folders: [...library.folders, folder.renamed(name)]),
+      );
+  return tr('Ordner für eigene Videos: {0}', [path]);
+}
+
+enum _Change { rename, remove }
+
+/// Ein Ordner aus den Einstellungen: umbenennen oder entfernen.
+Future<void> editNasLibraryFolder(
+  BuildContext context,
+  WidgetRef ref,
+  NasFolder folder,
+) async {
+  final change = await choose<_Change>(
+    context,
+    title: folder.name,
+    selected: _Change.rename,
+    options: {
+      _Change.rename: tr('Umbenennen'),
+      _Change.remove: tr('Entfernen'),
+    },
+  );
+  if (change == null || !context.mounted) return;
+  if (change == _Change.remove) {
+    return removeNasLibraryFolder(context, ref, folder);
+  }
+  final name = await _askName(context, folder);
+  if (name == null) return;
+  final library = await ref.read(nasLibraryProvider.future);
+  await ref
+      .read(nasLibraryProvider.notifier)
+      .set(
+        library.copyWith(
+          folders: [
+            for (final f in library.folders)
+              if (f == folder) f.renamed(name) else f,
+          ],
+        ),
+      );
+}
+
+/// Nimmt den Ordner nach Rückfrage aus den eigenen Videos. Auf dem NAS bleibt
+/// alles, wie es ist.
+Future<void> removeNasLibraryFolder(
+  BuildContext context,
+  WidgetRef ref,
+  NasFolder folder,
+) async {
+  final sure = await confirm(
+    context,
+    title: tr('„{0}“ entfernen?', [folder.name]),
+    message: tr(
+      'Der Ordner erscheint nicht mehr bei „Meine Videos“. Die Dateien auf dem NAS bleiben.',
+    ),
+    action: tr('Entfernen'),
+  );
+  if (!sure) return;
+  final library = await ref.read(nasLibraryProvider.future);
+  await ref
+      .read(nasLibraryProvider.notifier)
+      .set(
+        library.copyWith(
+          folders: [
+            for (final f in library.folders)
+              if (f != folder) f,
+          ],
+        ),
+      );
+}
+
+/// Schaltet die Kachel auf der Startseite ein oder aus. Ohne Ordner wird
+/// zuerst einer gewählt. Gibt eine Meldung zurück oder `null`.
+Future<String?> toggleNasLibrary(BuildContext context, WidgetRef ref) async {
+  var library = await ref.read(nasLibraryProvider.future);
+  if (ref.read(nasLibraryFoldersProvider).isEmpty) {
+    if (!context.mounted) return null;
+    final message = await addNasLibraryFolder(context, ref);
+    library = await ref.read(nasLibraryProvider.future);
+    // Abgebrochen oder noch kein NAS: Der Schalter bleibt aus.
+    if (ref.read(nasLibraryFoldersProvider).isEmpty) return message;
+    // Ein neuer erster Ordner heißt: einschalten.
+    library = library.copyWith(visible: false);
+  }
+  await ref
+      .read(nasLibraryProvider.notifier)
+      .set(library.copyWith(visible: !library.visible));
+  return null;
+}
+
+/// Titel aus einem Dateinamen, so wie ihn die Cover-Suche versteht:
+/// "Der.Film.2019.1080p.BluRay.mkv" wird "Der Film (2019)".
+String libraryTitle(String fileName) {
+  var name = fileName.replaceFirst(RegExp(r'\.[A-Za-z0-9]{2,4}$'), '');
+  // Ohne Leerzeichen dienen Punkte und Unterstriche als Ersatz dafür.
+  if (!name.contains(' ')) name = name.replaceAll(RegExp(r'[._]+'), ' ');
+  final year = RegExp(r'[ \(\[]((?:19|20)\d{2})(?=[ \)\]]|$)').firstMatch(name);
+  if (year != null && year.start > 0) {
+    return '${name.substring(0, year.start).trim()} (${year[1]})';
+  }
+  final tag = RegExp(
+    r' (?:2160p|1080p|720p|480p|4k|uhd|bluray|bdrip|brrip|web-?dl|webrip|hdtv|dvdrip|x26[45]|hevc|german|multi)\b',
+    caseSensitive: false,
+  ).firstMatch(name);
+  return (tag == null ? name : name.substring(0, tag.start)).trim();
+}
+
+Future<void> openNasLibrary(BuildContext context) => Navigator.push(
+  context,
+  MaterialPageRoute<void>(builder: (_) => const NasLibraryScreen()),
+);
+
+/// Die eigenen Videos als Cover, Unterordner zuerst. Oben wählt man zwischen
+/// den freigegebenen Ordnern. Downloads und Aufnahmen der App fehlen hier,
+/// sie stehen unter „Downloads“.
+class NasLibraryScreen extends ConsumerStatefulWidget {
+  const NasLibraryScreen({super.key, this.folder});
+
+  /// Ein Unterordner. Ohne Angabe die gewählten Ordner mit Auswahl.
+  final NasFolder? folder;
+
+  @override
+  ConsumerState<NasLibraryScreen> createState() => _NasLibraryScreenState();
+}
+
+class _NasLibraryScreenState extends ConsumerState<NasLibraryScreen> {
+  static const _titleHeight = 48.0;
+
+  NasFolder? _selected;
+  NasFolder? _loaded;
+  Future<List<NasEntry>>? _entries;
+
+  static String _plain(String path) => path.length > 1 && path.endsWith('/')
+      ? path.substring(0, path.length - 1)
+      : path;
+
+  Future<List<NasEntry>> _load(NasFolder folder) async {
+    final id = folder.serverId;
+    try {
+      final client = await ref.read(nasConnectionsProvider).clientFor(id);
+      final entries = await client.list(folder.path);
+      final (folders, files) = await _ownFiles(id);
+      return [
+        for (final e in entries)
+          if (e.isDirectory && !folders.contains(e.path)) e,
+        for (final e in entries)
+          if (e.isVideo && !files.contains(e.path)) e,
+      ];
+    } on Object {
+      // Beim nächsten Versuch neu verbinden.
+      ref.read(nasConnectionsProvider).forget(id);
+      rethrow;
+    }
+  }
+
+  /// Was die App selbst auf diesem NAS ablegt: die Zielordner unterhalb der
+  /// Videothek und einzelne Dateien.
+  Future<(Set<String>, Set<String>)> _ownFiles(int serverId) async {
+    final downloads = await ref.read(nasDownloadTargetProvider.future);
+    final recordings = await ref.read(nasRecordTargetProvider.future);
+    final folders = {
+      if (downloads?.serverId == serverId) ...[
+        _plain(downloads!.movieFolder),
+        _plain(downloads.seriesFolder),
+      ],
+      if (recordings?.serverId == serverId) _plain(recordings!.folder),
+    };
+    final files = <String>{
+      for (final e
+          in ref.read(downloadManagerProvider)?.entries.value ??
+              const <DownloadEntry>[])
+        if (e.nasServerId == serverId) ?e.nasPath,
+      for (final e
+          in ref.read(recordingManagerProvider)?.entries.value ??
+              const <Recording>[])
+        if (e.nasServerId == serverId) ?e.nasPath,
+    };
+    return (folders, files);
+  }
+
+  Future<void> _open(NasFolder folder, NasEntry entry) async {
+    if (entry.isDirectory) {
+      await Navigator.push(
+        context,
+        MaterialPageRoute<void>(
+          builder: (_) => NasLibraryScreen(
+            folder: NasFolder(serverId: folder.serverId, path: entry.path),
+          ),
+        ),
+      );
+      return;
+    }
+    final url = await ref
+        .read(nasProxyProvider)
+        .urlFor(folder.serverId, entry.path);
+    if (!mounted) return;
+    await ref.read(playbackLauncherProvider)(
+      context,
+      PlaybackRequest(
+        uri: url,
+        title: libraryTitle(entry.name),
+        subtitle: ref
+            .read(nasServersProvider)
+            .value
+            ?.where((s) => s.id == folder.serverId)
+            .firstOrNull
+            ?.name,
+        isLive: false,
+      ),
+    );
+  }
+
+  Widget _grid(NasFolder folder) => FutureBuilder(
+    // Je Ordner ein eigener Aufbau, sonst stünde kurz noch der vorige da.
+    key: ValueKey(folder),
+    future: _entries,
+    builder: (context, snapshot) {
+      if (snapshot.hasError) {
+        return MessageView(
+          tr(nasErrorText(snapshot.error!)),
+          icon: Icons.error_outline_rounded,
+          onRetry: () => setState(() => _entries = _load(folder)),
+        );
+      }
+      final entries = snapshot.data;
+      if (entries == null) {
+        return const Center(child: CircularProgressIndicator());
+      }
+      if (entries.isEmpty) {
+        return MessageView(
+          tr('Hier liegen keine Ordner oder Videos.'),
+          icon: Icons.folder_off_rounded,
+        );
+      }
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          const gap = 12.0;
+          const padding = 8.0;
+          final width = constraints.maxWidth - 2 * padding;
+          final columns = (width / 150).ceil().clamp(2, 12);
+          final itemWidth = (width - (columns - 1) * gap) / columns;
+          return GridView.builder(
+            padding: const EdgeInsets.all(padding),
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: columns,
+              mainAxisSpacing: gap,
+              crossAxisSpacing: gap,
+              mainAxisExtent: itemWidth * 1.5 + _titleHeight,
+            ),
+            itemCount: entries.length,
+            itemBuilder: (context, index) {
+              final entry = entries[index];
+              return _Tile(
+                entry,
+                width: itemWidth,
+                autofocus: index == 0,
+                onTap: () => unawaited(_open(folder, entry)),
+              );
+            },
+          );
+        },
+      );
+    },
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final sub = widget.folder;
+    final shares = sub == null
+        ? ref.watch(nasLibraryFoldersProvider)
+        : const <(NasFolder, NasServer)>[];
+    // Ein entfernter Ordner bleibt nicht ausgewählt.
+    final folder =
+        sub ??
+        (shares.any((e) => e.$1 == _selected)
+            ? _selected
+            : shares.firstOrNull?.$1);
+    if (folder != null && folder != _loaded) {
+      _loaded = folder;
+      _entries = _load(folder);
+    }
+    return AppPage(
+      title: sub == null ? tr('Meine Videos') : sub.name,
+      child: folder == null
+          ? const Center(child: CircularProgressIndicator())
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (shares.length > 1)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final entry in shares)
+                          AppChip(
+                            label: nasFolderLabel(entry, shares),
+                            icon: Icons.folder_rounded,
+                            selected: entry.$1 == folder,
+                            onPressed: () =>
+                                setState(() => _selected = entry.$1),
+                          ),
+                      ],
+                    ),
+                  ),
+                Expanded(child: _grid(folder)),
+              ],
+            ),
+    );
+  }
+}
+
+class _Tile extends ConsumerWidget {
+  const _Tile(
+    this.entry, {
+    required this.width,
+    required this.autofocus,
+    required this.onTap,
+  });
+
+  final NasEntry entry;
+  final double width;
+  final bool autofocus;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final title = entry.isDirectory ? entry.name : libraryTitle(entry.name);
+    final height = width * 1.5;
+    Widget picture;
+    if (entry.isDirectory) {
+      picture = const ColoredBox(
+        color: AppColors.surfaceHigh,
+        child: Icon(Icons.folder_rounded, size: 56, color: AppColors.violet),
+      );
+    } else {
+      final cover = ref
+          .watch(coverProvider((title: title, series: false)))
+          .value;
+      picture = cover == null
+          ? const PosterFallback()
+          : NetworkPicture(
+              cover,
+              width: width,
+              height: height,
+              fallback: const PosterFallback(),
+            );
+    }
+    const radius = BorderRadius.all(Radius.circular(12));
+    return FocusCard(
+      autofocus: autofocus,
+      borderRadius: radius,
+      onTap: onTap,
+      child: ClipRRect(
+        borderRadius: radius,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(child: picture),
+            SizedBox(
+              height: _NasLibraryScreenState._titleHeight,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

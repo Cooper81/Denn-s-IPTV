@@ -26,6 +26,7 @@ import '../recordings/recording_providers.dart';
 import '../favorites/favorites_transfer.dart';
 import '../favorites/folder_dialogs.dart';
 import '../parental/categories_screen.dart';
+import '../nas/nas_library.dart';
 import '../nas/nas_screen.dart';
 import '../recordings/recordings_screen.dart';
 import '../player/player_settings.dart';
@@ -565,6 +566,7 @@ List<Widget> _favorites(BuildContext context, WidgetRef ref) {
 List<Widget> _downloads(BuildContext context, WidgetRef ref) {
   final folder = ref.watch(downloadFolderLabelProvider).value ?? '…';
   final onNas = ref.watch(nasDownloadTargetProvider).value != null;
+  final shares = ref.watch(nasLibraryFoldersProvider);
   Future<void> show(Future<String?> action) async {
     final message = await action;
     if (message != null && context.mounted) _say(context, message);
@@ -627,6 +629,29 @@ List<Widget> _downloads(BuildContext context, WidgetRef ref) {
       title: tr('Aufnahmen'),
       subtitle: tr('Geplante und fertige Aufnahmen, solange die App läuft'),
       onPressed: () => openRecordings(context),
+    ),
+    _Tile(
+      icon: Icons.video_collection_rounded,
+      title: tr('Kachel „Meine Videos“ auf der Startseite'),
+      subtitle: tr('Zeigt die eigenen Videos aus Ordnern auf dem NAS'),
+      switchValue:
+          shares.isNotEmpty &&
+          (ref.watch(nasLibraryProvider).value?.visible ?? false),
+      onPressed: () => unawaited(show(toggleNasLibrary(context, ref))),
+    ),
+    for (final entry in shares)
+      _Tile(
+        icon: Icons.folder_shared_rounded,
+        title: tr('Videoordner: {0}', [nasFolderLabel(entry, shares)]),
+        subtitle: 'NAS „${entry.$2.name}“ · ${entry.$1.path}',
+        onPressed: () =>
+            unawaited(editNasLibraryFolder(context, ref, entry.$1)),
+      ),
+    _Tile(
+      icon: Icons.create_new_folder_rounded,
+      title: tr('Videoordner hinzufügen'),
+      subtitle: tr('Zum Umbenennen oder Entfernen einen Ordner oben antippen'),
+      onPressed: () => unawaited(show(addNasLibraryFolder(context, ref))),
     ),
     _Tile(
       icon: Icons.dns_rounded,

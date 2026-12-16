@@ -2,6 +2,11 @@
 
 Jeder Abschnitt heißt wie die Version. Der Text daraus erscheint im Update-Fenster und auf der Release-Seite.
 
+## 1.3.0
+
+- Neue Kachel „Meine Videos“ auf der Startseite für eigene Videos vom NAS, unter Einstellungen → Downloads einschaltbar
+- Mehrere Ordner möglich, auf Wunsch mit eigenen Namen, oben auf der Seite auswählbar
+
 ## 1.2.3
 
 - MIT-Lizenz entfernt
