@@ -42,7 +42,7 @@ Future<String?> editCoverKey(BuildContext context, WidgetRef ref) async {
             ),
             AppTextField(
               controller: controller,
-              label: tr('TMDB-Schlüssel (API v3)'),
+              label: tr('TMDB-Schlüssel oder Lesezugriffstoken'),
               hint: tr('leer lassen für nur Serien'),
               icon: Icons.key_rounded,
               autofocus: true,

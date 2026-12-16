@@ -154,7 +154,7 @@ const english = <String, String>{
   'Suche': 'Search',
   'Cover aus dem Internet': 'Covers from the internet',
   'Serien findet die App automatisch über TVmaze. Für Filme braucht sie einen kostenlosen Schlüssel von themoviedb.org (Konto, Einstellungen, API). Gesendet werden nur Titel und Jahr.': 'The app finds series automatically via TVmaze. For movies it needs a free key from themoviedb.org (account, settings, API). Only title and year are sent.',
-  'TMDB-Schlüssel (API v3)': 'TMDB key (API v3)',
+  'TMDB-Schlüssel oder Lesezugriffstoken': 'TMDB key or read access token',
   'leer lassen für nur Serien': 'leave empty for series only',
   'Der Schlüssel ist entfernt. Filme bekommen keine Cover mehr aus dem Internet.': 'The key has been removed. Movies no longer get covers from the internet.',
   'Gespeichert. Fehlende Cover werden jetzt gesucht.':

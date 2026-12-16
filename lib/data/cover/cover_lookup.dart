@@ -68,7 +68,7 @@ class CoverLookup {
     final saved = _saved ??= await _load();
     if (saved[id] case final url?) return url;
     final cleaned = clean(title);
-    final tmdbKey = (await _settings.readAll())[tmdbKeySetting];
+    final tmdbKey = (await _settings.readAll())[tmdbKeySetting]?.trim();
     // Ein Vorsatz wie "NCIS - " gehört manchmal zum Titel: dann gilt der
     // ganze Text.
     final candidates = {
@@ -107,15 +107,19 @@ class CoverLookup {
     bool yearFits(int? released) =>
         year == null || released == null || (released - year).abs() <= 1;
     if (tmdbKey != null && tmdbKey.isNotEmpty) {
+      // TMDB zeigt zwei Zugänge an: den kurzen API-Schlüssel und das lange
+      // Lesezugriffstoken. Das Token gehört in den Kopf der Anfrage.
+      final token = tmdbKey.length > 40;
       final json = await _get(
         _tmdb.replace(
           path: '${_tmdb.path}/search/${series ? 'tv' : 'movie'}',
           queryParameters: {
-            'api_key': tmdbKey,
+            if (!token) 'api_key': tmdbKey,
             'query': name,
             'language': 'de-DE',
           },
         ),
+        bearer: token ? tmdbKey : null,
       );
       final results = json is Map ? json['results'] : null;
       if (results is List) {
@@ -155,10 +159,11 @@ class CoverLookup {
     return null;
   }
 
-  Future<Object?> _get(Uri uri) async {
+  Future<Object?> _get(Uri uri, {String? bearer}) async {
     final response = await _dio.getUri<Object?>(
       uri,
       options: Options(
+        headers: {if (bearer != null) 'Authorization': 'Bearer $bearer'},
         responseType: ResponseType.plain,
         receiveTimeout: const Duration(seconds: 10),
         sendTimeout: const Duration(seconds: 10),

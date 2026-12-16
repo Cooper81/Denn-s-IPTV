@@ -8,6 +8,9 @@ import 'package:denns_iptv/data/repositories/settings_repository.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+/// So lang wie die Token von TMDB.
+final _token = 'ey${'x' * 200}';
+
 void main() {
   late AppDatabase db;
   late HttpServer server;
@@ -33,7 +36,11 @@ void main() {
             },
           ],
           '/tmdb/search/movie'
-              when q['api_key'] == 'k' && q['query'] == 'Practical Magic' =>
+              when (q['api_key'] == 'k' ||
+                      (q['api_key'] == null &&
+                          request.headers.value('authorization') ==
+                              'Bearer $_token')) &&
+                  q['query'] == 'Practical Magic' =>
             {
               'results': [
                 {
@@ -117,6 +124,12 @@ void main() {
       url,
     );
     expect(terms, hasLength(1));
+  });
+
+  test('Auch das lange Lesezugriffstoken von TMDB geht', () async {
+    await SettingsRepository(db).write(CoverLookup.tmdbKeySetting, ' $_token ');
+    final url = await lookup.find('Practical Magic (1998)', series: false);
+    expect(url, endsWith('/img/eins.jpg'));
   });
 
   test('Serie ohne Schlüssel: über TVmaze, mit https', () async {

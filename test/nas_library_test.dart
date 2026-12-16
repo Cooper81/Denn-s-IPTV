@@ -1,6 +1,8 @@
+import 'package:denns_iptv/core/widgets/network_picture.dart';
 import 'package:denns_iptv/data/nas/nas_client.dart';
 import 'package:denns_iptv/data/nas/nas_server.dart';
 import 'package:denns_iptv/data/repositories/settings_repository.dart';
+import 'package:denns_iptv/features/nas/nas_cover.dart';
 import 'package:denns_iptv/features/nas/nas_library.dart';
 import 'package:denns_iptv/features/nas/nas_providers.dart';
 import 'package:flutter/services.dart';
@@ -29,6 +31,19 @@ class _Nas implements NasClient {
       _folder('/Medien/Filme/IPTV Download'),
     ],
     '/Medien/Filme/Urlaub' => [_file('/Medien/Filme/Urlaub/Strand.mp4')],
+    '/Sammlung' => [
+      _folder('/Sammlung/Der Goldene Kompass'),
+      _folder('/Sammlung/Kinderserien'),
+    ],
+    '/Sammlung/Der Goldene Kompass' => [
+      _file('/Sammlung/Der Goldene Kompass/Der goldene Kompass.mkv'),
+      _folder('/Sammlung/Der Goldene Kompass/Cover'),
+    ],
+    '/Sammlung/Der Goldene Kompass/Cover' => [
+      _file('/Sammlung/Der Goldene Kompass/Cover/back.jpg'),
+      _file('/Sammlung/Der Goldene Kompass/Cover/cd.jpg'),
+      _file('/Sammlung/Der Goldene Kompass/Cover/front.jpg'),
+    ],
     '/Privat/Konzerte' => [_file('/Privat/Konzerte/Sommernacht.mp4')],
     _ => const [],
   };
@@ -235,4 +250,95 @@ void main() {
       expect(find.text('Videoordner: Kino'), findsOneWidget);
     },
   );
+
+  test('Cover liegen neben dem Video oder im Unterordner', () async {
+    final nas = _Nas();
+    Future<String?> find(String folder, {String? video}) async =>
+        findNasCover(await nas.list(folder), video: video, list: nas.list);
+    const cover = '/Sammlung/Der Goldene Kompass/Cover/front.jpg';
+    expect(await find('/Sammlung/Der Goldene Kompass'), cover);
+    expect(
+      await find(
+        '/Sammlung/Der Goldene Kompass',
+        video: 'Der goldene Kompass.mkv',
+      ),
+      cover,
+    );
+    expect(await find('/Sammlung/Kinderserien'), isNull);
+
+    NasEntry file(String name) => _Nas._file('/x/$name');
+    Future<List<NasEntry>> none(String _) async => const [];
+    // Bei mehreren Filmen zählt nur das Bild mit dem Namen des Films.
+    final many = [
+      file('A.mkv'),
+      file('B.mkv'),
+      file('A-poster.jpg'),
+      file('irgendwas.png'),
+    ];
+    expect(
+      await findNasCover(many, video: 'A.mkv', list: none),
+      '/x/A-poster.jpg',
+    );
+    expect(await findNasCover(many, video: 'B.mkv', list: none), isNull);
+  });
+
+  testWidgets('Ordner und Film zeigen das Cover vom NAS', (tester) async {
+    final app = await _start(tester);
+    await app.complete(
+      SettingsRepository(app.db).write(
+        'nas.library',
+        '{"visible":true,"folders":[{"serverId":1,"folder":"/Sammlung"}]}',
+      ),
+    );
+    await tester.pumpWidget(const SizedBox());
+    await app.start();
+    await app.waitForCatalog();
+    Finder cover() => find.byWidgetPredicate(
+      (w) => w is NetworkPicture && (w.url ?? '').contains('front.jpg'),
+    );
+
+    await tester.tap(find.text('MEINE VIDEOS'));
+    await app.waitFor(find.text('Der Goldene Kompass'));
+    await app.waitFor(cover());
+    expect(find.text('Kinderserien'), findsOneWidget);
+
+    await tester.tap(find.text('Der Goldene Kompass'));
+    await app.waitFor(find.text('Der goldene Kompass'));
+    await app.waitFor(cover());
+    // Der Cover-Ordner selbst ist kein Video.
+    expect(find.text('Cover'), findsNothing);
+  });
+
+  test('Staffelordner machen den Ordner zur Serie, Sammlungen nicht', () async {
+    final tree = <String, List<NasEntry>>{
+      '/x/Kinderserien': [_Nas._folder('/x/Kinderserien/Michel')],
+      '/x/Michel': [
+        _Nas._folder('/x/Michel/Staffel 1'),
+        _Nas._folder('/x/Michel/Staffel 2'),
+      ],
+      '/x/Michel/Staffel 1': [
+        _Nas._file('/x/Michel/Staffel 1/01.mkv'),
+        _Nas._file('/x/Michel/Staffel 1/cover.jpg'),
+      ],
+      '/x/Folgen': [
+        _Nas._file('/x/Folgen/1.mkv'),
+        _Nas._file('/x/Folgen/2.mkv'),
+      ],
+      '/x/Film': [_Nas._file('/x/Film/Film.mkv')],
+    };
+    Future<List<NasEntry>> list(String path) async => tree[path] ?? const [];
+    Future<NasKind?> kind(String path) async =>
+        (await describeNasFolder(path, list: list)).kind;
+
+    expect(await kind('/x/Film'), NasKind.movie);
+    expect(await kind('/x/Folgen'), NasKind.series);
+    expect(await kind('/x/Kinderserien'), isNull);
+    // Das Bild liegt erst in der Staffel, der Serienordner zeigt es trotzdem.
+    final serie = await describeNasFolder('/x/Michel', list: list);
+    expect(serie.kind, NasKind.series);
+    expect(serie.image, '/x/Michel/Staffel 1/cover.jpg');
+    expect(isSeasonFolder('S01', 'Michel'), isTrue);
+    expect(isSeasonFolder('Michel 2', 'Michel'), isTrue);
+    expect(isSeasonFolder('Nick Knatterton', 'Kinderserien'), isFalse);
+  });
 }

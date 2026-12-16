@@ -24,6 +24,7 @@ import '../downloads/download_providers.dart';
 import '../player/playback.dart';
 import '../recordings/recording_providers.dart';
 import '../vod/poster_card.dart' show PosterFallback;
+import 'nas_cover.dart';
 import 'nas_folder_dialog.dart';
 import 'nas_providers.dart';
 import '../../data/nas/smb_nas_client.dart' show nasErrorText;
@@ -299,8 +300,11 @@ Future<String?> toggleNasLibrary(BuildContext context, WidgetRef ref) async {
 
 /// Titel aus einem Dateinamen, so wie ihn die Cover-Suche versteht:
 /// "Der.Film.2019.1080p.BluRay.mkv" wird "Der Film (2019)".
-String libraryTitle(String fileName) {
-  var name = fileName.replaceFirst(RegExp(r'\.[A-Za-z0-9]{2,4}$'), '');
+String libraryTitle(String fileName, {bool folder = false}) {
+  // Ordner haben keine Endung, ihr Name bleibt ganz.
+  var name = folder
+      ? fileName
+      : fileName.replaceFirst(RegExp(r'\.[A-Za-z0-9]{2,4}$'), '');
   // Ohne Leerzeichen dienen Punkte und Unterstriche als Ersatz dafür.
   if (!name.contains(' ')) name = name.replaceAll(RegExp(r'[._]+'), ' ');
   final year = RegExp(r'[ \(\[]((?:19|20)\d{2})(?=[ \)\]]|$)').firstMatch(name);
@@ -351,7 +355,8 @@ class _NasLibraryScreenState extends ConsumerState<NasLibraryScreen> {
       final (folders, files) = await _ownFiles(id);
       return [
         for (final e in entries)
-          if (e.isDirectory && !folders.contains(e.path)) e,
+          if (e.isDirectory && !isCoverFolder(e) && !folders.contains(e.path))
+            e,
         for (final e in entries)
           if (e.isVideo && !files.contains(e.path)) e,
       ];
@@ -461,6 +466,7 @@ class _NasLibraryScreenState extends ConsumerState<NasLibraryScreen> {
               final entry = entries[index];
               return _Tile(
                 entry,
+                serverId: folder.serverId,
                 width: itemWidth,
                 autofocus: index == 0,
                 onTap: () => unawaited(_open(folder, entry)),
@@ -523,39 +529,69 @@ class _NasLibraryScreenState extends ConsumerState<NasLibraryScreen> {
 class _Tile extends ConsumerWidget {
   const _Tile(
     this.entry, {
+    required this.serverId,
     required this.width,
     required this.autofocus,
     required this.onTap,
   });
 
   final NasEntry entry;
+  final int serverId;
   final double width;
   final bool autofocus;
   final VoidCallback onTap;
 
+  /// Das Bild aus dem Ordner auf dem NAS, sonst eines aus dem Internet.
+  Widget _picture(WidgetRef ref, String title, double height) {
+    final at = (serverId: serverId, path: entry.path);
+    NasKind? kind = NasKind.movie;
+    String? image;
+    if (entry.isDirectory) {
+      final found = ref.watch(nasFolderCoverProvider(at)).value;
+      image = found?.image;
+      kind = found?.kind;
+    } else {
+      image = ref.watch(nasVideoCoverProvider(at)).value;
+    }
+    Widget network(String? url, Widget fallback) => url == null
+        ? fallback
+        : NetworkPicture(url, width: width, height: height, fallback: fallback);
+    final Widget empty = entry.isDirectory
+        ? const ColoredBox(
+            color: AppColors.surfaceHigh,
+            child: Icon(
+              Icons.folder_rounded,
+              size: 56,
+              color: AppColors.violet,
+            ),
+          )
+        : const PosterFallback();
+    String? search({required bool series}) =>
+        ref.watch(coverProvider((title: title, series: series))).value;
+    // Sammelordner werden nicht gesucht. Serien findet die App auch ohne
+    // Schlüssel für Filme.
+    final online = switch (kind) {
+      null => null,
+      NasKind.movie => search(series: false),
+      NasKind.series => search(series: true),
+    };
+    final fallback = network(online, empty);
+    return image == null
+        ? fallback
+        : network(
+            ref
+                .watch(nasImageUrlProvider((serverId: serverId, path: image)))
+                .value,
+            fallback,
+          );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final title = entry.isDirectory ? entry.name : libraryTitle(entry.name);
-    final height = width * 1.5;
-    Widget picture;
-    if (entry.isDirectory) {
-      picture = const ColoredBox(
-        color: AppColors.surfaceHigh,
-        child: Icon(Icons.folder_rounded, size: 56, color: AppColors.violet),
-      );
-    } else {
-      final cover = ref
-          .watch(coverProvider((title: title, series: false)))
-          .value;
-      picture = cover == null
-          ? const PosterFallback()
-          : NetworkPicture(
-              cover,
-              width: width,
-              height: height,
-              fallback: const PosterFallback(),
-            );
-    }
+    final title = entry.isDirectory
+        ? libraryTitle(entry.name, folder: true)
+        : libraryTitle(entry.name);
+    final picture = _picture(ref, title, width * 1.5);
     const radius = BorderRadius.all(Radius.circular(12));
     return FocusCard(
       autofocus: autofocus,
