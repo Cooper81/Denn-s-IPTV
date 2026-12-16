@@ -2,6 +2,11 @@
 
 Jeder Abschnitt heißt wie die Version. Der Text daraus erscheint im Update-Fenster und auf der Release-Seite.
 
+## 1.4.1
+
+- Fernseher: Die Bildschirmtastatur schließt sich mit „Zurück“, auch wenn die Suche nichts findet
+- Der Rahmen um Eingabefelder läuft nicht mehr durch die Beschriftung
+
 ## 1.4.0
 
 - Angefangene Folgen, Downloads und eigene Videos: Die App fragt, ob weiter oder von Anfang

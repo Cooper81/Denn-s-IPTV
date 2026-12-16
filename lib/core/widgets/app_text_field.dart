@@ -51,6 +51,18 @@ class _AppTextFieldState extends ConsumerState<AppTextField> {
   final _inner = FocusNode(debugLabel: 'AppTextField input');
 
   @override
+  void initState() {
+    super.initState();
+    // Die Tastatur von Fire OS bleibt stehen, wenn das Feld nur den Fokus
+    // verliert.
+    _inner.addListener(() {
+      if (!_inner.hasFocus && mounted && ref.read(isTvProvider)) {
+        _hideKeyboard();
+      }
+    });
+  }
+
+  @override
   void dispose() {
     _outer.dispose();
     _inner.dispose();
@@ -66,12 +78,28 @@ class _AppTextFieldState extends ConsumerState<AppTextField> {
     }
   }
 
+  void _hideKeyboard() =>
+      SystemChannels.textInput.invokeMethod<void>('TextInput.hide');
+
+  /// Schließt die Bildschirmtastatur und wählt das Feld nur noch an.
+  void _closeKeyboard() {
+    _hideKeyboard();
+    _outer.requestFocus();
+  }
+
   void _submit() {
     if (widget.onSubmitted case final onSubmitted?) {
       onSubmitted();
     } else {
       _inner.focusInDirection(TraversalDirection.down);
     }
+    if (!ref.read(isTvProvider)) return;
+    // Am Fernseher endet mit jeder Taste der Tastatur das Tippen, auch mit
+    // ihrem „Zurück“ und auch ohne Treffer. Sie bliebe sonst stehen.
+    _hideKeyboard();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _inner.hasFocus) _outer.requestFocus();
+    });
   }
 
   @override
@@ -85,30 +113,41 @@ class _AppTextFieldState extends ConsumerState<AppTextField> {
         const SingleActivator(LogicalKeyboardKey.arrowUp): () =>
             _inner.focusInDirection(TraversalDirection.up),
       },
-      child: TextFormField(
-        controller: widget.controller,
-        focusNode: _inner,
-        autofocus: widget.autofocus && !isTv,
-        enabled: widget.enabled,
-        obscureText: widget.obscure,
-        autocorrect: false,
-        enableSuggestions: false,
-        keyboardType: widget.keyboardType,
-        textInputAction: widget.textInputAction,
-        validator: widget.validator,
-        onChanged: widget.onChanged,
-        // Eigene Behandlung, damit der Fokus nicht vorher verloren geht.
-        onEditingComplete: _submit,
-        decoration: InputDecoration(
-          labelText: widget.label,
-          hintText: widget.hint,
-          prefixIcon: widget.icon == null ? null : Icon(widget.icon, size: 22),
+      child: ListenableBuilder(
+        listenable: _outer,
+        builder: (context, _) => TextFormField(
+          controller: widget.controller,
+          focusNode: _inner,
+          autofocus: widget.autofocus && !isTv,
+          enabled: widget.enabled,
+          obscureText: widget.obscure,
+          autocorrect: false,
+          enableSuggestions: false,
+          keyboardType: widget.keyboardType,
+          textInputAction: widget.textInputAction,
+          validator: widget.validator,
+          onChanged: widget.onChanged,
+          // Eigene Behandlung, damit der Fokus nicht vorher verloren geht.
+          onEditingComplete: _submit,
+          decoration: InputDecoration(
+            labelText: widget.label,
+            hintText: widget.hint,
+            prefixIcon: widget.icon == null
+                ? null
+                : Icon(widget.icon, size: 22),
+            enabledBorder: _outer.hasPrimaryFocus
+                ? const OutlineInputBorder(
+                    borderRadius: BorderRadius.all(Radius.circular(12)),
+                    borderSide: BorderSide(color: AppColors.cyan, width: 3),
+                  )
+                : null,
+          ),
         ),
       ),
     );
     if (!isTv) return field;
 
-    return FocusableActionDetector(
+    final detector = FocusableActionDetector(
       focusNode: _outer,
       enabled: widget.enabled,
       autofocus: widget.autofocus,
@@ -123,23 +162,20 @@ class _AppTextFieldState extends ConsumerState<AppTextField> {
       onFocusChange: (focused) {
         if (focused) Scrollable.ensureVisible(context, alignment: 0.5);
       },
-      child: ListenableBuilder(
-        listenable: _outer,
-        builder: (context, child) => DecoratedBox(
-          position: DecorationPosition.foreground,
-          decoration: BoxDecoration(
-            borderRadius: const BorderRadius.all(Radius.circular(12)),
-            border: Border.all(
-              color: _outer.hasPrimaryFocus
-                  ? AppColors.cyan
-                  : Colors.transparent,
-              width: 3,
-            ),
-          ),
-          child: child,
-        ),
-        child: field,
+      child: field,
+    );
+    // Kommt „Zurück“ bei der App an, während getippt wird, endet nur das
+    // Tippen, nicht die Seite.
+    return ListenableBuilder(
+      listenable: _inner,
+      builder: (context, child) => PopScope(
+        canPop: !_inner.hasFocus,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) _closeKeyboard();
+        },
+        child: child!,
       ),
+      child: detector,
     );
   }
 }

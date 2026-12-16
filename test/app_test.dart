@@ -40,6 +40,9 @@ void main() {
     tester.testTextInput.enterText('falsch');
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await app.waitFor(find.text('Benutzername oder Passwort ist falsch.'));
+    // Die Tastatur ist zu, das Feld bleibt angewählt: OK öffnet sie wieder.
+    expect(tester.testTextInput.isVisible, isFalse);
+    await app.press(_ok);
 
     tester.testTextInput.enterText('geheim');
     await app.press(_down);
