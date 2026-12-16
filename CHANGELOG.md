@@ -4,7 +4,7 @@ Jeder Abschnitt heißt wie die Version. Der Text daraus erscheint im Update-Fens
 
 ## 1.2.2
 
-- Die Android-App läuft jetzt immer im Querformat, wie auf dem Fernseher
+- Die Android-App läuft jetzt immer im Querformat
 
 ## 1.2.1
 
