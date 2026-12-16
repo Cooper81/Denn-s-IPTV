@@ -13,6 +13,7 @@ const _green = [Color(0xFF34D399), Color(0xFF0D9488)];
 const _amber = [Color(0xFFFBBF24), Color(0xFFF59E0B)];
 const _indigo = [Color(0xFF818CF8), Color(0xFF6366F1)];
 const _blue = [Color(0xFF60A5FA), Color(0xFF3B82F6)];
+const _orange = [Color(0xFFFB923C), Color(0xFFEA580C)];
 const _rose = [Color(0xFFFB7185), Color(0xFFE11D48)];
 
 const _icons = <String, (IconData, List<Color>)>{
@@ -30,6 +31,7 @@ const _icons = <String, (IconData, List<Color>)>{
   'downloads': (Icons.download_rounded, _green),
   'aufnahmen': (Icons.fiber_manual_record_rounded, _rose),
   'nas': (Icons.dns_rounded, _indigo),
+  'videos': (Icons.video_collection_rounded, _orange),
   'favoriten': (Icons.favorite_rounded, _rose),
   'profile': (Icons.person_rounded, _cyan),
   'sperre': (Icons.lock_rounded, _amber),
