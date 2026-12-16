@@ -77,7 +77,7 @@ Für iOS und macOS gibt es keine fertigen Downloads, weil dafür ein Apple-Entwi
 
 Die App kommt nicht aus dem Amazon-Store, du installierst die APK selbst.
 
-> 🚀 **Am einfachsten und schnellsten:** mit meinem [**Launcher Manager**](https://github.com/Cooper81/Denn-s-Launcher) für Windows und Android. Er installiert Denn's IPTV per WLAN in der neuesten Version auf deinem Fire TV.
+> 🚀 **Am einfachsten und schnellsten:** mit meinem [**Launcher Manager**](https://cooper81.github.io/Denn-s-Launcher/) für Windows und Android. Er installiert Denn's IPTV per WLAN in der neuesten Version auf deinem Fire TV.
 
 Oder von Hand:
 
