@@ -25,6 +25,7 @@ import '../player/playback.dart';
 import '../recordings/recording_providers.dart';
 import '../vod/poster_card.dart' show PosterFallback;
 import 'nas_cover.dart';
+import 'nas_dvd.dart';
 import 'nas_folder_dialog.dart';
 import 'nas_providers.dart';
 import '../../data/nas/smb_nas_client.dart' show nasErrorText;
@@ -355,7 +356,10 @@ class _NasLibraryScreenState extends ConsumerState<NasLibraryScreen> {
       final (folders, files) = await _ownFiles(id);
       return [
         for (final e in entries)
-          if (e.isDirectory && !isCoverFolder(e) && !folders.contains(e.path))
+          if (e.isDirectory &&
+              !isCoverFolder(e) &&
+              !isDvdPart(e) &&
+              !folders.contains(e.path))
             e,
         for (final e in entries)
           if (e.isVideo && !files.contains(e.path)) e,
@@ -392,8 +396,26 @@ class _NasLibraryScreenState extends ConsumerState<NasLibraryScreen> {
     return (folders, files);
   }
 
+  /// Die Teile des Films, wenn [path] ein DVD-Ordner ist.
+  Future<List<String>?> _dvdParts(NasFolder folder, String path) async {
+    try {
+      final client = await ref
+          .read(nasConnectionsProvider)
+          .clientFor(folder.serverId);
+      return await dvdMovie(await client.list(path), list: client.list);
+    } on Object {
+      // Der Ordner zeigt den Fehler beim Öffnen selbst an.
+      return null;
+    }
+  }
+
   Future<void> _open(NasFolder folder, NasEntry entry) async {
-    if (entry.isDirectory) {
+    // Eine DVD ist ein Film, kein Ordner zum Durchstöbern.
+    final parts = entry.isDirectory
+        ? await _dvdParts(folder, entry.path)
+        : null;
+    if (!mounted) return;
+    if (entry.isDirectory && parts == null) {
       await Navigator.push(
         context,
         MaterialPageRoute<void>(
@@ -404,15 +426,16 @@ class _NasLibraryScreenState extends ConsumerState<NasLibraryScreen> {
       );
       return;
     }
-    final url = await ref
-        .read(nasProxyProvider)
-        .urlFor(folder.serverId, entry.path);
+    final proxy = ref.read(nasProxyProvider);
+    final url = parts == null
+        ? await proxy.urlFor(folder.serverId, entry.path)
+        : await proxy.urlForParts(folder.serverId, parts);
     if (!mounted) return;
     await ref.read(playbackLauncherProvider)(
       context,
       PlaybackRequest(
         uri: url,
-        title: libraryTitle(entry.name),
+        title: libraryTitle(entry.name, folder: entry.isDirectory),
         subtitle: ref
             .read(nasServersProvider)
             .value

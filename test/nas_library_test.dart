@@ -1,5 +1,8 @@
+import 'dart:io';
+
 import 'package:denns_iptv/core/widgets/network_picture.dart';
 import 'package:denns_iptv/data/nas/nas_client.dart';
+import 'package:denns_iptv/data/nas/nas_proxy.dart';
 import 'package:denns_iptv/data/nas/nas_server.dart';
 import 'package:denns_iptv/data/repositories/settings_repository.dart';
 import 'package:denns_iptv/features/nas/nas_cover.dart';
@@ -10,6 +13,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_harness.dart';
+
+/// Zwei Dateien mit den Bytes 1-3 und 4-5.
+class _Parts extends _Nas {
+  List<int> _bytes(String path) => path == '/a.vob' ? [1, 2, 3] : [4, 5];
+
+  @override
+  Future<int> sizeOf(String path) async => _bytes(path).length;
+
+  @override
+  Stream<Uint8List> read(String path, int start, int end) =>
+      Stream.value(Uint8List.fromList(_bytes(path).sublist(start, end)));
+}
 
 class _Nas implements NasClient {
   static NasEntry _file(String path) => NasEntry(
@@ -43,6 +58,27 @@ class _Nas implements NasClient {
       _file('/Sammlung/Der Goldene Kompass/Cover/back.jpg'),
       _file('/Sammlung/Der Goldene Kompass/Cover/cd.jpg'),
       _file('/Sammlung/Der Goldene Kompass/Cover/front.jpg'),
+    ],
+    '/Dvds' => [_folder('/Dvds/Die Miami Cops')],
+    '/Dvds/Die Miami Cops' => [
+      _folder('/Dvds/Die Miami Cops/AUDIO_TS'),
+      _folder('/Dvds/Die Miami Cops/VIDEO_TS'),
+    ],
+    '/Dvds/Die Miami Cops/VIDEO_TS' => [
+      for (final (name, size) in const [
+        ('VIDEO_TS.VOB', 900),
+        ('VTS_01_0.VOB', 800),
+        ('VTS_01_1.VOB', 100),
+        ('VTS_02_2.VOB', 500),
+        ('VTS_02_1.VOB', 700),
+        ('VTS_02_0.IFO', 10),
+      ])
+        NasEntry(
+          name: name,
+          path: '/Dvds/Die Miami Cops/VIDEO_TS/$name',
+          isDirectory: false,
+          size: size,
+        ),
     ],
     '/Privat/Konzerte' => [_file('/Privat/Konzerte/Sommernacht.mp4')],
     _ => const [],
@@ -321,8 +357,8 @@ void main() {
         _Nas._file('/x/Michel/Staffel 1/cover.jpg'),
       ],
       '/x/Folgen': [
-        _Nas._file('/x/Folgen/1.mkv'),
-        _Nas._file('/x/Folgen/2.mkv'),
+        _Nas._file('/x/Folgen/Folge 1.mkv'),
+        _Nas._file('/x/Folgen/Folge 2.mkv'),
       ],
       '/x/Film': [_Nas._file('/x/Film/Film.mkv')],
     };
@@ -340,5 +376,62 @@ void main() {
     expect(isSeasonFolder('S01', 'Michel'), isTrue);
     expect(isSeasonFolder('Michel 2', 'Michel'), isTrue);
     expect(isSeasonFolder('Nick Knatterton', 'Kinderserien'), isFalse);
+  });
+
+  test('Geteilte Filme sind keine Serie', () {
+    expect(isEpisodes(['Film CD1.avi', 'Film CD2.avi']), isFalse);
+    expect(isEpisodes(['Michel S01E01.avi', 'Michel S01E02.avi']), isTrue);
+    expect(isEpisodes(['01 - Anfang.avi', '02 - Ende.avi']), isTrue);
+    expect(isEpisodes(['a.avi', 'b.avi', 'c.avi', 'd.avi']), isTrue);
+  });
+
+  test('Der Proxy reicht mehrere Teile am Stück weiter', () async {
+    HttpOverrides.global = null;
+    final proxy = NasProxy((_) async => _Parts());
+    addTearDown(proxy.close);
+    final url = await proxy.urlForParts(1, ['/a.vob', '/b.vob']);
+    final client = HttpClient();
+    addTearDown(client.close);
+    Future<List<int>> get(String? range) async {
+      final request = await client.getUrl(url);
+      if (range != null) request.headers.set('range', range);
+      final response = await request.close();
+      return response.expand((c) => c).toList();
+    }
+
+    expect(await get(null), [1, 2, 3, 4, 5]);
+    // Ein Bereich über die Grenze zwischen beiden Teilen.
+    expect(await get('bytes=2-3'), [3, 4]);
+    expect(await get('bytes=4-'), [5]);
+  });
+
+  testWidgets('DVD-Ordner startet direkt den Hauptfilm', (tester) async {
+    final app = await _start(tester);
+    await app.complete(
+      SettingsRepository(app.db).write(
+        'nas.library',
+        '{"visible":true,"folders":[{"serverId":1,"folder":"/Dvds"}]}',
+      ),
+    );
+    await tester.pumpWidget(const SizedBox());
+    await app.start();
+    await app.waitForCatalog();
+
+    await tester.tap(find.text('MEINE VIDEOS'));
+    await app.waitFor(find.text('Die Miami Cops'));
+    await tester.tap(find.text('Die Miami Cops'));
+    for (var i = 0; i < 40 && app.played.isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump();
+    }
+    expect(app.played.single.title, 'Die Miami Cops');
+    // Der größte Titel, in der richtigen Reihenfolge und ohne Menü.
+    expect(app.played.single.uri.queryParametersAll['p'], [
+      '/Dvds/Die Miami Cops/VIDEO_TS/VTS_02_1.VOB',
+      '/Dvds/Die Miami Cops/VIDEO_TS/VTS_02_2.VOB',
+    ]);
+    expect(find.text('VIDEO TS'), findsNothing);
   });
 }

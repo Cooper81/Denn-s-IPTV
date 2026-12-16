@@ -6,6 +6,8 @@ Jeder Abschnitt heißt wie die Version. Der Text daraus erscheint im Update-Fens
 
 - Meine Videos zeigt Cover aus deinen NAS-Ordnern, auch aus „Cover“-Unterordnern und Staffeln, sonst aus dem Internet
 - Cover-Suche nimmt auch das lange Lesezugriffstoken von TMDB an
+- DVD-Ordner (VIDEO_TS) bekommen ein Cover und starten direkt den Hauptfilm
+- Filme in zwei Teilen (CD1, CD2) gelten nicht mehr als Serie
 
 ## 1.3.0
 

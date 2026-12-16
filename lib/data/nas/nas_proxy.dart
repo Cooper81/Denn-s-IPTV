@@ -14,7 +14,15 @@ class NasProxy {
   final Future<NasClient> Function(int serverId) _clientFor;
   HttpServer? _server;
 
-  Future<Uri> urlFor(int serverId, String path) async {
+  Future<Uri> urlFor(int serverId, String path) =>
+      // Der Name am Ende hilft dem Player bei der Dateierkennung.
+      _url(serverId, path.split('/').last, [path]);
+
+  /// Mehrere Dateien am Stück, zum Beispiel die Teile eines DVD-Films.
+  Future<Uri> urlForParts(int serverId, List<String> paths) =>
+      _url(serverId, paths.first.split('/').last, paths);
+
+  Future<Uri> _url(int serverId, String name, List<String> paths) async {
     if (_server == null) {
       final server = _server = await HttpServer.bind(
         InternetAddress.loopbackIPv4,
@@ -22,14 +30,12 @@ class NasProxy {
       );
       unawaited(server.forEach(_handle));
     }
-    // Der Name am Ende hilft dem Player bei der Dateierkennung.
-    final name = path.split('/').last;
     return Uri(
       scheme: 'http',
       host: '127.0.0.1',
       port: _server!.port,
       pathSegments: ['nas', '$serverId', name],
-      queryParameters: {'p': path},
+      queryParameters: {'p': paths},
     );
   }
 
@@ -42,30 +48,34 @@ class NasProxy {
       'avi' => 'video/x-msvideo',
       'mov' => 'video/quicktime',
       'ts' || 'm2ts' => 'video/mp2t',
+      'vob' || 'mpg' || 'mpeg' => 'video/mpeg',
       _ => 'application/octet-stream',
     };
   }
 
   Future<void> _handle(HttpRequest request) async {
     final segments = request.uri.pathSegments;
-    final path = request.uri.queryParameters['p'];
+    final paths = request.uri.queryParametersAll['p'] ?? const [];
     final serverId = segments.length >= 2 && segments[0] == 'nas'
         ? int.tryParse(segments[1])
         : null;
-    if (serverId == null || path == null || !path.startsWith('/')) {
+    if (serverId == null ||
+        paths.isEmpty ||
+        paths.any((p) => !p.startsWith('/'))) {
       request.response.statusCode = HttpStatus.notFound;
       return request.response.close();
     }
     try {
       final client = await _clientFor(serverId);
-      final size = await client.sizeOf(path);
+      final sizes = [for (final path in paths) await client.sizeOf(path)];
+      final size = sizes.fold(0, (sum, s) => sum + s);
       var start = 0;
       var end = size;
       final range = RegExp(r'bytes=(\d*)-(\d*)')
           .firstMatch(request.headers.value('range') ?? '');
       final response = request.response
         ..headers.set('accept-ranges', 'bytes')
-        ..headers.contentType = ContentType.parse(_type(path));
+        ..headers.contentType = ContentType.parse(_type(paths.first));
       if (range != null) {
         final from = range.group(1)!;
         final to = range.group(2)!;
@@ -88,7 +98,16 @@ class NasProxy {
       }
       response.contentLength = end - start;
       if (request.method == 'HEAD') return await response.close();
-      await response.addStream(client.read(path, start, end));
+      // Der gewünschte Bereich kann über mehrere Teile reichen.
+      var offset = 0;
+      for (var i = 0; i < paths.length; i++) {
+        final from = (start - offset).clamp(0, sizes[i]);
+        final to = (end - offset).clamp(0, sizes[i]);
+        if (to > from) {
+          await response.addStream(client.read(paths[i], from, to));
+        }
+        offset += sizes[i];
+      }
       await response.close();
     } on Object {
       // Der Player hat aufgelegt oder das NAS ist nicht mehr erreichbar.

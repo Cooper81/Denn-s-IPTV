@@ -2,6 +2,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/nas/nas_client.dart';
+import 'nas_dvd.dart';
 import 'nas_providers.dart';
 
 const _imageTypes = {'jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp'};
@@ -108,6 +109,18 @@ bool isSeasonFolder(String name, String parent) {
 /// Wonach im Internet gesucht wird, wenn im Ordner selbst kein Bild liegt.
 enum NasKind { movie, series }
 
+/// Ob die Videodateien [names] Folgen einer Serie sind. Zwei oder drei
+/// Dateien ohne Folgennummer sind meist ein geteilter Film (CD1, CD2).
+bool isEpisodes(List<String> names) {
+  if (names.length < 2) return false;
+  if (names.length > 3) return true;
+  final episode = RegExp(
+    r's\d{1,2}\s*e\d{1,3}|\b\d{1,2}x\d{2}\b|folge|episode|^\d{1,3}[ ._-]',
+    caseSensitive: false,
+  );
+  return names.any(episode.hasMatch);
+}
+
 /// Cover eines Ordners und was er enthält. `null` als Art heißt: eine
 /// Sammlung, dafür gibt es kein Cover aus dem Internet.
 Future<({String? image, NasKind? kind})> describeNasFolder(
@@ -116,10 +129,16 @@ Future<({String? image, NasKind? kind})> describeNasFolder(
 }) async {
   final entries = await list(path);
   var image = await findNasCover(entries, list: list);
-  final videos = entries.where((e) => e.isVideo).length;
-  if (videos > 0) {
-    // Ein Film liegt allein, mehrere Videos sind meist Folgen.
-    return (image: image, kind: videos == 1 ? NasKind.movie : NasKind.series);
+  if (isDvd(entries)) return (image: image, kind: NasKind.movie);
+  final videos = [
+    for (final e in entries)
+      if (e.isVideo) e.name,
+  ];
+  if (videos.isNotEmpty) {
+    return (
+      image: image,
+      kind: isEpisodes(videos) ? NasKind.series : NasKind.movie,
+    );
   }
   final parent = path.split('/').last;
   final seasons = [
