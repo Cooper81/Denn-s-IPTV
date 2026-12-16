@@ -13,7 +13,6 @@ Bedienbar mit der Fernbedienung, leicht genug für schwache Fire TV Sticks.
 
 [![Neueste Version](https://img.shields.io/github/v/release/Cooper81/Denn-s-IPTV?style=flat-square&label=Version&color=818CF8)](https://github.com/Cooper81/Denn-s-IPTV/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/Cooper81/Denn-s-IPTV/total?style=flat-square&label=Downloads&color=5EEAD4)](https://github.com/Cooper81/Denn-s-IPTV/releases)
-[![Lizenz: MIT](https://img.shields.io/badge/Lizenz-MIT-C084FC?style=flat-square)](LICENSE)
 
 **[<img src="docs/icons/ueberall.png" width="18" height="18" align="top" alt=""> Zur Homepage](https://cooper81.github.io/Denn-s-IPTV/)** · [<img src="docs/icons/download.png" width="18" height="18" align="top" alt=""> Download](https://github.com/Cooper81/Denn-s-IPTV/releases/latest) · [<img src="docs/icons/neu.png" width="18" height="18" align="top" alt=""> Was ist neu?](CHANGELOG.md) · [<img src="docs/icons/fehler.png" width="18" height="18" align="top" alt=""> Fehler melden](https://github.com/Cooper81/Denn-s-IPTV/issues)
 
@@ -155,8 +154,8 @@ GitHub Actions testet, baut alle Dateien und veröffentlicht das Release samt Pr
 Tags müssen die Form `vX.Y.Z` haben, Y und Z höchstens zweistellig.
 Über „Run workflow“ lässt sich ein Testbuild ohne Release starten.
 
-### Lizenz
+### Copyright
 
-[MIT](LICENSE), Copyright (c) 2026 Cooper81. Verwendete Bibliotheken wie libmpv stehen unter eigenen Lizenzen.
+Copyright (c) 2026 Cooper81. Verwendete Bibliotheken wie libmpv stehen unter eigenen Lizenzen.
 
 </details>

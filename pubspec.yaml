@@ -61,7 +61,6 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - LICENSE
     - assets/branding/logo.png
 
 flutter_launcher_icons:

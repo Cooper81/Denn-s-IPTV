@@ -17,7 +17,6 @@ echo "c20cd71e3a4e3b80c3483cef793cda3f4e990aca14014d23c544ca3ce1270b4d  $linuxde
 chmod +x "$linuxdeploy"
 
 cp -r build/linux/x64/release/bundle/. "$appdir/usr/bin/"
-install -Dm644 LICENSE "$appdir/usr/share/licenses/denns-iptv/LICENSE"
 cp assets/branding/icon_256.png "$work/denns-iptv.png"
 
 libmpv="$(ldconfig -p | awk '/libmpv\.so\.2 .*x86-64/ {print $NF; exit}')"

@@ -1,4 +1,3 @@
-import 'package:denns_iptv/core/constants/app_info.dart';
 import 'package:denns_iptv/core/widgets/app_button.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,12 +15,6 @@ Finder _iconButton(String label) =>
     find.byWidgetPredicate((w) => w is AppIconButton && w.label == label);
 
 void main() {
-  testWidgets('LICENSE ist in der App enthalten', (tester) async {
-    final text = await rootBundle.loadString('LICENSE');
-    expect(text, startsWith('MIT License'));
-    expect(text, contains(AppInfo.copyright));
-  });
-
   testWidgets('Anmelden auf dem Fernseher nur mit der Fernbedienung', (
     tester,
   ) async {

@@ -158,7 +158,6 @@ jobs:
       - name: ZIP und Setup erzeugen
         run: |
           New-Item -ItemType Directory dist | Out-Null
-          Copy-Item LICENSE build\windows\x64\runner\Release\LICENSE.txt
           Compress-Archive build\windows\x64\runner\Release\* "dist\denns-iptv-$env:VERSION-windows-x64.zip"
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$env:VERSION" installer\windows\denns_iptv.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

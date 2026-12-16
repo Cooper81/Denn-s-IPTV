@@ -396,11 +396,9 @@ const english = <String, String>{
   'Gib mindestens zwei Buchstaben ein.': 'Enter at least two letters.',
   'Die Suche ist fehlgeschlagen.': 'The search failed.',
   'Nichts gefunden zu „{0}“.': 'Nothing found for “{0}”.',
-  'MIT-Lizenz': 'MIT License',
   'Über {0}': 'About {0}',
   'Version {0}': 'Version {0}',
-  'Entwickelt von {0}\n{1}\nVeröffentlicht unter der MIT-Lizenz':
-      'Developed by {0}\n{1}\nReleased under the MIT License',
+  'Entwickelt von {0}\n{1}': 'Developed by {0}\n{1}',
   'Die App ist ein reiner Player und enthält keine Sender oder Inhalte. Die Wiedergabe übernehmen libmpv und FFmpeg, die unter eigenen Lizenzen (LGPL/GPL) stehen.': 'The app is only a player and contains no channels or content. Playback is done by libmpv and FFmpeg, which have their own licenses (LGPL/GPL).',
   'Verwendete Software': 'Software used',
   'Die Lizenzen konnten nicht geladen werden.':
@@ -498,7 +496,6 @@ const english = <String, String>{
   'Nach Updates suchen': 'Check for updates',
   'Neue Versionen von GitHub laden und installieren':
       'Load and install new versions from GitHub',
-  '{0} · MIT-Lizenz': '{0} · MIT License',
   'Suche nach Updates …': 'Checking for updates …',
   '{0} ist auf dem neuesten Stand.': '{0} is up to date.',
   'Bestätige jetzt die Installation. Fragt Android nach einer Erlaubnis für unbekannte Apps, schalte sie für {0} ein und tippe danach auf „Installieren“.': 'Now confirm the installation. If Android asks for permission for unknown apps, enable it for {0} and then tap “Install”.',

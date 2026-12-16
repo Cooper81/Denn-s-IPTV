@@ -27,12 +27,6 @@ Future<void> openAbout(BuildContext context) =>
 class AboutScreen extends ConsumerWidget {
   const AboutScreen({super.key});
 
-  Future<void> _openLicense(BuildContext context) async {
-    final text = await rootBundle.loadString('LICENSE');
-    if (!context.mounted) return;
-    await _push(context, _TextScreen(title: tr('MIT-Lizenz'), text: text));
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final version = ref.watch(appVersionProvider).value;
@@ -55,10 +49,10 @@ class AboutScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  tr(
-                    'Entwickelt von {0}\n{1}\nVeröffentlicht unter der MIT-Lizenz',
-                    [AppInfo.developer, AppInfo.copyright],
-                  ),
+                  tr('Entwickelt von {0}\n{1}', [
+                    AppInfo.developer,
+                    AppInfo.copyright,
+                  ]),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 12),
@@ -78,14 +72,9 @@ class AboutScreen extends ConsumerWidget {
                   alignment: WrapAlignment.center,
                   children: [
                     AppButton(
-                      label: tr('MIT-Lizenz'),
-                      icon: Icons.description_outlined,
-                      autofocus: true,
-                      onPressed: () => _openLicense(context),
-                    ),
-                    AppButton(
                       label: tr('Verwendete Software'),
                       icon: Icons.code_rounded,
+                      autofocus: true,
                       onPressed: () => _push(context, const _LicensesScreen()),
                     ),
                   ],

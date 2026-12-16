@@ -692,7 +692,7 @@ List<Widget> _info(BuildContext context) => [
   _Tile(
     icon: Icons.info_outline_rounded,
     title: tr('Über {0}', [AppInfo.name]),
-    subtitle: tr('{0} · MIT-Lizenz', [AppInfo.copyright]),
+    subtitle: AppInfo.copyright,
     onPressed: () => openAbout(context),
   ),
 ];

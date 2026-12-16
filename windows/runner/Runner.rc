@@ -93,7 +93,7 @@ BEGIN
             VALUE "FileDescription", "Denn's IPTV" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "denns_iptv" "\0"
-            VALUE "LegalCopyright", "Copyright (c) 2026 Cooper81. MIT License." "\0"
+            VALUE "LegalCopyright", "Copyright (c) 2026 Cooper81." "\0"
             VALUE "OriginalFilename", "denns_iptv.exe" "\0"
             VALUE "ProductName", "Denn's IPTV" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"

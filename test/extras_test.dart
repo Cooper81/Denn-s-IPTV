@@ -353,30 +353,18 @@ void main() {
     await app.waitFor(find.text('GitHub ist gerade nicht erreichbar.'));
   });
 
-  testWidgets('Über-Seite mit Lizenz, per Fernbedienung scrollbar', (
-    tester,
-  ) async {
+  testWidgets('Über-Seite mit der verwendeten Software', (tester) async {
     final app = await _start(tester, isTv: true);
     await app.openSettings('INFO');
     await app.waitFor(find.text('Über ${AppInfo.name}'));
     await _tap(app, 'Über ${AppInfo.name}');
     await app.waitFor(find.text('Version 1.0.0'));
     expect(find.textContaining(AppInfo.copyright), findsOneWidget);
-    expect(app.focusedText, 'MIT-Lizenz');
-    await app.press(_ok);
-    await app.waitFor(find.textContaining('Permission is hereby granted'));
-    ScrollPosition position() =>
-        tester.state<ScrollableState>(find.byType(Scrollable).last).position;
-    final before = position().pixels;
-    await app.press(_down);
-    await app.press(_down);
-    expect(position().pixels, greaterThan(before));
-    await app.press(_back);
-    expect(app.focusedText, 'MIT-Lizenz');
-    // Die Knöpfe stehen nebeneinander.
-    await app.press(_right);
+    expect(find.textContaining('MIT'), findsNothing);
     expect(app.focusedText, 'Verwendete Software');
     await app.press(_ok);
     await app.waitFor(find.byWidgetPredicate((w) => w is FocusCard));
+    await app.press(_back);
+    expect(app.focusedText, 'Verwendete Software');
   });
 }

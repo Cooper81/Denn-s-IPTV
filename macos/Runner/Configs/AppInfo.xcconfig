@@ -11,4 +11,4 @@ PRODUCT_NAME = denns_iptv
 PRODUCT_BUNDLE_IDENTIFIER = io.github.cooper81.dennsIptv
 
 // The copyright displayed in application information
-PRODUCT_COPYRIGHT = Copyright (c) 2026 Cooper81. MIT License.
+PRODUCT_COPYRIGHT = Copyright (c) 2026 Cooper81.
