@@ -222,12 +222,14 @@ jobs:
             clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev \
             libmpv-dev libasound2-dev libsecret-1-dev file desktop-file-utils
 
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          architecture: arm64
-          cache: true
+      # Für Linux auf ARM gibt es kein fertiges Flutter-Paket, die Flutter-Action
+      # kennt es deshalb nicht. Flutter holt sich beim ersten Start die
+      # passenden Werkzeuge selbst.
+      - name: Flutter installieren
+        run: |
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$HOME/flutter"
+          echo "$HOME/flutter/bin" >> "$GITHUB_PATH"
+          "$HOME/flutter/bin/flutter" --version
 
       - run: flutter pub get --enforce-lockfile
 
