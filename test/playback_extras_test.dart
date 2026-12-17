@@ -64,6 +64,8 @@ void main() {
 
   testWidgets('Ohne Linux gibt es den Knopf nicht', (tester) async {
     final app = await AppHarness.create(tester);
+    // Der Test läuft auch auf Linux-Rechnern, deshalb ausdrücklich ausschalten.
+    app.overrides.add(showCloseButtonProvider.overrideWithValue(false));
     await app.addProfile('Anna');
     await app.start();
     await app.waitForCatalog();
