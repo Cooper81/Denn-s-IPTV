@@ -7,12 +7,15 @@ import 'vod_providers.dart';
 
 /// Cover mit Titel im Gitter.
 class PosterCard extends StatelessWidget {
-  const PosterCard(this.item, {super.key, required this.onTap});
+  const PosterCard(this.item, {super.key, required this.onTap, this.handle});
 
   static const titleHeight = 44.0;
 
   final VodItem item;
   final VoidCallback onTap;
+
+  /// Die Streifen zum Ziehen, solange sich ein Ordner anordnen lässt.
+  final Widget? handle;
 
   @override
   Widget build(BuildContext context) => FocusCard(
@@ -46,16 +49,23 @@ class PosterCard extends StatelessWidget {
           child: Container(
             height: titleHeight,
             alignment: Alignment.centerLeft,
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Text(
-              item.title,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 13,
-                height: 1.2,
-                fontWeight: FontWeight.w600,
-              ),
+            padding: EdgeInsets.only(left: 8, right: handle == null ? 8 : 0),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    item.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      height: 1.2,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                ?handle,
+              ],
             ),
           ),
         ),

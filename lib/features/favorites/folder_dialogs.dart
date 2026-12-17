@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/platform/device.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_text_field.dart';
@@ -77,9 +78,11 @@ class _PickFolders extends ConsumerWidget {
     final fromFolder = ref.watch(
       viewedFolderProvider((kind: kind, itemId: itemId)),
     );
-    final shown = fromFolder == null
-        ? const <int>[]
-        : ref.watch(shownInFolderProvider(kind));
+    // Am Fernseher gibt es kein Ziehen, dort ordnet man mit diesen Knöpfen an.
+    final canArrange = fromFolder != null && ref.watch(isTvProvider);
+    final shown = canArrange
+        ? ref.watch(shownInFolderProvider(kind))
+        : const <int>[];
     final position = shown.indexOf(itemId);
     Widget arrange(String label, IconData icon, int target) => AppButton(
       label: label,
@@ -156,7 +159,7 @@ class _PickFolders extends ConsumerWidget {
                   }
                 },
               ),
-              if (fromFolder != null && position >= 0 && shown.length > 1) ...[
+              if (canArrange && position >= 0 && shown.length > 1) ...[
                 arrange(
                   tr('Eine Stelle nach vorn'),
                   Icons.arrow_upward_rounded,

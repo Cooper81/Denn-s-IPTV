@@ -175,7 +175,7 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
   });
 
-  testWidgets('Sender im Ordner nach hinten schieben', (tester) async {
+  testWidgets('Sender im Ordner per Ziehen anordnen', (tester) async {
     final app = await AppHarness.create(tester);
     app.server.responses.addAll({
       'get_live_categories': [
@@ -203,17 +203,10 @@ void main() {
     double top(String name) => tester.getTopLeft(find.text(name).first).dy;
     expect(top('Sender 1'), lessThan(top('Sender 2')));
 
-    await tester.tap(
-      find.byWidgetPredicate(
-        (w) => w is AppIconButton && w.label == 'Sender 1 zu Ordner',
-      ),
-    );
-    await app.waitFor(find.text('Eine Stelle nach hinten'));
-    await tester.tap(find.text('Eine Stelle nach hinten'));
-    await tester.pump(const Duration(seconds: 1));
-    await tester.tap(find.text('Ans Ende'));
-    await tester.pump(const Duration(seconds: 1));
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    // Sender 1 an den drei Streifen zwei Zeilen nach unten ziehen.
+    final handles = find.byIcon(Icons.menu_rounded);
+    expect(handles, findsNWidgets(3));
+    await tester.drag(handles.first, const Offset(0, 200));
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
 
@@ -285,5 +278,58 @@ void main() {
       [2],
     );
     expect(find.text('Sender 2'), findsNothing);
+  });
+
+  testWidgets('Filme im Ordner per Ziehen auf ein anderes Cover anordnen', (
+    tester,
+  ) async {
+    final app = await AppHarness.create(tester, size: const Size(1200, 800));
+    app.server.responses.addAll({
+      'get_vod_categories': [
+        {'category_id': '1', 'category_name': 'Action'},
+      ],
+      'get_vod_streams': [
+        for (var i = 1; i <= 4; i++)
+          {
+            'stream_id': i,
+            'name': 'Film $i',
+            'category_id': '1',
+            'container_extension': 'mkv',
+          },
+      ],
+    });
+    await app.addProfile('Anna');
+    await app.complete(() async {
+      final repository = FolderRepository(SettingsRepository(app.db), 1);
+      final lieblinge = await repository.create('Lieblinge');
+      for (final id in [1, 2, 3, 4]) {
+        await repository.toggle(lieblinge.id, MediaKind.movie, id);
+      }
+    }());
+    await app.start();
+    await app.waitForCatalog();
+    await tester.tap(find.text('FILME'));
+    await app.waitFor(find.text('Lieblinge'));
+    await tester.tap(find.text('Lieblinge'));
+    await app.waitFor(find.text('Film 4'));
+
+    // Film 1 an den Streifen auf das Cover von Film 3 ziehen.
+    final handles = find.byIcon(Icons.menu_rounded);
+    expect(handles, findsNWidgets(4));
+    final target = tester.getCenter(find.text('Film 3'));
+    await tester.timedDragFrom(
+      tester.getCenter(handles.first),
+      target - tester.getCenter(handles.first),
+      const Duration(milliseconds: 400),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+
+    final folder = (await FolderRepository(
+      SettingsRepository(app.db),
+      1,
+    ).read()).single;
+    expect(folder.idsOf(MediaKind.movie), [2, 3, 1, 4]);
+    expect(folder.custom, isTrue);
   });
 }

@@ -17,6 +17,7 @@ import '../../data/database/app_database.dart';
 import '../../data/providers.dart';
 import '../catalog/catalog_providers.dart';
 import '../catalog/category_list.dart';
+import '../favorites/folder_reorder.dart';
 import '../multiview/multiview_screen.dart';
 import '../player/playback.dart';
 import '../player/player_engine.dart';
@@ -315,6 +316,46 @@ class _ChannelList extends ConsumerWidget {
             ? tr('Noch keine Favoriten. Markiere Sender mit dem Herz.')
             : tr('Hier gibt es keine Sender.'),
         icon: Icons.tv_off_rounded,
+      );
+    }
+    final folderId = needle.isEmpty
+        ? ref.watch(reorderFolderProvider(MediaKind.live))
+        : null;
+    if (folderId != null) {
+      final shown = [for (final channel in items) channel.streamId];
+      return ReorderableListView.builder(
+        key: ValueKey(filter),
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        itemExtent: ChannelTile.height,
+        itemCount: items.length,
+        buildDefaultDragHandles: false,
+        onReorderItem: (oldIndex, newIndex) {
+          if (newIndex == oldIndex) return;
+          unawaited(
+            ref.placeInFolder(
+              folderId,
+              MediaKind.live,
+              shown[oldIndex],
+              newIndex,
+              shown,
+            ),
+          );
+        },
+        itemBuilder: (context, index) {
+          final channel = items[index];
+          return ChannelTile(
+            channel,
+            key: ValueKey(channel.streamId),
+            number: index + 1,
+            showActions: showActions,
+            onHighlight: () => highlighted.value = channel,
+            onOpen: (program) => onOpen(channel, program),
+            handle: ReorderableDragStartListener(
+              index: index,
+              child: const DragHandleIcon(),
+            ),
+          );
+        },
       );
     }
     return ListView.builder(

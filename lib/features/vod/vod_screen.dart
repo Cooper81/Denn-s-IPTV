@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_page.dart';
 import '../../core/widgets/choice_dialog.dart';
@@ -14,6 +15,7 @@ import '../../data/database/app_database.dart';
 import '../../data/repositories/catalog_repository.dart';
 import '../catalog/catalog_providers.dart';
 import '../catalog/category_list.dart';
+import '../favorites/folder_reorder.dart';
 import 'movie_screen.dart';
 import 'poster_card.dart';
 import 'series_screen.dart';
@@ -222,6 +224,9 @@ class _Grid extends ConsumerWidget {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (context.mounted) onShown();
     });
+    // Per Ziehen anordnen, wenn ein Ordner offen ist.
+    final folderId = ref.watch(reorderFolderProvider(query.kind));
+    final shown = [for (final item in items) item.id];
     return LayoutBuilder(
       builder: (context, constraints) {
         const gap = 12.0;
@@ -248,14 +253,82 @@ class _Grid extends ConsumerWidget {
               });
             }
             final item = items[index];
-            return PosterCard(
+            if (folderId == null) {
+              return PosterCard(
+                item,
+                key: ValueKey(item.id),
+                onTap: () => openVodItem(context, item),
+              );
+            }
+            return _ArrangeablePoster(
               item,
               key: ValueKey(item.id),
               onTap: () => openVodItem(context, item),
+              onDropped: (dragged) => ref.placeInFolder(
+                folderId,
+                query.kind,
+                dragged.id,
+                index,
+                shown,
+              ),
             );
           },
         );
       },
     );
   }
+}
+
+/// Cover im Ordner: An den Streifen ziehen, auf einem anderen Cover loslassen.
+class _ArrangeablePoster extends StatelessWidget {
+  const _ArrangeablePoster(
+    this.item, {
+    super.key,
+    required this.onTap,
+    required this.onDropped,
+  });
+
+  final VodItem item;
+  final VoidCallback onTap;
+  final void Function(VodItem dragged) onDropped;
+
+  @override
+  Widget build(BuildContext context) => DragTarget<VodItem>(
+    onWillAcceptWithDetails: (details) => details.data.id != item.id,
+    onAcceptWithDetails: (details) => onDropped(details.data),
+    builder: (context, candidates, _) => Container(
+      foregroundDecoration: candidates.isEmpty
+          ? null
+          : BoxDecoration(
+              border: Border.all(color: AppColors.cyan, width: 3),
+              borderRadius: const BorderRadius.all(Radius.circular(12)),
+            ),
+      child: PosterCard(
+        item,
+        onTap: onTap,
+        handle: Draggable<VodItem>(
+          data: item,
+          dragAnchorStrategy: pointerDragAnchorStrategy,
+          feedback: Material(
+            color: Colors.transparent,
+            child: Container(
+              width: 150,
+              padding: const EdgeInsets.all(10),
+              decoration: const BoxDecoration(
+                color: AppColors.surfaceHigh,
+                borderRadius: BorderRadius.all(Radius.circular(12)),
+              ),
+              child: Text(
+                item.title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+            ),
+          ),
+          child: const DragHandleIcon(),
+        ),
+      ),
+    ),
+  );
 }

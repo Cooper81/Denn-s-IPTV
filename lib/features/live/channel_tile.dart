@@ -22,6 +22,7 @@ class ChannelTile extends ConsumerWidget {
     required this.showActions,
     required this.onHighlight,
     required this.onOpen,
+    this.handle,
   });
 
   static const height = 64.0;
@@ -35,6 +36,9 @@ class ChannelTile extends ConsumerWidget {
 
   /// Wird mit der laufenden Sendung aufgerufen.
   final void Function(EpgProgram? program) onOpen;
+
+  /// Die Streifen zum Ziehen, solange sich ein Ordner anordnen lässt.
+  final Widget? handle;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -61,16 +65,18 @@ class ChannelTile extends ConsumerWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 10),
                 child: Row(
                   children: [
-                    SizedBox(
-                      width: 30,
-                      child: Text(
-                        '$number',
-                        style: const TextStyle(
-                          color: AppColors.textMuted,
-                          fontSize: 13,
+                    // Beim Anordnen zählt die Nummer nicht, der Platz bleibt frei.
+                    if (handle == null)
+                      SizedBox(
+                        width: 30,
+                        child: Text(
+                          '$number',
+                          style: const TextStyle(
+                            color: AppColors.textMuted,
+                            fontSize: 13,
+                          ),
                         ),
                       ),
-                    ),
                     Container(
                       width: 48,
                       height: 36,
@@ -131,6 +137,7 @@ class ChannelTile extends ConsumerWidget {
               onPressed: () => openChannelProgram(context, channel),
             ),
           ],
+          ?handle,
         ],
       ),
     );
