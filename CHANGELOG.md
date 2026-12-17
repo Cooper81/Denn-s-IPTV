@@ -2,6 +2,10 @@
 
 Jeder Abschnitt heißt wie die Version. Der Text daraus erscheint im Update-Fenster und auf der Release-Seite.
 
+## 1.5.1
+
+- Linux-Kiosk: „Jetzt aktualisieren“ bittet den Hub, die App zu aktualisieren (mit DENNS_KIOSK=1 und DENNS_HUB_URL)
+
 ## 1.5.0
 
 - Neu: Linux auf ARM (arm64), zum Beispiel Raspberry Pi, als AppImage und als Archiv zum Entpacken
