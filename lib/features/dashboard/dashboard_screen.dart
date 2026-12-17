@@ -1,6 +1,7 @@
 import '../../core/l10n/l10n.dart';
 
 import 'dart:async';
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
@@ -35,6 +36,21 @@ import 'dashboard_tile.dart';
 const _liveColors = [AppColors.cyan, Color(0xFF3B82F6)];
 const _movieColors = [AppColors.pink, AppColors.violet];
 const _seriesColors = [Color(0xFF34D399), Color(0xFF0D9488)];
+const _closeColors = [Color(0xFFFB7185), Color(0xFFE11D48)];
+
+/// Ob die Startseite einen Knopf zum Beenden zeigt. Austauschbar für Tests.
+final showCloseButtonProvider = Provider<bool>((ref) => Platform.isLinux);
+
+Future<void> _confirmQuit(BuildContext context, WidgetRef ref) async {
+  final quit = ref.read(quitAppProvider);
+  final sure = await confirm(
+    context,
+    title: tr('App beenden?'),
+    message: tr('Laufende Downloads und Aufnahmen enden dabei.'),
+    action: tr('Beenden'),
+  );
+  if (sure) quit();
+}
 
 class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key, required this.profile});
@@ -123,13 +139,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   }
 }
 
-class _Header extends StatelessWidget {
+class _Header extends ConsumerWidget {
   const _Header(this.profile);
 
   final Profile profile;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final width = MediaQuery.sizeOf(context).width;
     final wide = width >= 900;
     return Row(
@@ -174,6 +190,18 @@ class _Header extends StatelessWidget {
           accent: _seriesColors,
           onPressed: () => openSettings(context),
         ),
+        // Auf Linux oft ein Touchdisplay ohne Fensterleiste: Ohne diesen Knopf
+        // ließe sich die App nicht schließen.
+        if (ref.watch(showCloseButtonProvider)) ...[
+          const SizedBox(width: 6),
+          AppIconButton(
+            icon: Icons.power_settings_new_rounded,
+            label: tr('App beenden'),
+            bordered: true,
+            accent: _closeColors,
+            onPressed: () => unawaited(_confirmQuit(context, ref)),
+          ),
+        ],
       ],
     );
   }

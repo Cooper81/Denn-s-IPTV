@@ -1,4 +1,6 @@
+import 'package:denns_iptv/core/widgets/app_button.dart';
 import 'package:denns_iptv/data/database/app_database.dart';
+import 'package:denns_iptv/features/dashboard/dashboard_screen.dart';
 import 'package:denns_iptv/data/repositories/settings_repository.dart';
 import 'package:denns_iptv/features/nas/nas_positions.dart';
 import 'package:drift/native.dart';
@@ -34,5 +36,42 @@ void main() {
     expect(find.textContaining('Noch einmal Zurück'), findsOneWidget);
     await app.press(LogicalKeyboardKey.escape);
     expect(app.hasQuit, isTrue);
+  });
+
+  testWidgets('Linux: Beenden-Knopf mit Rückfrage', (tester) async {
+    final app = await AppHarness.create(tester, size: const Size(800, 480));
+    app.overrides.add(showCloseButtonProvider.overrideWithValue(true));
+    await app.addProfile('Anna');
+    await app.start();
+    await app.waitForCatalog();
+
+    Finder close() => find.byWidgetPredicate(
+      (w) => w is AppIconButton && w.label == 'App beenden',
+    );
+    await tester.tap(close());
+    await app.waitFor(find.text('App beenden?'));
+    // Abbrechen lässt die App offen.
+    await tester.tap(find.text('Abbrechen'));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(app.hasQuit, isFalse);
+
+    await tester.tap(close());
+    await app.waitFor(find.text('App beenden?'));
+    await tester.tap(find.text('Beenden'));
+    await tester.pump();
+    expect(app.hasQuit, isTrue);
+  });
+
+  testWidgets('Ohne Linux gibt es den Knopf nicht', (tester) async {
+    final app = await AppHarness.create(tester);
+    await app.addProfile('Anna');
+    await app.start();
+    await app.waitForCatalog();
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is AppIconButton && w.label == 'App beenden',
+      ),
+      findsNothing,
+    );
   });
 }

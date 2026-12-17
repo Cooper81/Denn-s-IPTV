@@ -1,5 +1,10 @@
 /// Englische Texte. Der Schlüssel ist der deutsche Text aus dem Code.
 const english = <String, String>{
+  'App beenden': 'Close app',
+  'App beenden?': 'Close the app?',
+  'Laufende Downloads und Aufnahmen enden dabei.':
+      'Running downloads and recordings will stop.',
+  'Beenden': 'Close',
   'Wo möchtest du weitermachen?': 'Where do you want to continue?',
   'Stopp': 'Stop',
   'Ton-Versatz': 'Audio delay',
