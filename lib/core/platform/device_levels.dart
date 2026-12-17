@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:screen_brightness/screen_brightness.dart';
@@ -18,12 +20,18 @@ class DeviceLevels {
     ScreenBrightness.instance.resetApplicationScreenBrightness,
   );
 
-  Future<double> get volume => VolumeController.instance.getVolume();
+  /// Die Gerätelautstärke gibt es nur auf dem Smartphone. Unter Linux ist das
+  /// Plugin gar nicht dabei, dort steuert der Player die Lautstärke selbst.
+  static bool get _hasVolume => !Platform.isLinux;
 
-  Future<void> setVolume(double value) {
+  Future<double> get volume async =>
+      _hasVolume ? VolumeController.instance.getVolume() : 1.0;
+
+  Future<void> setVolume(double value) async {
+    if (!_hasVolume) return;
     // Die App zeigt ihre eigene Anzeige.
     VolumeController.instance.showSystemUI = false;
-    return _ignoreUnsupported(() => VolumeController.instance.setVolume(value));
+    await _ignoreUnsupported(() => VolumeController.instance.setVolume(value));
   }
 
   static Future<void> _ignoreUnsupported(Future<void> Function() action) async {

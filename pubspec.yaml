@@ -50,6 +50,12 @@ dependencies:
   dart_smb2: ^0.5.3
   file_picker: ^13.6.3
 
+# Die Linux-Fassung von volume_controller stürzt auf dem Raspberry Pi ab, siehe
+# packages/volume_controller/NOTICE.md.
+dependency_overrides:
+  volume_controller:
+    path: packages/volume_controller
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
