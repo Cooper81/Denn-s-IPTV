@@ -127,6 +127,8 @@
       <a data-key="windows-x64-setup.exe" href="https://github.com/Cooper81/Denn-s-IPTV/releases/latest"><span>Windows<br><small>Installationsprogramm</small></span><span>EXE</span></a>
       <a data-key="windows-x64.zip" href="https://github.com/Cooper81/Denn-s-IPTV/releases/latest"><span>Windows portabel<br><small>Entpacken und starten</small></span><span>ZIP</span></a>
       <a data-key="linux-x86_64.AppImage" href="https://github.com/Cooper81/Denn-s-IPTV/releases/latest"><span>Linux<br><small>AppImage, ausführbar machen und starten</small></span><span>AppImage</span></a>
+      <a data-key="linux-arm64.AppImage" href="https://github.com/Cooper81/Denn-s-IPTV/releases/latest"><span>Linux auf ARM<br><small>Raspberry Pi und ARM-Laptops, 64 Bit</small></span><span>AppImage</span></a>
+      <a data-key="linux-arm64.tar.gz" href="https://github.com/Cooper81/Denn-s-IPTV/releases/latest"><span>Linux auf ARM, Ordner<br><small>Entpacken und starten, braucht libmpv2 (apt install libmpv2)</small></span><span>TAR.GZ</span></a>
     </div>
     <p class="sub" style="margin-top:14px">Prüfsummen stehen in <code>SHA256SUMS.txt</code> im Release.</p>
   </section>
@@ -165,7 +167,7 @@
     if (/Android/.test(ua) && /TV|AFT|BRAVIA|SHIELD|Philips|Chromecast/i.test(ua)) return {key: 'armeabi-v7a.apk', name: 'Android TV', alt: 'arm64-v8a.apk'};
     if (/Android/.test(ua)) return {key: 'arm64-v8a.apk', name: 'Android', alt: 'armeabi-v7a.apk'};
     if (/Windows/.test(ua)) return {key: 'windows-x64-setup.exe', name: 'Windows', alt: 'windows-x64.zip'};
-    if (/Linux|X11/.test(ua) && !/Android/.test(ua)) return {key: 'linux-x86_64.AppImage', name: 'Linux', alt: null};
+    if (/Linux|X11/.test(ua) && !/Android/.test(ua)) return {key: /aarch64|arm64/.test(ua) ? 'linux-arm64.AppImage' : 'linux-x86_64.AppImage', name: 'Linux', alt: /aarch64|arm64/.test(ua) ? 'linux-x86_64.AppImage' : 'linux-arm64.AppImage'};
     return null;
   })();
   var labels = {};

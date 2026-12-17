@@ -68,6 +68,7 @@ Die aktuelle Version findest du unter [Releases](https://github.com/Cooper81/Den
 | <img src="docs/icons/handy.png" width="22" height="22" align="top" alt=""> Aktuelle Android-Smartphones | `…-android-arm64-v8a.apk` |
 | <img src="docs/icons/windows.png" width="22" height="22" align="top" alt=""> Windows | `…-windows-x64-setup.exe` oder `…-windows-x64.zip` |
 | <img src="docs/icons/linux.png" width="22" height="22" align="top" alt=""> Linux | `…-linux-x86_64.AppImage` |
+| <img src="docs/icons/linux.png" width="22" height="22" align="top" alt=""> Linux auf ARM (Raspberry Pi, ARM-Laptops) | `…-linux-arm64.AppImage` oder `…-linux-arm64.tar.gz` (Ordner zum Entpacken) |
 
 Prüfsummen stehen in `SHA256SUMS.txt` im Release.
 Fire-TV-Geräte mit Vega OS führen keine Android-Apps aus und werden nicht unterstützt.

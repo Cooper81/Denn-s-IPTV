@@ -54,6 +54,7 @@ enum UpdateTarget {
   androidPhone('-android-arm64-v8a.apk'),
   windowsSetup('-windows-x64-setup.exe'),
   linuxAppImage('-linux-x86_64.AppImage'),
+  linuxAppImageArm64('-linux-arm64.AppImage'),
 
   /// Zum Beispiel die entpackte ZIP-Datei: Hier gibt es nur den Hinweis.
   manual(null);
@@ -78,7 +79,9 @@ enum UpdateTarget {
       return installed ? windowsSetup : manual;
     }
     if (Platform.isLinux && Platform.environment['APPIMAGE'] != null) {
-      return linuxAppImage;
+      return Abi.current() == Abi.linuxArm64
+          ? linuxAppImageArm64
+          : linuxAppImage;
     }
     return manual;
   }
@@ -297,7 +300,7 @@ class UpdateService {
             '/NORESTART',
           ], mode: ProcessStartMode.detached);
           return true;
-        case UpdateTarget.linuxAppImage:
+        case UpdateTarget.linuxAppImage || UpdateTarget.linuxAppImageArm64:
           final current = Platform.environment['APPIMAGE']!;
           // Erst daneben ablegen, dann austauschen: So bleibt bei einem Fehler
           // die alte Version erhalten.

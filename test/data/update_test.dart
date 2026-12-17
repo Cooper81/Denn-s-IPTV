@@ -46,6 +46,7 @@ void main() {
     apk,
     'denns-iptv-1.2.0-windows-x64-setup.exe',
     'denns-iptv-1.2.0-linux-x86_64.AppImage',
+    'denns-iptv-1.2.0-linux-arm64.AppImage',
     'SHA256SUMS.txt',
   ];
 
@@ -82,6 +83,7 @@ void main() {
       (UpdateTarget.androidPhone, files[0]),
       (UpdateTarget.windowsSetup, files[2]),
       (UpdateTarget.linuxAppImage, files[3]),
+      (UpdateTarget.linuxAppImageArm64, files[4]),
     ]) {
       final updates = service(target: target);
       final update = (await updates.check())!;

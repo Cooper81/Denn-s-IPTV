@@ -197,7 +197,7 @@ jobs:
         run: flutter build linux --release --build-name "$VERSION" --build-number "$BUILD_NUMBER"
 
       - name: AppImage erzeugen
-        run: bash installer/linux/build_appimage.sh "$VERSION"
+        run: bash installer/linux/build_appimage.sh "$VERSION" x86_64
 
       - uses: actions/upload-artifact@v7
         with:
@@ -205,10 +205,58 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
+  linux-arm64:
+    name: Linux arm64 (AppImage und Archiv)
+    needs: verify
+    runs-on: ubuntu-24.04-arm
+    env:
+      VERSION: ${{ needs.verify.outputs.version }}
+      BUILD_NUMBER: ${{ needs.verify.outputs.build_number }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Systempakete installieren
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev \
+            libmpv-dev libasound2-dev libsecret-1-dev file desktop-file-utils
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          architecture: arm64
+          cache: true
+
+      - run: flutter pub get --enforce-lockfile
+
+      - name: Linux-App bauen
+        run: flutter build linux --release --build-name "$VERSION" --build-number "$BUILD_NUMBER"
+
+      - name: AppImage erzeugen
+        run: bash installer/linux/build_appimage.sh "$VERSION" aarch64
+
+      # Der fertige Ordner zum Entpacken, zum Beispiel für den Raspberry Pi.
+      # Dort muss libmpv2 installiert sein (apt install libmpv2).
+      - name: Archiv mit dem fertigen Ordner erzeugen
+        run: |
+          mkdir -p dist build/archive
+          rm -rf build/archive/denns-iptv
+          cp -r build/linux/arm64/release/bundle build/archive/denns-iptv
+          tar -czf "dist/denns-iptv-$VERSION-linux-arm64.tar.gz" -C build/archive denns-iptv
+          test -s "dist/denns-iptv-$VERSION-linux-arm64.tar.gz"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux-arm64
+          path: dist/*
+          if-no-files-found: error
+
   publish:
     name: GitHub-Release
     if: github.ref_type == 'tag'
-    needs: [verify, android, windows, linux]
+    needs: [verify, android, windows, linux, linux-arm64]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
