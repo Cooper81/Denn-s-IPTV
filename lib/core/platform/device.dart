@@ -14,6 +14,13 @@ Future<bool> detectTv() async {
   );
 }
 
+/// Kiosk-Modus unter Linux, etwa auf einem Raspberry Pi mit Touchdisplay: Der
+/// Linux-Runner öffnet das Fenster mit DENNS_KIOSK=1 im Vollbild ohne
+/// Titelleiste. Dann darf die App das Vollbild nicht verlassen.
+final kioskProvider = Provider<bool>(
+  (ref) => Platform.isLinux && Platform.environment['DENNS_KIOSK'] == '1',
+);
+
 /// Maus, Tastatur und Fenster statt Touch oder Fernbedienung.
 final isDesktopProvider = Provider<bool>((ref) => isDesktop);
 

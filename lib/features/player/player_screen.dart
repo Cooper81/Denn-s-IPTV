@@ -51,6 +51,7 @@ class _PlayerState extends ConsumerState<_Player> {
 
   late final bool _isTv = ref.read(isTvProvider);
   late final bool _isDesktop = ref.read(isDesktopProvider);
+  late final bool _kiosk = ref.read(kioskProvider);
   late final WindowFullscreen _window = ref.read(windowFullscreenProvider);
   late final PlayerEngine _engine;
   late final PlaybackController _controller;
@@ -232,7 +233,8 @@ class _PlayerState extends ConsumerState<_Player> {
   }
 
   void _toggleFullscreen() {
-    if (_isDesktop) unawaited(_setFullscreen(!_fullscreen));
+    // Im Kiosk-Modus bleibt das Fenster im Vollbild.
+    if (_isDesktop && !_kiosk) unawaited(_setFullscreen(!_fullscreen));
   }
 
   /// Schließt zuerst die Leiste, dann das Vollbild, dann den Player.
@@ -533,6 +535,7 @@ class _PlayerState extends ConsumerState<_Player> {
                   firstButton: _firstButton,
                   isTv: _isTv,
                   isDesktop: _isDesktop,
+                  canToggleFullscreen: !_kiosk,
                   isFullscreen: _fullscreen,
                   onBack: () => Navigator.pop(context),
                   onStop: () => Navigator.pop(context),

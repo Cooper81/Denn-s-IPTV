@@ -1,3 +1,4 @@
+import 'package:denns_iptv/core/platform/device.dart';
 import 'package:denns_iptv/core/widgets/app_button.dart';
 import 'package:denns_iptv/data/database/app_database.dart';
 import 'package:denns_iptv/data/repositories/settings_repository.dart';
@@ -444,6 +445,38 @@ void main() {
     expect(find.text('Du hast alles gesehen.'), findsOneWidget);
     await app.press(_ok);
     expect(engine.opened.last.path, '/series/anna/geheim/102.mkv');
+  });
+
+  testWidgets('Kiosk: kein Vollbild-Knopf, das Vollbild bleibt', (
+    tester,
+  ) async {
+    final app = await _start(tester, isDesktop: true);
+    app.overrides.add(kioskProvider.overrideWithValue(true));
+    await app.tester.pumpWidget(const SizedBox());
+    await app.start();
+    await app.waitForCatalog();
+    await _openMovie(app);
+    final engine = app.engine;
+    engine.playTo(_min(10), total: _hour);
+    await tester.pump();
+
+    // Weder Taste F noch Doppeltippen schalten das Vollbild um.
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyF);
+    await tester.pump();
+    expect(app.window.active, isFalse);
+    await tester.tapAt(const Offset(480, 200));
+    await tester.pump(const Duration(milliseconds: 80));
+    await tester.tapAt(const Offset(480, 200));
+    await tester.pump();
+    expect(app.window.active, isFalse);
+
+    // Die Leiste zeigt den Knopf nicht, die Lautstärke bleibt.
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: const Offset(300, 200));
+    await mouse.moveTo(const Offset(310, 210));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(_icon('Vollbild'), findsNothing);
+    expect(find.byType(Slider), findsWidgets);
   });
 
   testWidgets('Desktop: Tastatur, Maus, Vollbild und Lautstärke', (

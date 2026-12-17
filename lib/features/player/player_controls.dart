@@ -42,6 +42,7 @@ class PlayerControls extends ConsumerWidget {
     required this.isTv,
     required this.isDesktop,
     required this.isFullscreen,
+    this.canToggleFullscreen = true,
     required this.onBack,
     required this.onStop,
     required this.onToggleFullscreen,
@@ -59,6 +60,9 @@ class PlayerControls extends ConsumerWidget {
   final bool isTv;
   final bool isDesktop;
   final bool isFullscreen;
+
+  /// Der Knopf fehlt im Kiosk-Modus.
+  final bool canToggleFullscreen;
   final VoidCallback onBack;
 
   /// Beendet die Wiedergabe und schließt den Player.
@@ -297,13 +301,14 @@ class PlayerControls extends ConsumerWidget {
               ),
             ),
           ),
-          AppIconButton(
-            icon: isFullscreen
-                ? Icons.fullscreen_exit_rounded
-                : Icons.fullscreen_rounded,
-            label: isFullscreen ? tr('Vollbild beenden') : tr('Vollbild'),
-            onPressed: onToggleFullscreen,
-          ),
+          if (canToggleFullscreen)
+            AppIconButton(
+              icon: isFullscreen
+                  ? Icons.fullscreen_exit_rounded
+                  : Icons.fullscreen_rounded,
+              label: isFullscreen ? tr('Vollbild beenden') : tr('Vollbild'),
+              onPressed: onToggleFullscreen,
+            ),
         ],
       ],
     );
