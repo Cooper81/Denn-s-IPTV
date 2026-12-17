@@ -1,5 +1,7 @@
 /// Englische Texte. Der Schlüssel ist der deutsche Text aus dem Code.
 const english = <String, String>{
+  'In Ordner verschieben': 'Move to folder',
+  'In anderen Ordner verschieben': 'Move to another folder',
   'Wird aktualisiert, die App startet gleich neu':
       'Updating, the app restarts shortly',
   'Der Hub ist nicht erreichbar. Versuche es später noch einmal.':

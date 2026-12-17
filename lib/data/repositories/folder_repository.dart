@@ -95,10 +95,13 @@ class FolderRepository {
     final trimmed = name.trim();
     final existing = folders.where((f) => f.name == trimmed).firstOrNull;
     if (existing != null) return existing;
-    final folder = FavoriteFolder(
-      id: DateTime.now().microsecondsSinceEpoch.toRadixString(36),
-      name: trimmed,
-    );
+    // Die Uhr ist nicht überall fein genug, die Kennung muss aber einmalig sein.
+    var stamp = DateTime.now().microsecondsSinceEpoch;
+    String idOf(int value) => value.toRadixString(36);
+    while (folders.any((f) => f.id == idOf(stamp))) {
+      stamp++;
+    }
+    final folder = FavoriteFolder(id: idOf(stamp), name: trimmed);
     await _write([...folders, folder]);
     return folder;
   }
@@ -126,6 +129,26 @@ class FolderRepository {
                 ? ({...folder.entries}..remove(key))
                 : {...folder.entries, key},
           ),
+    ]);
+  }
+
+  /// Nimmt den Eintrag aus [fromId] heraus und legt ihn in [toId].
+  Future<void> move(
+    String fromId,
+    String toId,
+    MediaKind kind,
+    int itemId,
+  ) async {
+    if (fromId == toId) return;
+    final key = FavoriteFolder.key(kind, itemId);
+    await _write([
+      for (final folder in await read())
+        if (folder.id == fromId)
+          folder.copyWith(entries: {...folder.entries}..remove(key))
+        else if (folder.id == toId)
+          folder.copyWith(entries: {...folder.entries, key})
+        else
+          folder,
     ]);
   }
 

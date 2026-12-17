@@ -71,6 +71,10 @@ class _PickFolders extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final folders = ref.watch(foldersProvider).value ?? const [];
     final controller = ref.read(foldersProvider.notifier);
+    // Man sieht gerade einen Ordner, in dem der Eintrag liegt.
+    final fromFolder = ref.watch(
+      viewedFolderProvider((kind: kind, itemId: itemId)),
+    );
     return Dialog(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 380, maxHeight: 520),
@@ -137,9 +141,133 @@ class _PickFolders extends ConsumerWidget {
                   }
                 },
               ),
+              if (fromFolder != null)
+                AppButton(
+                  label: tr('In anderen Ordner verschieben'),
+                  icon: Icons.drive_file_move_rounded,
+                  onPressed: () async {
+                    Navigator.pop(context);
+                    await moveToFolder(context, kind, itemId, fromFolder);
+                  },
+                ),
               AppButton(
                 label: tr('Fertig'),
                 primary: true,
+                onPressed: () => Navigator.pop(context),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Der Ordner, den man gerade ansieht, wenn der Eintrag darin liegt. Nur dann
+/// lässt sich der Eintrag von dort verschieben.
+final viewedFolderProvider =
+    Provider.family<String?, ({MediaKind kind, int itemId})>((ref, entry) {
+      final filter = ref.watch(catalogFilterProvider(entry.kind)).value;
+      if (filter is! FolderItems) return null;
+      final folders = ref.watch(foldersProvider).value ?? const [];
+      final folder = folders.where((f) => f.id == filter.folderId).firstOrNull;
+      return folder != null && folder.contains(entry.kind, entry.itemId)
+          ? folder.id
+          : null;
+    });
+
+/// Verschiebt einen Eintrag aus dem Ordner [fromId] in einen anderen.
+Future<void> moveToFolder(
+  BuildContext context,
+  MediaKind kind,
+  int itemId,
+  String fromId,
+) => showDialog<void>(
+  context: context,
+  builder: (context) => _MoveToFolder(kind, itemId, fromId),
+);
+
+class _MoveToFolder extends ConsumerWidget {
+  const _MoveToFolder(this.kind, this.itemId, this.fromId);
+
+  final MediaKind kind;
+  final int itemId;
+  final String fromId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final folders = [
+      for (final folder in ref.watch(foldersProvider).value ?? const [])
+        if (folder.id != fromId) folder,
+    ];
+    final controller = ref.read(foldersProvider.notifier);
+    Future<void> moveTo(String id) async {
+      await controller.mutate((r) => r.move(fromId, id, kind, itemId));
+      if (context.mounted) Navigator.pop(context);
+    }
+
+    return Dialog(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 380, maxHeight: 520),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 8,
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(8),
+                child: Text(
+                  tr('In Ordner verschieben'),
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              for (final (index, folder) in folders.indexed)
+                FocusCard(
+                  autofocus: index == 0,
+                  focusedScale: 1.02,
+                  borderRadius: const BorderRadius.all(Radius.circular(14)),
+                  color: AppColors.surfaceHigh,
+                  onTap: () => unawaited(moveTo(folder.id)),
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.folder_special_rounded,
+                          color: AppColors.textMuted,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            folder.name,
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              AppButton(
+                label: tr('Neuer Ordner'),
+                icon: Icons.create_new_folder_rounded,
+                autofocus: folders.isEmpty,
+                onPressed: () async {
+                  final name = await askName(
+                    context,
+                    title: tr('Neuer Ordner'),
+                  );
+                  if (name == null) return;
+                  final folder = await controller.mutate((r) => r.create(name));
+                  if (folder != null) await moveTo(folder.id);
+                },
+              ),
+              AppButton(
+                label: tr('Abbrechen'),
                 onPressed: () => Navigator.pop(context),
               ),
             ],
