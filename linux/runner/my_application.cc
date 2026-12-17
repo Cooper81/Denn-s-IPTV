@@ -24,16 +24,30 @@ static void my_application_activate(GApplication* application) {
       GTK_WINDOW(gtk_application_window_new(GTK_APPLICATION(application)));
   gtk_window_set_default_size(window, 1280, 720);
 
+  // Kiosk-Modus, zum Beispiel auf einem Raspberry Pi mit Touchdisplay: Mit
+  // DENNS_KIOSK=1 gibt es keine Titelleiste und das Fenster öffnet sich im
+  // Vollbild. Ohne die Variable bleibt alles wie bisher.
+  const gchar* kiosk_value = g_getenv("DENNS_KIOSK");
+  const gboolean kiosk = kiosk_value != nullptr && g_strcmp0(kiosk_value, "1") == 0;
+
   // If you want to use a header bar, uncomment the following lines.
   // Header bars are commonly used in GNOME based desktop environments and
   // allow additional widgets to be added to the title bar.
   // See https://docs.gtk.org/gtk3/class.HeaderBar.html
+  // Im Kiosk-Modus wird bewusst keine Headerbar gesetzt.
   // GtkHeaderBar* header_bar = GTK_HEADER_BAR(gtk_header_bar_new());
   // gtk_widget_show(GTK_WIDGET(header_bar));
   // gtk_header_bar_set_show_close_button(header_bar, TRUE);
   // gtk_window_set_titlebar(window, GTK_WIDGET(header_bar));
 
   gtk_window_set_title(window, "Denn's IPTV");
+
+  if (kiosk) {
+    // Auch keine vom Fenster selbst gezeichnete Titelleiste (unter Wayland
+    // ohne Fensterverwaltung würde GTK sonst eine anzeigen).
+    gtk_window_set_decorated(window, FALSE);
+    gtk_window_fullscreen(window);
+  }
 
   g_autoptr(FlDartProject) project = fl_dart_project_new();
   fl_dart_project_set_dart_entrypoint_arguments(
