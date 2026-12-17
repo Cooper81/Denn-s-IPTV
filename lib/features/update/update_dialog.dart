@@ -132,6 +132,9 @@ class _UpdateDialogState extends ConsumerState<_UpdateDialog> {
   File? _file;
   String? _message;
 
+  /// Der Hub hat die Aktualisierung übernommen oder wird gerade gefragt.
+  bool _waitingForHub = false;
+
   @override
   void dispose() {
     _cancelToken?.cancel();
@@ -141,6 +144,7 @@ class _UpdateDialogState extends ConsumerState<_UpdateDialog> {
   Future<void> _update() async {
     final service = ref.read(updateServiceProvider);
     final quit = ref.read(quitAppProvider);
+    if (service.usesHub) return _updateViaHub(service);
     try {
       var file = _file;
       if (file == null) {
@@ -181,6 +185,28 @@ class _UpdateDialogState extends ConsumerState<_UpdateDialog> {
     }
   }
 
+  /// Der Hub schließt die App selbst, daher beendet sie sich hier nicht.
+  Future<void> _updateViaHub(UpdateService service) async {
+    setState(() {
+      _waitingForHub = true;
+      _message = null;
+    });
+    try {
+      await service.requestHubUpdate();
+      if (mounted) {
+        setState(
+          () => _message = tr('Wird aktualisiert, die App startet gleich neu'),
+        );
+      }
+    } on UpdateException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _waitingForHub = false;
+        _message = tr(error.message);
+      });
+    }
+  }
+
   Future<void> _skip() async {
     await ref
         .read(settingsRepositoryProvider)
@@ -191,7 +217,8 @@ class _UpdateDialogState extends ConsumerState<_UpdateDialog> {
   @override
   Widget build(BuildContext context) {
     final update = widget.update;
-    final canInstall = ref.read(updateServiceProvider).canInstall(update);
+    final service = ref.read(updateServiceProvider);
+    final canInstall = service.canInstall(update);
     final progress = _progress;
     return AlertDialog(
       title: Row(
@@ -217,7 +244,7 @@ class _UpdateDialogState extends ConsumerState<_UpdateDialog> {
                   tr('Installiert: {0}', [installed]),
                   style: const TextStyle(color: AppColors.textMuted),
                 ),
-              if (canInstall && update.size > 0)
+              if (canInstall && !service.usesHub && update.size > 0)
                 Text(
                   tr('Datei: {0} ({1})', [
                     update.fileName,
@@ -249,6 +276,11 @@ class _UpdateDialogState extends ConsumerState<_UpdateDialog> {
                 ),
                 Text(tr('Wird geladen … {0} %', [(progress * 100).floor()])),
               ],
+              if (_waitingForHub)
+                const LinearProgressIndicator(
+                  color: AppColors.accentBright,
+                  backgroundColor: AppColors.outline,
+                ),
               if (_message case final message?) Text(message),
             ],
           ),
@@ -264,7 +296,7 @@ class _UpdateDialogState extends ConsumerState<_UpdateDialog> {
             autofocus: true,
             onPressed: () => _cancelToken?.cancel(),
           )
-        else ...[
+        else if (!_waitingForHub) ...[
           if (widget.canSkip)
             AppButton(label: tr('Überspringen'), onPressed: _skip),
           AppButton(

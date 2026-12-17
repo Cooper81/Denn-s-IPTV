@@ -27,6 +27,20 @@ class FakeUpdates extends UpdateService {
   int checks = 0;
   File? installed;
 
+  /// Wie im Kiosk-Modus mit Hub: kein Download, die Bitte geht an den Hub.
+  bool hub = false;
+  String? hubError;
+  int hubRequests = 0;
+
+  @override
+  bool get usesHub => hub;
+
+  @override
+  Future<void> requestHubUpdate() async {
+    hubRequests++;
+    if (hubError case final error?) throw UpdateException(error);
+  }
+
   @override
   Future<AppUpdate?> check() async {
     checks++;

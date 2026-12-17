@@ -14,6 +14,9 @@ void main() {
   Object release = const <String, Object>{};
   final payload = utf8.encode('neue App');
   var sums = '';
+  var hubStatus = 202;
+  final hubCalls = <HttpRequest>[];
+  final hubBodies = <List<int>>[];
 
   Map<String, Object> asset(String name, {String? url}) => {
     'name': name,
@@ -32,12 +35,14 @@ void main() {
   UpdateService service({
     UpdateTarget target = UpdateTarget.androidTv,
     String current = '1.0.0',
+    Map<String, String> environment = const {},
   }) => UpdateService(
     target: target,
     releaseApi: '$base/latest',
     downloadBase: '$base/dl/',
     currentVersion: () async => current,
     cacheDirectory: () async => cache,
+    environment: environment,
   );
 
   const apk = 'denns-iptv-1.2.0-android-armeabi-v7a.apk';
@@ -55,11 +60,18 @@ void main() {
     base = 'http://127.0.0.1:${server.port}';
     cache = await Directory.systemTemp.createTemp('denns_update_test');
     status = 200;
+    hubStatus = 202;
+    hubCalls.clear();
+    hubBodies.clear();
     release = releaseOf('v1.2.0', files);
     sums = '${sha256.convert(payload)}  $apk\n';
     server.listen((request) async {
       final response = request.response;
-      if (request.uri.path == '/latest') {
+      if (request.uri.path == '/hub/api/apps/iptv/update') {
+        hubCalls.add(request);
+        hubBodies.add(await request.fold<List<int>>([], (a, b) => a + b));
+        response.statusCode = hubStatus;
+      } else if (request.uri.path == '/latest') {
         response
           ..statusCode = status
           ..write(release is String ? release : jsonEncode(release));
@@ -94,6 +106,67 @@ void main() {
     }
     final manual = service(target: UpdateTarget.manual);
     expect(manual.canInstall((await manual.check())!), isFalse);
+  });
+
+  test('Kiosk mit Hub: Update per POST ohne Inhalt und ohne Token', () async {
+    final updates = service(
+      target: UpdateTarget.manual,
+      environment: {'DENNS_KIOSK': '1', 'DENNS_HUB_URL': '$base/hub/'},
+    );
+    final update = (await updates.check())!;
+    expect(updates.usesHub, isTrue);
+    expect(updates.canInstall(update), isTrue);
+    await updates.requestHubUpdate();
+    expect(hubCalls, hasLength(1));
+    final call = hubCalls.single;
+    expect(call.method, 'POST');
+    expect(hubBodies.single, isEmpty);
+    expect(call.headers.value('authorization'), isNull);
+    expect(call.headers.value('cookie'), isNull);
+  });
+
+  test('Hub: Fehlerantwort und unerreichbarer Hub', () async {
+    final environment = {'DENNS_KIOSK': '1', 'DENNS_HUB_URL': '$base/hub'};
+    hubStatus = 500;
+    await expectLater(
+      service(environment: environment).requestHubUpdate(),
+      throwsA(isA<UpdateException>()),
+    );
+    final closed = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    final port = closed.port;
+    await closed.close();
+    await expectLater(
+      service(
+        environment: {
+          'DENNS_KIOSK': '1',
+          'DENNS_HUB_URL': 'http://127.0.0.1:$port',
+        },
+      ).requestHubUpdate(),
+      throwsA(isA<UpdateException>()),
+    );
+  });
+
+  test('Ohne Kiosk, ohne Adresse oder mit falscher Adresse kein Hub', () async {
+    for (final environment in <Map<String, String>>[
+      {'DENNS_HUB_URL': '$base/hub'},
+      {'DENNS_KIOSK': '0', 'DENNS_HUB_URL': '$base/hub'},
+      {'DENNS_KIOSK': '1'},
+      {'DENNS_KIOSK': '1', 'DENNS_HUB_URL': ''},
+      {'DENNS_KIOSK': '1', 'DENNS_HUB_URL': 'ftp://127.0.0.1/hub'},
+      {'DENNS_KIOSK': '1', 'DENNS_HUB_URL': 'nicht-gueltig'},
+    ]) {
+      final updates = service(
+        target: UpdateTarget.manual,
+        environment: environment,
+      );
+      expect(updates.usesHub, isFalse, reason: '$environment');
+      expect(updates.canInstall((await updates.check())!), isFalse);
+      await expectLater(
+        updates.requestHubUpdate(),
+        throwsA(isA<UpdateException>()),
+      );
+    }
+    expect(hubCalls, isEmpty);
   });
 
   test('meldet nur neuere Versionen', () async {

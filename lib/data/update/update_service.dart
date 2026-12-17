@@ -96,7 +96,9 @@ class UpdateService {
     this.downloadBase = '${AppInfo.repositoryUrl}/releases/download/',
     Future<String> Function()? currentVersion,
     Future<Directory> Function()? cacheDirectory,
+    Map<String, String>? environment,
   }) : target = target ?? UpdateTarget.detect(),
+       _hubUpdate = _hubUpdateUrl(environment ?? Platform.environment),
        _currentVersion = currentVersion ?? _installedVersion,
        _cacheDirectory = cacheDirectory ?? getTemporaryDirectory,
        _dio =
@@ -117,6 +119,25 @@ class UpdateService {
   final Future<String> Function() _currentVersion;
   final Future<Directory> Function() _cacheDirectory;
   final Dio _dio;
+  final Uri? _hubUpdate;
+
+  /// Im Kiosk-Modus (DENNS_KIOSK=1) mit DENNS_HUB_URL aktualisiert der Hub die
+  /// App. Sie kann sich dort nicht selbst ersetzen.
+  static Uri? _hubUpdateUrl(Map<String, String> environment) {
+    if (environment['DENNS_KIOSK'] != '1') return null;
+    final base = Uri.tryParse((environment['DENNS_HUB_URL'] ?? '').trim());
+    if (base == null || !base.hasAuthority || base.host.isEmpty) return null;
+    if (base.scheme != 'http' && base.scheme != 'https') return null;
+    final path = base.path.replaceAll(RegExp(r'/+$'), '');
+    return base.replace(
+      path: '$path/api/apps/iptv/update',
+      query: null,
+      fragment: '',
+    );
+  }
+
+  /// Ob das Update über den Hub läuft statt über eine geladene Datei.
+  bool get usesHub => _hubUpdate != null;
 
   static Future<String> _installedVersion() async =>
       (await PackageInfo.fromPlatform()).version;
@@ -177,7 +198,35 @@ class UpdateService {
 
   /// Ob [update] direkt aus der App installiert werden kann.
   bool canInstall(AppUpdate update) =>
-      target != UpdateTarget.manual && _isTrusted(update.file);
+      usesHub || (target != UpdateTarget.manual && _isTrusted(update.file));
+
+  /// Bittet den Hub, die neueste Version zu installieren: ein POST ohne Inhalt
+  /// und ohne Token. Der Hub antwortet mit 202, beendet die App kurz danach
+  /// und startet sie neu.
+  Future<void> requestHubUpdate() async {
+    final url = _hubUpdate;
+    if (url == null) {
+      throw const UpdateException(
+        'Auf diesem Gerät musst du das Update selbst herunterladen.',
+      );
+    }
+    final Response<void> response;
+    try {
+      response = await _dio.postUri<void>(
+        url,
+        options: Options(validateStatus: (_) => true),
+      );
+    } on DioException {
+      throw const UpdateException(
+        'Der Hub ist nicht erreichbar. Versuche es später noch einmal.',
+      );
+    }
+    if (response.statusCode != 202) {
+      throw const UpdateException(
+        'Der Hub hat das Update nicht angenommen. Versuche es später noch einmal.',
+      );
+    }
+  }
 
   bool _isTrusted(Uri? url) =>
       url != null &&

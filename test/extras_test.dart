@@ -318,6 +318,45 @@ void main() {
     expect(app.hasQuit, isTrue);
   });
 
+  testWidgets('Kiosk mit Hub: Update geht an den Hub, die App bleibt offen', (
+    tester,
+  ) async {
+    final app = await _start(
+      tester,
+      isTv: true,
+      prepare: (app) async {
+        app.updates
+          ..update = FakeUpdates.version('1.1.0')
+          ..hub = true
+          ..hubError =
+              'Der Hub ist nicht erreichbar. Versuche es später noch einmal.';
+      },
+    );
+    await tester.pump(const Duration(seconds: 5));
+    await app.waitFor(find.text('Update auf 1.1.0'));
+    await app.press(_ok);
+    expect(app.updates.hubRequests, 1);
+    expect(
+      find.text(
+        'Der Hub ist nicht erreichbar. Versuche es später noch einmal.',
+      ),
+      findsOneWidget,
+    );
+    expect(app.focusedText, 'Jetzt aktualisieren');
+
+    app.updates.hubError = null;
+    await app.press(_ok);
+    expect(app.updates.hubRequests, 2);
+    expect(
+      find.text('Wird aktualisiert, die App startet gleich neu'),
+      findsOneWidget,
+    );
+    // Der Hub schließt die App, sie lädt und beendet sich nicht selbst.
+    expect(app.updates.installed, isNull);
+    expect(app.hasQuit, isFalse);
+    expect(find.text('Jetzt aktualisieren'), findsNothing);
+  });
+
   testWidgets('Übersprungene Version erscheint nur auf Wunsch', (tester) async {
     final app = await _start(
       tester,

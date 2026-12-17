@@ -93,7 +93,7 @@ Oder von Hand:
 2. Installiere libmpv: `sudo apt install libmpv2`.
 3. Starte `./denns-iptv/denns_iptv`. Alternativ das `…-linux-arm64.AppImage` ausführbar machen und starten.
 
-Für ein Touchdisplay ohne Maus und Tastatur startet `DENNS_KIOSK=1 ./denns_iptv` im Vollbild ohne Titelleiste. Beenden lässt sich die App dann mit dem roten Knopf oben rechts.
+Für ein Touchdisplay ohne Maus und Tastatur startet `DENNS_KIOSK=1 ./denns_iptv` im Vollbild ohne Titelleiste. Beenden lässt sich die App dann mit dem roten Knopf oben rechts. Ist zusätzlich `DENNS_HUB_URL` gesetzt (zum Beispiel `http://127.0.0.1:8080`), bittet „Jetzt aktualisieren“ den Hub per `POST /api/apps/iptv/update` um das Update, statt die Datei selbst zu laden. Der Hub schließt die App, installiert die neueste Version und startet sie neu.
 
 ## <img src="docs/icons/hinweis.png" width="28" height="28" align="top" alt=""> Gut zu wissen
 

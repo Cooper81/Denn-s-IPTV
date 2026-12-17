@@ -1,5 +1,11 @@
 /// Englische Texte. Der Schlüssel ist der deutsche Text aus dem Code.
 const english = <String, String>{
+  'Wird aktualisiert, die App startet gleich neu':
+      'Updating, the app restarts shortly',
+  'Der Hub ist nicht erreichbar. Versuche es später noch einmal.':
+      'The hub cannot be reached. Please try again later.',
+  'Der Hub hat das Update nicht angenommen. Versuche es später noch einmal.':
+      'The hub did not accept the update. Please try again later.',
   'App beenden': 'Close app',
   'App beenden?': 'Close the app?',
   'Laufende Downloads und Aufnahmen enden dabei.':
