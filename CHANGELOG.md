@@ -2,6 +2,13 @@
 
 Jeder Abschnitt heißt wie die Version. Der Text daraus erscheint im Update-Fenster und auf der Release-Seite.
 
+## 1.5.0
+
+- Neu: Linux auf ARM (arm64), zum Beispiel Raspberry Pi, als AppImage und als Archiv zum Entpacken
+- Linux: roter Knopf „App beenden“ in der Kopfzeile der Startseite
+- Linux: Mit der Umgebungsvariable DENNS_KIOSK=1 startet die App im Vollbild ohne Titelleiste
+- Linux: Absturz beim Start auf Geräten ohne Mixer-Element behoben
+
 ## 1.4.1
 
 - Fernseher: Die Bildschirmtastatur schließt sich mit „Zurück“, auch wenn die Suche nichts findet

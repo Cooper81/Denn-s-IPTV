@@ -87,6 +87,14 @@ Oder von Hand:
 3. Öffne in Downloader die Adresse `github.com/Cooper81/Denn-s-IPTV/releases/latest` und lade die **32-Bit-APK** herunter.
 4. Installieren, öffnen, Zugangsdaten deines Anbieters eingeben. Fertig.
 
+## <img src="docs/icons/linux.png" width="28" height="28" align="top" alt=""> Auf Linux ARM (Raspberry Pi)
+
+1. Lade `…-linux-arm64.tar.gz` aus dem Release und entpacke es: `tar -xzf denns-iptv-<Version>-linux-arm64.tar.gz`.
+2. Installiere libmpv: `sudo apt install libmpv2`.
+3. Starte `./denns-iptv/denns_iptv`. Alternativ das `…-linux-arm64.AppImage` ausführbar machen und starten.
+
+Für ein Touchdisplay ohne Maus und Tastatur startet `DENNS_KIOSK=1 ./denns_iptv` im Vollbild ohne Titelleiste. Beenden lässt sich die App dann mit dem roten Knopf oben rechts.
+
 ## <img src="docs/icons/hinweis.png" width="28" height="28" align="top" alt=""> Gut zu wissen
 
 Denn's IPTV ist nur ein Player. Es enthält keine Sender, Filme oder Zugänge. Du brauchst einen eigenen Xtream-Codes-Zugang eines Anbieters, zu dessen Nutzung du berechtigt bist.
