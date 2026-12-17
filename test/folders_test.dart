@@ -67,6 +67,50 @@ void main() {
       expect((await folders.read())[1].idsOf(MediaKind.live), hasLength(2));
     });
 
+    test('Reihenfolge im Ordner anordnen und behalten', () async {
+      final sport = await folders.create('Sport');
+      for (final id in [1, 2, 3, 4]) {
+        await folders.toggle(sport.id, MediaKind.live, id);
+      }
+      await folders.toggle(sport.id, MediaKind.movie, 9);
+      // Ohne Anordnung zählt die angezeigte Sortierung.
+      var folder = (await folders.read()).single;
+      expect(folder.custom, isFalse);
+      expect(folder.arranged([4, 2, 1, 3], MediaKind.live, (id) => id), [
+        4,
+        2,
+        1,
+        3,
+      ]);
+
+      // Angezeigt wird zum Beispiel 4, 3, 2, 1: Die 1 rückt eine Stelle vor.
+      await folders.place(sport.id, MediaKind.live, 1, 2, shown: [4, 3, 2, 1]);
+      folder = (await folders.read()).single;
+      expect(folder.custom, isTrue);
+      expect(folder.idsOf(MediaKind.live), [4, 3, 1, 2]);
+      expect(folder.idsOf(MediaKind.movie), [9], reason: 'andere Bereiche');
+      expect(folder.arranged([2, 1, 3, 4], MediaKind.live, (id) => id), [
+        4,
+        3,
+        1,
+        2,
+      ]);
+
+      await folders.place(sport.id, MediaKind.live, 2, 0, shown: [4, 3, 1, 2]);
+      await folders.place(sport.id, MediaKind.live, 4, 99, shown: [2, 4, 3, 1]);
+      expect((await folders.read()).single.idsOf(MediaKind.live), [2, 3, 1, 4]);
+      // Fremde Einträge ändern nichts.
+      await folders.place(sport.id, MediaKind.live, 77, 0, shown: [2, 3, 1, 4]);
+      expect((await folders.read()).single.idsOf(MediaKind.live), [2, 3, 1, 4]);
+
+      // Die Anordnung übersteht eine Sicherung.
+      final backup = FavoritesBackup.parse(
+        FavoritesBackup(folders: await folders.read()).toText(),
+      )!;
+      expect(backup.folders.single.custom, isTrue);
+      expect(backup.folders.single.idsOf(MediaKind.live), [2, 3, 1, 4]);
+    });
+
     test('Kaputte Daten ergeben keine Ordner statt eines Absturzes', () async {
       await SettingsRepository(db).write('folders.1', '{kaputt');
       expect(await folders.read(), isEmpty);
@@ -129,6 +173,57 @@ void main() {
     expect(find.text('Sender 1'), findsNothing);
     expect(find.text('Sender 3'), findsNothing);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+  });
+
+  testWidgets('Sender im Ordner nach hinten schieben', (tester) async {
+    final app = await AppHarness.create(tester);
+    app.server.responses.addAll({
+      'get_live_categories': [
+        {'category_id': '1', 'category_name': 'Nachrichten'},
+      ],
+      'get_live_streams': [
+        for (var i = 1; i <= 3; i++)
+          {'stream_id': i, 'name': 'Sender $i', 'category_id': '1'},
+      ],
+    });
+    await app.addProfile('Anna');
+    await app.complete(() async {
+      final repository = FolderRepository(SettingsRepository(app.db), 1);
+      final lieblinge = await repository.create('Lieblinge');
+      for (final id in [1, 2, 3]) {
+        await repository.toggle(lieblinge.id, MediaKind.live, id);
+      }
+    }());
+    await app.start();
+    await app.waitForCatalog();
+    await tester.tap(find.text('LIVE-TV'));
+    await app.waitFor(find.text('Lieblinge'));
+    await tester.tap(find.text('Lieblinge'));
+    await app.waitFor(find.text('Sender 3'));
+    double top(String name) => tester.getTopLeft(find.text(name).first).dy;
+    expect(top('Sender 1'), lessThan(top('Sender 2')));
+
+    await tester.tap(
+      find.byWidgetPredicate(
+        (w) => w is AppIconButton && w.label == 'Sender 1 zu Ordner',
+      ),
+    );
+    await app.waitFor(find.text('Eine Stelle nach hinten'));
+    await tester.tap(find.text('Eine Stelle nach hinten'));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text('Ans Ende'));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(top('Sender 2'), lessThan(top('Sender 3')));
+    expect(top('Sender 3'), lessThan(top('Sender 1')));
+    final folder = (await FolderRepository(
+      SettingsRepository(app.db),
+      1,
+    ).read()).single;
+    expect(folder.idsOf(MediaKind.live), [2, 3, 1]);
   });
 
   testWidgets('Sender aus einem Ordner in einen anderen verschieben', (

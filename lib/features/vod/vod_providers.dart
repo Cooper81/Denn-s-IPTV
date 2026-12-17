@@ -95,10 +95,13 @@ class VodListController extends AsyncNotifier<VodPage> {
     }
     if (query.filter case FolderItems(:final folderId)) {
       final folders = await ref.watch(foldersProvider.future);
-      final ids = folders
-          .where((folder) => folder.id == folderId)
-          .expand((folder) => folder.idsOf(query.kind));
-      return VodPage(await _load(catalog, query, ids: ids), hasMore: false);
+      final folder = folders.where((f) => f.id == folderId).firstOrNull;
+      if (folder == null) return const VodPage([], hasMore: false);
+      final items = await _load(catalog, query, ids: folder.idsOf(query.kind));
+      return VodPage(
+        folder.arranged(items, query.kind, (item) => item.id),
+        hasMore: false,
+      );
     }
     final items = await _load(catalog, query, limit: pageSize);
     return VodPage(items, hasMore: items.length == pageSize);

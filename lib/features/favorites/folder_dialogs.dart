@@ -12,6 +12,8 @@ import '../../core/widgets/choice_dialog.dart';
 import '../../core/widgets/focus_card.dart';
 import '../../data/database/app_database.dart';
 import '../catalog/catalog_providers.dart';
+import '../live/live_providers.dart';
+import '../vod/vod_providers.dart';
 
 /// Fragt nach einem Namen. `null` bei Abbruch oder leerer Eingabe.
 Future<String?> askName(
@@ -74,6 +76,19 @@ class _PickFolders extends ConsumerWidget {
     // Man sieht gerade einen Ordner, in dem der Eintrag liegt.
     final fromFolder = ref.watch(
       viewedFolderProvider((kind: kind, itemId: itemId)),
+    );
+    final shown = fromFolder == null
+        ? const <int>[]
+        : ref.watch(shownInFolderProvider(kind));
+    final position = shown.indexOf(itemId);
+    Widget arrange(String label, IconData icon, int target) => AppButton(
+      label: label,
+      icon: icon,
+      onPressed: () => unawaited(
+        controller.mutate(
+          (r) => r.place(fromFolder!, kind, itemId, target, shown: shown),
+        ),
+      ),
     );
     return Dialog(
       child: ConstrainedBox(
@@ -141,6 +156,28 @@ class _PickFolders extends ConsumerWidget {
                   }
                 },
               ),
+              if (fromFolder != null && position >= 0 && shown.length > 1) ...[
+                arrange(
+                  tr('Eine Stelle nach vorn'),
+                  Icons.arrow_upward_rounded,
+                  position - 1,
+                ),
+                arrange(
+                  tr('Eine Stelle nach hinten'),
+                  Icons.arrow_downward_rounded,
+                  position + 1,
+                ),
+                arrange(
+                  tr('An den Anfang'),
+                  Icons.vertical_align_top_rounded,
+                  0,
+                ),
+                arrange(
+                  tr('Ans Ende'),
+                  Icons.vertical_align_bottom_rounded,
+                  shown.length,
+                ),
+              ],
               if (fromFolder != null)
                 AppButton(
                   label: tr('In anderen Ordner verschieben'),
@@ -175,6 +212,27 @@ final viewedFolderProvider =
           ? folder.id
           : null;
     });
+
+/// Kennungen der Einträge, so wie der angezeigte Ordner sie gerade zeigt.
+final shownInFolderProvider = Provider.family<List<int>, MediaKind>((
+  ref,
+  kind,
+) {
+  final filter = ref.watch(catalogFilterProvider(kind)).value;
+  if (filter is! FolderItems) return const [];
+  if (kind == MediaKind.live) {
+    return [
+      for (final channel
+          in ref.watch(channelsProvider(filter)).value ?? const [])
+        channel.streamId,
+    ];
+  }
+  final sort = ref.watch(vodSortProvider(kind));
+  final page = ref
+      .watch(vodListProvider((kind: kind, filter: filter, sort: sort)))
+      .value;
+  return [for (final item in page?.items ?? const []) item.id];
+});
 
 /// Verschiebt einen Eintrag aus dem Ordner [fromId] in einen anderen.
 Future<void> moveToFolder(

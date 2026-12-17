@@ -9,13 +9,19 @@ class FavoriteFolder {
     required this.id,
     required this.name,
     this.entries = const {},
+    this.custom = false,
   });
 
   final String id;
   final String name;
 
-  /// Einträge als "live:12", "movie:5" oder "series:7".
+  /// Einträge als "live:12", "movie:5" oder "series:7", in der Reihenfolge, in
+  /// der sie angelegt oder angeordnet wurden.
   final Set<String> entries;
+
+  /// Ob die Reihenfolge von Hand angeordnet wurde. Nur dann gilt sie in der
+  /// Anzeige, sonst bleibt es bei der gewählten Sortierung.
+  final bool custom;
 
   static String key(MediaKind kind, int itemId) => '${kind.name}:$itemId';
 
@@ -29,17 +35,31 @@ class FavoriteFolder {
         ?int.tryParse(entry.substring(kind.name.length + 1)),
   ];
 
-  FavoriteFolder copyWith({String? name, Set<String>? entries}) =>
+  /// Bringt [items] in die angeordnete Reihenfolge. Ohne eigene Anordnung
+  /// bleibt die Liste, wie sie ist. Unbekannte Einträge kommen ans Ende.
+  List<T> arranged<T>(Iterable<T> items, MediaKind kind, int Function(T) idOf) {
+    if (!custom) return items.toList();
+    final position = {for (final (index, id) in idsOf(kind).indexed) id: index};
+    return items.toList()..sort(
+      (a, b) => (position[idOf(a)] ?? position.length).compareTo(
+        position[idOf(b)] ?? position.length,
+      ),
+    );
+  }
+
+  FavoriteFolder copyWith({String? name, Set<String>? entries, bool? custom}) =>
       FavoriteFolder(
         id: id,
         name: name ?? this.name,
         entries: entries ?? this.entries,
+        custom: custom ?? this.custom,
       );
 
   Map<String, Object> toJson() => {
     'id': id,
     'name': name,
-    'entries': entries.toList()..sort(),
+    'entries': entries.toList(),
+    if (custom) 'custom': true,
   };
 
   static FavoriteFolder? fromJson(Object? json) {
@@ -55,6 +75,7 @@ class FavoriteFolder {
           for (final entry in list)
             if (entry is String) entry,
       },
+      custom: json['custom'] == true,
     );
   }
 }
@@ -152,6 +173,44 @@ class FolderRepository {
     ]);
   }
 
+  /// Setzt den Eintrag an die Stelle [index] der angezeigten Reihenfolge
+  /// [shown] (Kennungen des Bereichs, so wie der Ordner sie gerade zeigt).
+  /// Ab dann gilt die Anordnung des Ordners.
+  Future<void> place(
+    String id,
+    MediaKind kind,
+    int itemId,
+    int index, {
+    required List<int> shown,
+  }) async {
+    final folders = await read();
+    final folder = folders.where((f) => f.id == id).firstOrNull;
+    if (folder == null || !folder.contains(kind, itemId)) return;
+    final order = [
+      for (final shownId in shown)
+        if (folder.contains(kind, shownId)) shownId,
+      for (final other in folder.idsOf(kind))
+        if (!shown.contains(other)) other,
+    ]..remove(itemId);
+    order.insert(index.clamp(0, order.length), itemId);
+    final prefix = '${kind.name}:';
+    await _write([
+      for (final f in folders)
+        if (f.id != id)
+          f
+        else
+          f.copyWith(
+            custom: true,
+            entries: {
+              for (final entry in f.entries)
+                if (!entry.startsWith(prefix)) entry,
+              for (final orderedId in order)
+                FavoriteFolder.key(kind, orderedId),
+            },
+          ),
+    ]);
+  }
+
   /// Fügt Ordner aus einer Sicherung hinzu. Gleichnamige werden zusammengelegt.
   Future<void> merge(List<FavoriteFolder> imported) async {
     final folders = await read();
@@ -163,6 +222,7 @@ class FolderRepository {
             id: '${item.id}${folders.length}',
             name: item.name,
             entries: item.entries,
+            custom: item.custom,
           ),
         );
       } else {

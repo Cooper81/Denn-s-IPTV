@@ -18,10 +18,12 @@ final channelsProvider = FutureProvider.autoDispose
           return catalog.channels(categoryId: categoryId);
         case FolderItems(:final folderId):
           final folders = await ref.watch(foldersProvider.future);
-          final ids = folders
-              .where((folder) => folder.id == folderId)
-              .expand((folder) => folder.idsOf(MediaKind.live));
-          return catalog.channels(ids: ids);
+          final folder = folders.where((f) => f.id == folderId).firstOrNull;
+          if (folder == null) return const [];
+          final channels = await catalog.channels(
+            ids: folder.idsOf(MediaKind.live),
+          );
+          return folder.arranged(channels, MediaKind.live, (c) => c.streamId);
         case FavoriteItems():
           final ids = await ref.watch(
             favoriteIdsProvider(MediaKind.live).future,

@@ -1,5 +1,9 @@
 /// Englische Texte. Der Schlüssel ist der deutsche Text aus dem Code.
 const english = <String, String>{
+  'Eine Stelle nach vorn': 'One place forward',
+  'Eine Stelle nach hinten': 'One place back',
+  'An den Anfang': 'To the start',
+  'Ans Ende': 'To the end',
   'In Ordner verschieben': 'Move to folder',
   'In anderen Ordner verschieben': 'Move to another folder',
   'Wird aktualisiert, die App startet gleich neu':
