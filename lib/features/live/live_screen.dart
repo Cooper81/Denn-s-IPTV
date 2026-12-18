@@ -53,12 +53,43 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
 
   /// Der Fokus soll in die Senderliste springen, sobald sie geladen ist.
   bool _enterPending = true;
+
+  /// Am Fernseher beginnt Live-TV immer bei "Alle Sender": Die Auswahl steht
+  /// darauf und der Fokus liegt in der ersten Spalte.
+  bool _startAtAll = false;
   String _query = '';
 
   @override
   void initState() {
     super.initState();
     _lifecycle = AppLifecycleListener(onHide: _stopPreview);
+    if (!ref.read(isTvProvider)) return;
+    _startAtAll = true;
+    _enterPending = false;
+    // Erst wenn die übliche Vorauswahl steht, sonst überschriebe sie diese.
+    late final ProviderSubscription<AsyncValue<CatalogFilter>> filter;
+    var done = false;
+    filter = ref.listenManual(catalogFilterProvider(MediaKind.live), (_, next) {
+      if (done || next.value == null) return;
+      done = true;
+      scheduleMicrotask(() {
+        if (!mounted) return;
+        ref
+            .read(catalogFilterProvider(MediaKind.live).notifier)
+            .select(const AllItems());
+        filter.close();
+      });
+    }, fireImmediately: true);
+  }
+
+  /// Setzt den Fokus auf "Alle Sender", sobald die Spalte aufgebaut ist.
+  void _focusAllChannels() {
+    final filter = ref.watch(catalogFilterProvider(MediaKind.live)).value;
+    final categories = ref.watch(categoriesProvider(MediaKind.live));
+    if (!_startAtAll || filter is! AllItems || !categories.hasValue) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _startAtAll && _categories.enter()) _startAtAll = false;
+    });
   }
 
   @override
@@ -146,6 +177,7 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
   @override
   Widget build(BuildContext context) {
     final isTv = ref.watch(isTvProvider);
+    if (isTv) _focusAllChannels();
     return AppPage(
       title: 'Live-TV',
       trailing: Row(

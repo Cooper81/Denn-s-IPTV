@@ -75,6 +75,10 @@ void main() {
     await app.press(_ok);
     await app.waitFor(find.text('Sender 1'));
     await app.waitFor(find.text('Läuft'));
+    // Am Fernseher beginnt Live-TV in der ersten Spalte bei "Alle Sender".
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(app.focusedText, contains('Alle Sender'));
+    await app.press(_right);
     expect(app.focusedText, contains('Sender 1'));
 
     await app.press(_down);
@@ -108,7 +112,8 @@ void main() {
 
     // Kategorie wechseln springt in die neue Senderliste.
     await app.press(_left);
-    expect(app.focusedText, contains('Nachrichten'));
+    expect(app.focusedText, contains('Alle Sender'));
+    await app.press(_down);
     await app.press(_down);
     await app.press(_ok);
     await app.waitFor(find.text('Sender 101'));
@@ -131,6 +136,8 @@ void main() {
     final app = await _start(tester, isTv: true);
     await app.press(_ok);
     await app.waitFor(find.text('Läuft'));
+    await tester.pump(const Duration(milliseconds: 400));
+    await app.press(_right);
     await tester.sendKeyDownEvent(_down);
     for (var i = 0; i < 120; i++) {
       await tester.sendKeyRepeatEvent(_down);
@@ -138,7 +145,7 @@ void main() {
     }
     await tester.sendKeyUpEvent(_down);
     await tester.pump(const Duration(milliseconds: 400));
-    expect(app.focusedText, contains('Sender 100'));
+    expect(app.focusedText, contains('Sender 102'));
     // Übersprungene Sender lösen keine Anfragen aus.
     expect(app.server.count('get_short_epg'), lessThan(40));
   });
