@@ -1,16 +1,34 @@
 import 'dart:async';
-import 'dart:typed_data';
+import 'dart:io';
+
+import 'package:flutter/services.dart';
 
 import 'package:flutter/widgets.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 
-/// Holt ein Bild aus einem Video, als JPEG. Dafür läuft kurz ein zweiter,
-/// stummer Player ohne Anzeige. `null`, wenn kein Bild zu bekommen ist.
+const _android = MethodChannel('denns/frame');
+
+/// Holt ein Bild aus einem Video, als JPEG, `null`, wenn keines zu bekommen ist.
+///
+/// Android hat dafür eine eigene Funktion. Sonst läuft kurz ein zweiter,
+/// stummer Player ohne Anzeige.
 Future<Uint8List?> grabFrame(
   Uri video, {
   Duration at = const Duration(seconds: 8),
 }) async {
+  if (Platform.isAndroid) {
+    try {
+      return await _android
+          .invokeMethod<Uint8List>('grab', {
+            'video': video.isScheme('file') ? video.toFilePath() : '$video',
+            'atMicros': at.inMicroseconds,
+          })
+          .timeout(const Duration(seconds: 40));
+    } on Object {
+      return null;
+    }
+  }
   Player? player;
   try {
     player = Player();
