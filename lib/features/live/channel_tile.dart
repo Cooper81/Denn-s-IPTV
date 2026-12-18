@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/focus_card.dart';
+import '../../core/widgets/marquee_text.dart';
 import '../../data/database/app_database.dart';
 import '../catalog/catalog_providers.dart';
 import '../epg/channel_program_screen.dart';
@@ -155,10 +156,9 @@ class _Texts extends StatelessWidget {
     mainAxisAlignment: MainAxisAlignment.center,
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(
+      // Lange Namen laufen durch, solange der Sender angewählt ist.
+      MarqueeText(
         channel.name,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
         style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
       ),
       if (program case final program?)
