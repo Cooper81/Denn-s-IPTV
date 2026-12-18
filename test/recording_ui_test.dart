@@ -89,10 +89,12 @@ void main() {
     await app.waitFor(find.text('Aufnahme beenden'));
     expect(find.text('Jetzt aufnehmen'), findsNothing);
     await tester.tap(find.text('Aufnahme beenden'));
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 300)),
-    );
-    await tester.pump(const Duration(seconds: 1));
+    for (var i = 0; i < 5; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pump(const Duration(seconds: 1));
+    }
     expect(
       manager.entries.value.where(
         (e) =>

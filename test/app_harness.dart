@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:denns_iptv/features/recordings/recording_providers.dart';
 import 'package:denns_iptv/app.dart';
 import 'package:denns_iptv/core/platform/device.dart';
 import 'package:denns_iptv/core/widgets/app_button.dart';
@@ -175,6 +176,10 @@ class AppHarness {
         ),
         deviceLevelsProvider.overrideWithValue(levels),
         windowFullscreenProvider.overrideWithValue(window),
+        // Ohne libmpv gäbe es im Test kein Bild aus Aufnahmen.
+        frameGrabberProvider.overrideWithValue(
+          (video, {at = Duration.zero}) async => null,
+        ),
         updateServiceProvider.overrideWithValue(updates),
         // Im Test geht nichts ins Internet.
         coverLookupProvider.overrideWithValue(

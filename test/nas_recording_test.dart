@@ -145,7 +145,7 @@ void main() {
     expect(first()!.nasPath, startsWith('/Medien/Aufnahmen/'));
     expect(first()!.nasPath, isNot(contains('//')));
     await until(() => first()!.state == RecordingState.done);
-    expect(nas.folders, contains('/Medien/Aufnahmen'));
+    expect(nas.folders, contains('/Medien/Aufnahmen/Sender'));
     expect(first()!.bytes, greaterThan(1 << 20), reason: 'mehr als ein Block');
     expect(nas.files[first()!.nasPath]!.length, first()!.bytes);
   });

@@ -45,6 +45,8 @@ class Recording {
     this.note,
     this.nasServerId,
     this.nasPath,
+    this.folder = '',
+    this.hasImage = false,
   });
 
   final String id;
@@ -64,6 +66,20 @@ class Recording {
   final int? nasServerId;
   final String? nasPath;
 
+  /// Unterordner je Sender. Leer bei Aufnahmen aus früheren Versionen.
+  final String folder;
+
+  /// Ob neben dem Video ein Bild daraus liegt.
+  final bool hasImage;
+
+  /// Dateiname des Bildes neben dem Video.
+  String get imageName =>
+      '${fileName.replaceFirst(RegExp(r'\.ts$'), '')}-thumb.jpg';
+
+  String? get imagePath => !isOnNas
+      ? null
+      : '${nasPath!.substring(0, nasPath!.lastIndexOf('/') + 1)}$imageName';
+
   bool get isOnNas => nasServerId != null && nasPath != null;
 
   Recording onNas(int serverId, String path) => Recording(
@@ -79,23 +95,31 @@ class Recording {
     note: note,
     nasServerId: serverId,
     nasPath: path,
+    folder: folder,
+    hasImage: hasImage,
   );
 
-  Recording copyWith({RecordingState? state, int? bytes, String? note}) =>
-      Recording(
-        id: id,
-        streamId: streamId,
-        channelName: channelName,
-        title: title,
-        start: start,
-        stop: stop,
-        fileName: fileName,
-        state: state ?? this.state,
-        bytes: bytes ?? this.bytes,
-        note: note ?? this.note,
-        nasServerId: nasServerId,
-        nasPath: nasPath,
-      );
+  Recording copyWith({
+    RecordingState? state,
+    int? bytes,
+    String? note,
+    bool? hasImage,
+  }) => Recording(
+    id: id,
+    streamId: streamId,
+    channelName: channelName,
+    title: title,
+    start: start,
+    stop: stop,
+    fileName: fileName,
+    state: state ?? this.state,
+    bytes: bytes ?? this.bytes,
+    note: note ?? this.note,
+    nasServerId: nasServerId,
+    nasPath: nasPath,
+    folder: folder,
+    hasImage: hasImage ?? this.hasImage,
+  );
 
   Map<String, Object?> toJson() => {
     'id': id,
@@ -115,6 +139,8 @@ class Recording {
         : note,
     'nasServerId': nasServerId,
     'nasPath': nasPath,
+    'folder': folder,
+    'hasImage': hasImage,
   };
 
   static Recording? fromJson(Object? json) {
@@ -150,6 +176,8 @@ class Recording {
       note: json['note'] as String?,
       nasServerId: json['nasServerId'] as int?,
       nasPath: json['nasPath'] as String?,
+      folder: json['folder'] as String? ?? '',
+      hasImage: json['hasImage'] == true,
     );
   }
 }
@@ -166,10 +194,14 @@ class RecordingManager {
     required this.resolveUri,
     this.nasTarget,
     this.nasClient,
+    this.grabImage,
     DateTime Function()? clock,
     Dio? dio,
     this.tick = const Duration(seconds: 10),
     this.tail = const Duration(minutes: 1),
+    this.reconnectWindow = const Duration(seconds: 30),
+    this.retryPause = const Duration(seconds: 2),
+    this.stallTimeout = const Duration(seconds: 10),
   }) : _now = clock ?? DateTime.now,
        _dio = dio ?? Dio();
 
@@ -183,8 +215,21 @@ class RecordingManager {
   final Future<NasClient> Function(int serverId)? nasClient;
   final Duration tick;
 
+  /// Holt ein Bild aus der fertigen Aufnahme, als JPEG.
+  final Future<Uint8List?> Function(Recording recording)? grabImage;
+
   /// So lange läuft die Aufnahme über das angekündigte Ende hinaus.
   final Duration tail;
+
+  /// Reißt die Verbindung ab, versucht die Aufnahme so lange, sie wieder
+  /// aufzubauen. Erst danach hört sie auf.
+  final Duration reconnectWindow;
+
+  /// Abstand zwischen zwei Versuchen.
+  final Duration retryPause;
+
+  /// Kommt so lange nichts mehr, gilt die Verbindung als abgerissen.
+  final Duration stallTimeout;
   final DateTime Function() _now;
   final Dio _dio;
 
@@ -237,6 +282,14 @@ class RecordingManager {
   static String _safe(String text) =>
       text.replaceAll(RegExp(r'[\\/:*?"<>|\s]+'), ' ').trim();
 
+  /// Ordnername: nicht zu lang und ohne Punkte am Ende, die Windows verschluckt.
+  static String _folderName(String text) {
+    var name = _safe(text);
+    if (name.length > 80) name = name.substring(0, 80);
+    name = name.replaceFirst(RegExp(r'[. ]+$'), '');
+    return name.isEmpty ? 'Aufnahme' : name;
+  }
+
   /// Merkt eine Sendung vor. Liefert die vorhandene Aufnahme, wenn es sie
   /// schon gibt.
   Future<Recording> schedule({
@@ -261,6 +314,7 @@ class RecordingManager {
       start: start,
       stop: stop,
       fileName: '${_safe('$stamp $channelName - $title')}.ts',
+      folder: _folderName(channelName),
     );
     // Das Ziel gilt ab jetzt für diese Aufnahme, spätere Änderungen der
     // Einstellung betreffen nur neue.
@@ -269,11 +323,10 @@ class RecordingManager {
       final folder = target.folder.endsWith('/') && target.folder.length > 1
           ? target.folder.substring(0, target.folder.length - 1)
           : target.folder;
+      final base = folder == '/' ? '' : folder;
       recording = recording.onNas(
         target.serverId,
-        folder == '/'
-            ? '/${recording.fileName}'
-            : '$folder/${recording.fileName}',
+        '$base/${recording.folder}/${recording.fileName}',
       );
     }
     entries.value = [...entries.value, recording];
@@ -332,10 +385,20 @@ class RecordingManager {
     if (entry != null) {
       try {
         if (entry.isOnNas && nasClient != null) {
-          await (await nasClient!(entry.nasServerId!)).delete(entry.nasPath!);
+          final client = await nasClient!(entry.nasServerId!);
+          await client.delete(entry.nasPath!);
+          if (entry.hasImage) await client.delete(entry.imagePath!);
         } else {
           final file = await fileOf(entry);
+          final image = File(p.join(file.parent.path, entry.imageName));
           if (await file.exists()) await file.delete();
+          if (await image.exists()) await image.delete();
+          // Den leeren Ordner des Senders mit aufräumen.
+          if (entry.folder.isNotEmpty &&
+              await file.parent.exists() &&
+              await file.parent.list().isEmpty) {
+            await file.parent.delete();
+          }
         }
       } on Object {
         // Ohne erreichbaren Speicherort gibt es auch nichts zu löschen.
@@ -343,8 +406,60 @@ class RecordingManager {
     }
   }
 
-  Future<File> fileOf(Recording recording) async =>
-      File(p.join((await directory()).path, recording.fileName));
+  Future<File> fileOf(Recording recording) async => File(
+    p.joinAll([
+      (await directory()).path,
+      if (recording.folder.isNotEmpty) recording.folder,
+      recording.fileName,
+    ]),
+  );
+
+  /// Das Bild einer Aufnahme auf dem Gerät, `null`, wenn keines da ist.
+  Future<File?> imageOf(Recording recording) async {
+    if (recording.isOnNas || !recording.hasImage) return null;
+    final video = await fileOf(recording);
+    final image = File(p.join(video.parent.path, recording.imageName));
+    return await image.exists() ? image : null;
+  }
+
+  /// Ein Bild nach dem anderen: Jedes braucht kurz einen eigenen Decoder.
+  var _images = Future<void>.value();
+  final _tried = <String>{};
+
+  /// Legt neben eine fertige Aufnahme ein Bild daraus, falls noch keines da ist.
+  Future<void> ensureImage(String id) {
+    if (grabImage == null || !_tried.add(id)) return _images;
+    return _images = _images.then((_) => _makeImage(id));
+  }
+
+  Future<void> _makeImage(String id) async {
+    final entry = entries.value.where((e) => e.id == id).firstOrNull;
+    if (_disposed ||
+        entry == null ||
+        entry.hasImage ||
+        entry.bytes == 0 ||
+        entry.state == RecordingState.recording) {
+      return;
+    }
+    try {
+      final data = await grabImage!(entry);
+      if (data == null || data.isEmpty || _disposed) return;
+      if (entry.isOnNas) {
+        final client = await nasClient!(entry.nasServerId!);
+        final writer = await client.openWrite(entry.imagePath!, truncate: true);
+        await writer.write(data, 0);
+        await writer.close();
+      } else {
+        final video = await fileOf(entry);
+        await File(p.join(video.parent.path, entry.imageName))
+            .writeAsBytes(data);
+      }
+      _update(id, (e) => e.copyWith(hasImage: true));
+      await _save();
+    } on Object {
+      // Ohne Bild geht es auch.
+    }
+  }
 
   /// Startet die nächste fällige Aufnahme und markiert verpasste.
   Future<void> check() async {
@@ -380,6 +495,7 @@ class RecordingManager {
     }
     if (!_disposed) {
       await _save();
+      unawaited(ensureImage(due.id));
       unawaited(check());
     }
   }
@@ -421,36 +537,72 @@ class RecordingManager {
     Future<void> flush() async {
       if (buffer.isEmpty) return;
       final data = buffer.takeBytes();
-      await writer!.write(data, written);
+      try {
+        await writer!.write(data, written);
+      } on Object {
+        // Nicht mit einem Fehler der Verbindung zum Anbieter verwechseln.
+        throw const FileSystemException('NAS');
+      }
       written += data.length;
     }
 
     try {
-      final response = await _dio.getUri<ResponseBody>(
-        resolveUri(recording.streamId),
-        cancelToken: cancel,
-        options: Options(responseType: ResponseType.stream),
-      );
-      if (nas != null) {
-        writer = await nas.openWrite(recording.nasPath!, truncate: true);
-      } else {
-        sink = target!.openWrite();
-      }
       var last = DateTime.fromMillisecondsSinceEpoch(0);
-      await for (final chunk in response.data!.stream) {
-        if (writer != null) {
-          buffer.add(chunk);
-          if (buffer.length >= _block) await flush();
-        } else {
-          sink!.add(chunk);
+      // Seit wann nichts mehr ankommt.
+      var received = _now();
+      while (true) {
+        if (cancel.isCancelled) throw cancel.cancelError!;
+        // Jeder Versuch lässt sich einzeln abbrechen, die Aufnahme alle.
+        final attempt = CancelToken();
+        unawaited(cancel.whenCancel.then((_) => attempt.cancel()));
+        try {
+          final response = await _dio
+              .getUri<ResponseBody>(
+                resolveUri(recording.streamId),
+                cancelToken: attempt,
+                options: Options(responseType: ResponseType.stream),
+              )
+              .timeout(stallTimeout);
+          if (nas != null) {
+            writer ??= await nas.openWrite(recording.nasPath!, truncate: true);
+          } else {
+            sink ??= target!.openWrite();
+          }
+          await for (final chunk in response.data!.stream.timeout(
+            stallTimeout,
+          )) {
+            if (writer != null) {
+              buffer.add(chunk);
+              if (buffer.length >= _block) await flush();
+            } else {
+              sink!.add(chunk);
+            }
+            bytes += chunk.length;
+            final now = _now();
+            received = now;
+            if (now.difference(last) > const Duration(seconds: 1)) {
+              last = now;
+              final size = bytes;
+              _update(id, (e) => e.copyWith(bytes: size));
+            }
+          }
+          // Der Stream ist zu Ende: nach der Sendung ist alles gut.
+          if (!_now().isBefore(recording.stop)) break;
+        } on DioException {
+          if (cancel.isCancelled) rethrow;
+        } on TimeoutException {
+          attempt.cancel();
+        } on SocketException {
+          // Abgerissen, gleich noch einmal.
+        } on HttpException {
+          // Ebenso.
         }
-        bytes += chunk.length;
-        final now = _now();
-        if (now.difference(last) > const Duration(seconds: 1)) {
-          last = now;
-          final size = bytes;
-          _update(id, (e) => e.copyWith(bytes: size));
+        if (cancel.isCancelled) throw cancel.cancelError!;
+        if (_now().difference(received) >= reconnectWindow) {
+          throw DioException(requestOptions: RequestOptions());
         }
+        await Future.any([Future<void>.delayed(retryPause), cancel.whenCancel]);
+        if (cancel.isCancelled) throw cancel.cancelError!;
       }
       if (writer != null) {
         await flush();
@@ -460,16 +612,7 @@ class RecordingManager {
         await sink!.close();
         sink = null;
       }
-      // Der Stream endete vor der Zeit: Die Aufnahme ist unvollständig.
-      final early = _now().isBefore(recording.stop);
-      _update(
-        id,
-        (e) => e.copyWith(
-          state: early ? RecordingState.failed : RecordingState.done,
-          bytes: bytes,
-          note: early ? 'Der Stream endete vor dem Ende der Sendung.' : null,
-        ),
-      );
+      _update(id, (e) => e.copyWith(state: RecordingState.done, bytes: bytes));
     } on DioException catch (error) {
       await _finish(sink, writer, flush);
       final byEnd =

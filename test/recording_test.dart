@@ -17,11 +17,19 @@ void main() {
   Duration? streamLength;
   var requests = 0;
 
+  /// So viele Verbindungen nimmt der Anbieter an, danach antwortet er mit Fehler.
+  var accepted = 1000;
+
+  /// Die erste Verbindung verstummt nach dieser Zeit, ohne zu schließen.
+  Duration? stallAfter;
+
   setUpAll(() => HttpOverrides.global = null);
 
   setUp(() async {
     requests = 0;
     streamLength = null;
+    accepted = 1000;
+    stallAfter = null;
     dir = await Directory.systemTemp.createTemp('denns_rec');
     db = AppDatabase(NativeDatabase.memory());
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
@@ -29,8 +37,22 @@ void main() {
       server.forEach((request) async {
         requests++;
         final started = DateTime.now();
+        final number = requests;
         try {
+          if (number > accepted) {
+            request.response.statusCode = 503;
+            await request.response.close();
+            return;
+          }
           while (true) {
+            final stall = stallAfter;
+            if (number == 1 &&
+                stall != null &&
+                DateTime.now().difference(started) > stall) {
+              // Nichts mehr senden, die Verbindung bleibt offen.
+              await Future<void>.delayed(const Duration(seconds: 10));
+              break;
+            }
             request.response.add(List.filled(1000, 7));
             await request.response.flush();
             await Future<void>.delayed(const Duration(milliseconds: 20));
@@ -52,6 +74,9 @@ void main() {
       resolveUri: (_) => Uri.parse('http://127.0.0.1:${server.port}/1.ts'),
       tick: const Duration(milliseconds: 40),
       tail: Duration.zero,
+      reconnectWindow: const Duration(milliseconds: 600),
+      retryPause: const Duration(milliseconds: 50),
+      stallTimeout: const Duration(milliseconds: 250),
     );
   });
 
@@ -156,8 +181,7 @@ void main() {
     expect(manager.entries.value, hasLength(1));
   });
 
-  test('Endet der Stream zu früh, ist die Aufnahme unvollständig', () async {
-    streamLength = const Duration(milliseconds: 200);
+  Future<void> record(Duration length) async {
     await manager.load();
     final now = DateTime.now();
     await manager.schedule(
@@ -165,10 +189,43 @@ void main() {
       channelName: 'A',
       title: 'Kurz',
       start: now,
-      stop: now.add(const Duration(hours: 1)),
+      stop: now.add(length),
     );
+  }
+
+  test('Nach einem Abriss läuft die Aufnahme weiter', () async {
+    // Jede Verbindung endet nach kurzer Zeit.
+    streamLength = const Duration(milliseconds: 200);
+    await record(const Duration(milliseconds: 1200));
+    await until(() => first()!.state == RecordingState.done);
+    expect(requests, greaterThan(2));
+    // Alles steht hintereinander in einer Datei.
+    final file = await manager.fileOf(first()!);
+    expect(file.lengthSync(), first()!.bytes);
+    expect(first()!.bytes, greaterThan(20000));
+  });
+
+  test('Verstummt die Verbindung, wird sie neu aufgebaut', () async {
+    stallAfter = const Duration(milliseconds: 150);
+    await record(const Duration(milliseconds: 1200));
+    await until(() => first()!.state == RecordingState.done);
+    expect(requests, 2);
+    expect(first()!.bytes, greaterThan(15000));
+  });
+
+  test('Bleibt die Verbindung weg, hört die Aufnahme auf', () async {
+    streamLength = const Duration(milliseconds: 200);
+    accepted = 1;
+    final started = DateTime.now();
+    await record(const Duration(hours: 1));
     await until(() => first()!.state == RecordingState.failed);
-    expect(first()!.note, contains('vor dem Ende'));
+    // Erst nach der Frist, vorher wird weiter versucht.
+    expect(
+      DateTime.now().difference(started),
+      greaterThan(const Duration(milliseconds: 700)),
+    );
+    expect(requests, greaterThan(3));
+    expect(first()!.note, contains('Verbindung zum Anbieter'));
     expect(first()!.bytes, greaterThan(0));
   });
 

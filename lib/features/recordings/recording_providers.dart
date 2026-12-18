@@ -1,3 +1,4 @@
+import '../../data/recording/frame_grabber.dart';
 import '../../core/l10n/l10n.dart';
 
 import 'dart:async';
@@ -105,17 +106,32 @@ final recordingDirectoryProvider = Provider<Future<Directory> Function()>(
   },
 );
 
+/// Holt ein Bild aus einem Video, austauschbar für Tests.
+final frameGrabberProvider = Provider((ref) => grabFrame);
+
 /// Plant und nimmt auf, solange ein Profil angemeldet und die App offen ist.
-final recordingManagerProvider = Provider<RecordingManager?>((ref) {
+final Provider<RecordingManager?> recordingManagerProvider = Provider((ref) {
   final session = ref.watch(currentSessionProvider);
   if (session == null) return null;
-  final manager = RecordingManager(
+  late final RecordingManager manager;
+  manager = RecordingManager(
     settings: ref.watch(settingsRepositoryProvider),
     profileId: session.profileId,
     directory: ref.watch(recordingDirectoryProvider),
     resolveUri: session.credentials.liveUri,
     nasTarget: () => ref.read(nasRecordTargetProvider.future),
     nasClient: (id) => ref.read(nasConnectionsProvider).clientFor(id),
+    grabImage: (recording) async {
+      final grab = ref.read(frameGrabberProvider);
+      if (recording.isOnNas) {
+        return grab(
+          await ref
+              .read(nasProxyProvider)
+              .urlFor(recording.nasServerId!, recording.nasPath!),
+        );
+      }
+      return grab(Uri.file((await manager.fileOf(recording)).path));
+    },
   );
   unawaited(manager.load());
   ref.onDispose(manager.dispose);
