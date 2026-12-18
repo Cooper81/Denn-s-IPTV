@@ -58,7 +58,8 @@ class FocusColumnController {
   void dispose() => _group.dispose();
 }
 
-/// Spalte, die der Fokus nur über links und rechts verlässt.
+/// Spalte, die der Fokus nur über links und rechts verlässt, nach oben und
+/// unten nur, wo [up] oder [down] ein Ziel nennen.
 ///
 /// Der Flutter-Standard sucht das nächste Element auf dem ganzen Bildschirm und
 /// landet am Listenende oder bei schnellem Blättern in der Nachbarspalte.
@@ -69,11 +70,19 @@ class FocusColumn extends StatefulWidget {
     required this.child,
     this.left,
     this.right,
+    this.up,
+    this.down,
   });
 
   final FocusColumnController controller;
   final FocusColumnController? left;
   final FocusColumnController? right;
+
+  /// Ziel über der obersten Zeile, etwa die Kopfleiste.
+  final FocusColumnController? up;
+
+  /// Ziel unter der untersten Zeile. Gefragt wird erst beim Drücken.
+  final FocusColumnController? Function()? down;
   final Widget child;
 
   @override
@@ -115,8 +124,10 @@ class _FocusColumnState extends State<FocusColumn> {
         widget.left?.enter();
       case TraversalDirection.right:
         widget.right?.enter();
-      case TraversalDirection.up || TraversalDirection.down:
-        break;
+      case TraversalDirection.up:
+        widget.up?.enter();
+      case TraversalDirection.down:
+        widget.down?.call()?.enter();
     }
   }
 

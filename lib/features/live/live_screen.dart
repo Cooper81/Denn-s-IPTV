@@ -42,6 +42,12 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
   final _categories = FocusColumnController();
   final _channels = FocusColumnController();
   final _details = FocusColumnController();
+
+  /// Multiview und Suche in der Kopfzeile, von jeder Spalte nach oben.
+  final _header = FocusColumnController();
+
+  /// Aus dieser Spalte ging es nach oben, dorthin führt "unten" zurück.
+  FocusColumnController? _below;
   final _highlighted = ValueNotifier<Channel?>(null);
   final _search = TextEditingController();
   late final AppLifecycleListener _lifecycle;
@@ -63,6 +69,7 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
   void initState() {
     super.initState();
     _lifecycle = AppLifecycleListener(onHide: _stopPreview);
+    FocusManager.instance.addListener(_rememberColumn);
     if (!ref.read(isTvProvider)) return;
     _startAtAll = true;
     _enterPending = false;
@@ -95,11 +102,13 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
   @override
   void dispose() {
     _lifecycle.dispose();
+    FocusManager.instance.removeListener(_rememberColumn);
     final engine = _engine;
     if (engine != null) unawaited(engine.dispose());
     _categories.dispose();
     _channels.dispose();
     _details.dispose();
+    _header.dispose();
     _highlighted.dispose();
     _search.dispose();
     super.dispose();
@@ -174,39 +183,49 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
     );
   }
 
+  void _rememberColumn() {
+    for (final column in [_categories, _channels, _details]) {
+      if (column.hasFocus) _below = column;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final isTv = ref.watch(isTvProvider);
     if (isTv) _focusAllChannels();
     return AppPage(
       title: 'Live-TV',
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: 8,
-        children: [
-          AppIconButton(
-            icon: Icons.grid_view_rounded,
-            label: 'Multiview',
-            bordered: true,
-            onPressed: () {
-              _stopPreview();
-              unawaited(openMultiview(context, first: _highlighted.value));
-            },
-          ),
-          if (MediaQuery.sizeOf(context).width >= 600)
-            SizedBox(
-              width: 280,
-              child: AppTextField(
-                controller: _search,
-                label: tr('Sender suchen'),
-                hint: tr('Sender suchen …'),
-                icon: Icons.search_rounded,
-                textInputAction: TextInputAction.search,
-                onChanged: (value) => setState(() => _query = value.trim()),
-                onSubmitted: () => _channels.enter(toFirst: true),
-              ),
+      trailing: FocusColumn(
+        controller: _header,
+        down: () => _below ?? _channels,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 8,
+          children: [
+            AppIconButton(
+              icon: Icons.grid_view_rounded,
+              label: 'Multiview',
+              bordered: true,
+              onPressed: () {
+                _stopPreview();
+                unawaited(openMultiview(context, first: _highlighted.value));
+              },
             ),
-        ],
+            if (MediaQuery.sizeOf(context).width >= 600)
+              SizedBox(
+                width: 280,
+                child: AppTextField(
+                  controller: _search,
+                  label: tr('Sender suchen'),
+                  hint: tr('Sender suchen …'),
+                  icon: Icons.search_rounded,
+                  textInputAction: TextInputAction.search,
+                  onChanged: (value) => setState(() => _query = value.trim()),
+                  onSubmitted: () => _channels.enter(toFirst: true),
+                ),
+              ),
+          ],
+        ),
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -242,6 +261,7 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
                   child: FocusColumn(
                     controller: _categories,
                     right: _channels,
+                    up: _header,
                     child: CategoryList(
                       kind: MediaKind.live,
                       onSelected: _select,
@@ -256,6 +276,7 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
                     controller: _channels,
                     left: _categories,
                     right: _details,
+                    up: _header,
                     child: list,
                   ),
                 ),
@@ -269,6 +290,7 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
                     child: FocusColumn(
                       controller: _details,
                       left: _channels,
+                      up: _header,
                       child: ValueListenableBuilder(
                         valueListenable: _highlighted,
                         // Läuft die Vorschau, gehören die Angaben zum

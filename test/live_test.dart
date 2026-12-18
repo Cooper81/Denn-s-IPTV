@@ -1,4 +1,5 @@
 import 'package:denns_iptv/core/widgets/app_button.dart';
+import 'package:denns_iptv/core/widgets/app_text_field.dart';
 import 'package:denns_iptv/data/database/app_database.dart';
 import 'package:denns_iptv/features/epg/guide_slots.dart';
 import 'package:denns_iptv/features/live/live_preview.dart';
@@ -135,13 +136,57 @@ void main() {
     expect(app.focusedText, contains('Sender 102'), reason: 'Listenende');
 
     await app.press(_left);
-    for (var i = 0; i < 3; i++) {
+    // Über der obersten Kategorie liegt die Kopfzeile, also nur so weit.
+    for (var i = 0; i < 3 && !app.focusedText.contains('Favoriten'); i++) {
       await app.press(_up);
     }
     expect(app.focusedText, contains('Favoriten'));
     await app.press(_ok);
     await app.waitFor(find.text('Sender 2'));
     expect(find.text('Sender 1'), findsNothing);
+  });
+
+  testWidgets('Fernseher: nach oben zu Multiview und Suche und zurück', (
+    tester,
+  ) async {
+    final app = await _start(tester, isTv: true);
+    await app.press(_ok);
+    await app.waitFor(find.text('Läuft'));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(app.focusedText, contains('Alle Sender'));
+    await app.press(_right);
+    expect(app.focusedText, contains('Sender 1'));
+
+    bool onMultiview() =>
+        FocusManager.instance.primaryFocus!.context!
+            .findAncestorWidgetOfExactType<AppIconButton>()
+            ?.label ==
+        'Multiview';
+    bool onSearch() =>
+        FocusManager.instance.primaryFocus!.context!
+            .findAncestorWidgetOfExactType<AppTextField>() !=
+        null;
+
+    await app.press(_up);
+    expect(onMultiview() || onSearch(), isTrue, reason: 'Kopfzeile');
+    if (onSearch()) await app.press(_left);
+    expect(onMultiview(), isTrue);
+    await app.press(_right);
+    expect(onSearch(), isTrue);
+    await app.press(_left);
+    expect(onMultiview(), isTrue);
+    // Unten geht es in die Spalte zurück, aus der man kam.
+    await app.press(_down);
+    expect(app.focusedText, contains('Sender 1'));
+
+    // Auch aus der Spalte der Kategorien.
+    await app.press(_left);
+    await app.press(_up);
+    await app.press(_up);
+    await app.press(_up);
+    expect(onMultiview() || onSearch(), isTrue);
+    await app.press(_down);
+    expect(app.focusedText, contains('Favoriten'));
   });
 
   testWidgets('Gehaltene Pfeiltaste bleibt in der Senderliste', (tester) async {
