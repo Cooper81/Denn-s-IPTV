@@ -64,6 +64,25 @@ final coverProvider =
           .find(query.title, series: query.series),
     );
 
+/// Verbindungen je NAS-Download, 1 bis 4.
+final downloadConnectionsProvider =
+    AsyncNotifierProvider<DownloadConnections, int>(DownloadConnections.new);
+
+class DownloadConnections extends AsyncNotifier<int> {
+  static const _key = 'download.connections';
+
+  @override
+  Future<int> build() async {
+    final saved = (await ref.watch(settingsRepositoryProvider).readAll())[_key];
+    return (int.tryParse(saved ?? '') ?? 3).clamp(1, 4);
+  }
+
+  Future<void> set(int value) async {
+    state = AsyncData(value);
+    await ref.read(settingsRepositoryProvider).write(_key, '$value');
+  }
+}
+
 /// Der Download-Verwalter des aktiven Profils.
 final downloadManagerProvider = Provider<DownloadManager?>((ref) {
   final session = ref.watch(currentSessionProvider);
@@ -74,16 +93,55 @@ final downloadManagerProvider = Provider<DownloadManager?>((ref) {
     directory: ref.watch(downloadDirectoryProvider),
     nasTarget: () => ref.read(nasDownloadTargetProvider.future),
     nasClient: (id) => ref.read(nasConnectionsProvider).clientFor(id),
+    connections: () => ref.read(downloadConnectionsProvider.future),
     resolveUri: (entry) => entry.kind == MediaKind.movie
         ? session.credentials.movieUri(entry.itemId, entry.extension)
         : session.credentials.episodeUri(entry.itemId, entry.extension),
   );
-  unawaited(manager.load());
+  unawaited(manager.load().then((_) => manager.pruneMissing()));
   ref.onDispose(manager.dispose);
   return manager;
 });
 
 extension DownloadActions on WidgetRef {
+  /// Spielt statt des Streams die heruntergeladene Datei, wenn es eine gibt,
+  /// auch bei den folgenden Folgen einer Serie.
+  Future<PlaybackRequest> preferDownloads(
+    PlaybackRequest request, {
+    int? seriesId,
+  }) async {
+    final manager = read(downloadManagerProvider);
+    final watched = request.watched;
+    if (manager == null || watched == null) return request;
+    final local = <String, Uri>{};
+    for (final entry in manager.entries.value) {
+      final wanted =
+          entry.isDone &&
+          (entry.key == '${watched.kind.name}:${watched.itemId}' ||
+              (seriesId != null && entry.seriesId == seriesId));
+      if (!wanted) continue;
+      try {
+        if (entry.isOnNas) {
+          final client = await read(nasConnectionsProvider)
+              .clientFor(entry.nasServerId!)
+              .timeout(const Duration(seconds: 4));
+          final size = await client
+              .sizeOrNull(entry.nasPath!)
+              .timeout(const Duration(seconds: 4));
+          if (size == null) continue;
+          local[entry.key] = await read(nasProxyProvider)
+              .urlFor(entry.nasServerId!, entry.nasPath!);
+        } else {
+          final file = await manager.fileOf(entry);
+          if (await file.exists()) local[entry.key] = Uri.file(file.path);
+        }
+      } on Object {
+        // Nicht erreichbar: dann eben der Stream.
+      }
+    }
+    return local.isEmpty ? request : request.withSources(local);
+  }
+
   /// Spielt die fertige Datei ab.
   Future<void> playDownload(BuildContext context, DownloadEntry entry) async {
     final manager = read(downloadManagerProvider);

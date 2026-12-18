@@ -76,11 +76,17 @@ void main() {
     List<int>.generate(3 * 1024 * 1024 + 123, (i) => i % 251),
   );
   final ranges = <String?>[];
+  var open = 0;
+  var peak = 0;
+  var limit = 99;
 
   setUpAll(() => HttpOverrides.global = null);
 
   setUp(() async {
     ranges.clear();
+    open = 0;
+    peak = 0;
+    limit = 99;
     db = AppDatabase(NativeDatabase.memory());
     nas = _MemoryNas();
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
@@ -89,12 +95,28 @@ void main() {
         final range = request.headers.value('range');
         ranges.add(range);
         var from = 0;
-        final match = RegExp(r'bytes=(\d+)-').firstMatch(range ?? '');
+        var to = bytes.length;
+        final match = RegExp(r'bytes=(\d+)-(\d*)').firstMatch(range ?? '');
         if (match != null) {
+          // Mehr gleichzeitige Verbindungen lehnt der Anbieter ab.
+          if (open >= limit) {
+            request.response.statusCode = 403;
+            await request.response.close();
+            return;
+          }
           from = int.parse(match.group(1)!);
+          if (match.group(2)!.isNotEmpty) to = int.parse(match.group(2)!) + 1;
           request.response.statusCode = 206;
+          request.response.headers.set(
+            'content-range',
+            'bytes $from-${to - 1}/${bytes.length}',
+          );
         }
-        final body = bytes.sublist(from);
+        final body = bytes.sublist(from, to);
+        open++;
+        peak = open > peak ? open : peak;
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        open--;
         request.response.contentLength = body.length;
         request.response.add(body);
         await request.response.close();
@@ -223,5 +245,48 @@ void main() {
     // Beim Löschen geht das Bild der Folge mit, das der Serie bleibt.
     await manager.remove('series:9');
     expect(nas.files.keys, ['$series/poster.png']);
+  });
+
+  Future<DownloadManager> parallel() async {
+    manager.dispose();
+    return manager = DownloadManager(
+      settings: SettingsRepository(db),
+      profileId: 1,
+      directory: () async => Directory.systemTemp,
+      resolveUri: (_) => Uri.parse('http://127.0.0.1:${server.port}/f.mkv'),
+      nasTarget: () async => const NasDownloadTarget(
+        serverId: 4,
+        movieFolder: '/Medien/Filme',
+        seriesFolder: '/Medien/Serien/',
+      ),
+      nasClient: (_) async => nas,
+      connections: () async => 3,
+      chunkSize: 500000,
+    );
+  }
+
+  DownloadEntry film() => DownloadManager.newEntry(
+    kind: MediaKind.movie,
+    itemId: 7,
+    title: 'Der Film',
+    extension: 'mkv',
+  );
+  const filmPath = '/Medien/Filme/Der Film/Der Film [7].mkv';
+
+  test('Mehrere Verbindungen ergeben dieselbe Datei', () async {
+    await parallel();
+    await manager.enqueue(film());
+    await until(() => manager.find(MediaKind.movie, 7)!.isDone);
+    expect(nas.files[filmPath], bytes);
+    expect(peak, greaterThan(1));
+    expect(manager.find(MediaKind.movie, 7)!.parts, isEmpty);
+  });
+
+  test('Erlaubt der Anbieter nur eine Verbindung, reicht die', () async {
+    limit = 1;
+    await parallel();
+    await manager.enqueue(film());
+    await until(() => manager.find(MediaKind.movie, 7)!.isDone);
+    expect(nas.files[filmPath], bytes);
   });
 }

@@ -1,5 +1,9 @@
 /// Englische Texte. Der Schlüssel ist der deutsche Text aus dem Code.
 const english = <String, String>{
+  'Verbindungen pro NAS-Download': 'Connections per NAS download',
+  '1 Verbindung': '1 connection',
+  '{0} Verbindungen, schneller, wenn der Anbieter es zulässt':
+      '{0} connections, faster if the provider allows it',
   'Live-TV-Ordner': 'Live TV folders',
   'Film-Ordner': 'Movie folders',
   'Serien-Ordner': 'Series folders',

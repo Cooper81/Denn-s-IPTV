@@ -7,6 +7,7 @@ import '../../data/xtream/xtream_credentials.dart';
 import '../../data/xtream/xtream_exception.dart';
 import '../../data/xtream/xtream_models.dart';
 import '../catalog/catalog_providers.dart';
+import '../downloads/download_providers.dart';
 import '../player/playback.dart';
 import 'episode_title.dart';
 import 'vod_providers.dart';
@@ -109,8 +110,7 @@ extension PlayVod on WidgetRef {
   }) async {
     final session = read(currentSessionProvider);
     if (session == null) return;
-    await read(playbackLauncherProvider)(
-      context,
+    final request = await preferDownloads(
       PlaybackRequest.movie(
         session.credentials,
         WatchedItem.movie(
@@ -122,6 +122,8 @@ extension PlayVod on WidgetRef {
         startAt: startAt,
       ),
     );
+    if (!context.mounted) return;
+    await read(playbackLauncherProvider)(context, request);
   }
 
   Future<void> playEpisode(
@@ -133,8 +135,7 @@ extension PlayVod on WidgetRef {
   }) async {
     final session = read(currentSessionProvider);
     if (session == null) return;
-    await read(playbackLauncherProvider)(
-      context,
+    final request = await preferDownloads(
       episodeRequest(
         session.credentials,
         details,
@@ -144,7 +145,10 @@ extension PlayVod on WidgetRef {
         image: series.image,
         startAt: startAt,
       ),
+      seriesId: series.id,
     );
+    if (!context.mounted) return;
+    await read(playbackLauncherProvider)(context, request);
   }
 
   /// Setzt einen Eintrag aus "Weitersehen" fort.
@@ -194,7 +198,8 @@ extension PlayVod on WidgetRef {
         startAt: position,
       );
     }
+    final local = await preferDownloads(request, seriesId: seriesId);
     if (!context.mounted) return;
-    await read(playbackLauncherProvider)(context, request);
+    await read(playbackLauncherProvider)(context, local);
   }
 }

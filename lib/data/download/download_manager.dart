@@ -28,6 +28,7 @@ class DownloadEntry {
     this.image,
     this.thumb,
     this.folder = '',
+    this.parts = '',
     this.nasServerId,
     this.nasPath,
     this.received = 0,
@@ -52,6 +53,9 @@ class DownloadEntry {
   /// Unterordner im Download-Ziel, etwa "Film" oder "Serie/Staffel 1". Leer bei
   /// Downloads aus früheren Versionen.
   final String folder;
+
+  /// Beim Laden mit mehreren Verbindungen: die Nummern der fertigen Stücke.
+  final String parts;
 
   /// Liegt die Datei auf einem NAS, sind Server und voller Pfad gesetzt
   /// ("/Freigabe/Ordner/Datei.mkv"). Sonst liegt sie auf dem Gerät.
@@ -84,6 +88,7 @@ class DownloadEntry {
     image: image,
     thumb: thumb,
     folder: folder,
+    parts: parts,
     nasServerId: serverId,
     nasPath: path,
     received: received,
@@ -96,6 +101,7 @@ class DownloadEntry {
     int? total,
     DownloadState? state,
     String? folder,
+    String? parts,
   }) => DownloadEntry(
     kind: kind,
     itemId: itemId,
@@ -109,6 +115,7 @@ class DownloadEntry {
     image: image,
     thumb: thumb,
     folder: folder ?? this.folder,
+    parts: parts ?? this.parts,
     nasServerId: nasServerId,
     nasPath: nasPath,
     received: received ?? this.received,
@@ -129,6 +136,7 @@ class DownloadEntry {
     'image': image,
     'thumb': thumb,
     'folder': folder,
+    'parts': parts,
     'nasServerId': nasServerId,
     'nasPath': nasPath,
     'received': received,
@@ -166,6 +174,7 @@ class DownloadEntry {
       image: json['image'] as String?,
       thumb: json['thumb'] as String?,
       folder: json['folder'] as String? ?? '',
+      parts: json['parts'] as String? ?? '',
       nasServerId: json['nasServerId'] as int?,
       nasPath: json['nasPath'] as String?,
       received: json['received'] as int? ?? 0,
@@ -228,6 +237,9 @@ class DownloadManager {
     required this.resolveUri,
     this.nasTarget,
     this.nasClient,
+    this.connections,
+    this.chunkSize = 8 << 20,
+    this.retryDelay = const Duration(minutes: 1),
     Dio? dio,
   }) : _dio = dio ?? Dio();
 
@@ -243,7 +255,101 @@ class DownloadManager {
   /// Das gewählte NAS-Ziel oder `null` für Downloads auf dem Gerät.
   final Future<NasDownloadTarget?> Function()? nasTarget;
   final Future<NasClient> Function(int serverId)? nasClient;
+
+  /// Verbindungen je NAS-Download, ohne Angabe eine.
+  final Future<int> Function()? connections;
+
+  /// Stückgröße beim Laden mit mehreren Verbindungen.
+  final int chunkSize;
+
+  /// Wartezeit, bevor ein an der Verbindung gescheiterter Download von selbst
+  /// neu beginnt.
+  final Duration retryDelay;
   final Dio _dio;
+
+  static const maxRetries = 5;
+  final _retries = <String, int>{};
+  final _retryTimers = <String, Timer>{};
+  final _speeds = <String, ({DateTime time, int bytes, double speed})>{};
+
+  /// Aktuelles Tempo in Byte je Sekunde, `null`, wenn nichts zu sagen ist.
+  double? speedOf(String key) {
+    final speed = _speeds[key]?.speed ?? 0;
+    return _active == key && speed > 0 ? speed : null;
+  }
+
+  void _progress(String key, int received) {
+    final now = DateTime.now();
+    final last = _speeds[key];
+    if (last == null || received < last.bytes) {
+      _speeds[key] = (time: now, bytes: received, speed: 0);
+    } else {
+      final ms = now.difference(last.time).inMilliseconds;
+      if (ms >= 700) {
+        final current = (received - last.bytes) * 1000 / ms;
+        // Geglättet, sonst springt die Anzeige.
+        final speed = last.speed == 0
+            ? current
+            : last.speed * 0.6 + current * 0.4;
+        _speeds[key] = (time: now, bytes: received, speed: speed);
+      }
+    }
+    if (_throttle == null || !_throttle!.isActive) {
+      _update(key, (e) => e.copyWith(received: received));
+      _throttle = Timer(const Duration(milliseconds: 300), () {});
+    }
+  }
+
+  /// Markiert den Download als gescheitert. Lag es an der Verbindung, beginnt
+  /// er nach einer Weile von selbst neu.
+  void _failed(String key, Object error) {
+    _update(key, (e) => e.copyWith(state: DownloadState.failed));
+    if (_disposed) return;
+    final network =
+        error is DioException ||
+        error is SocketException ||
+        error is HttpException ||
+        error is FormatException;
+    final tries = _retries[key] ?? 0;
+    if (!network || tries >= maxRetries) return;
+    _retries[key] = tries + 1;
+    _retryTimers[key]?.cancel();
+    _retryTimers[key] = Timer(retryDelay, () {
+      final entry = entries.value.where((e) => e.key == key).firstOrNull;
+      if (_disposed || entry?.state != DownloadState.failed) return;
+      unawaited(_queue(key));
+    });
+  }
+
+  /// Entfernt fertige Einträge, deren Datei es nicht mehr gibt. Ist der
+  /// Speicher oder das NAS nicht erreichbar, bleibt alles stehen.
+  Future<void> pruneMissing() async {
+    final gone = <String>{};
+    for (final entry in entries.value.where((e) => e.isDone).toList()) {
+      try {
+        if (entry.isOnNas) {
+          final client = await nasClient!(entry.nasServerId!);
+          // Erst prüfen, ob die Freigabe antwortet.
+          final share = entry.nasPath!.split('/').take(2).join('/');
+          await client.list(share);
+          if (await client.sizeOrNull(entry.nasPath!) == null) {
+            gone.add(entry.key);
+          }
+        } else {
+          if (!await (await directory()).exists()) continue;
+          if (!await (await fileOf(entry)).exists()) gone.add(entry.key);
+        }
+      } on Object {
+        // Nicht erreichbar: lieber behalten.
+      }
+    }
+    if (gone.isEmpty || _disposed) return;
+    entries.value = [
+      for (final e in entries.value)
+        if (!gone.contains(e.key)) e,
+    ];
+    await _save();
+  }
 
   final entries = ValueNotifier<List<DownloadEntry>>(const []);
   CancelToken? _cancel;
@@ -388,7 +494,14 @@ class DownloadManager {
     await _save();
   }
 
-  Future<void> resume(String key) async {
+  Future<void> resume(String key) {
+    // Von Hand gestartet: Die Versuche zählen von vorn.
+    _retries.remove(key);
+    _retryTimers.remove(key)?.cancel();
+    return _queue(key);
+  }
+
+  Future<void> _queue(String key) async {
     _update(
       key,
       (e) => e.state == DownloadState.done
@@ -402,6 +515,8 @@ class DownloadManager {
   /// Entfernt den Eintrag samt Datei.
   Future<void> remove(String key) async {
     if (_active == key) _cancel?.cancel('remove');
+    _retries.remove(key);
+    _retryTimers.remove(key)?.cancel();
     final entry = entries.value.where((e) => e.key == key).firstOrNull;
     entries.value = [
       for (final e in entries.value)
@@ -605,6 +720,33 @@ class DownloadManager {
       );
       // Gleich zu Beginn, so hat der Ordner schon während des Ladens ein Bild.
       await _saveImages(entry);
+      final parallel = await connections?.call() ?? 1;
+      // Einmal in Stücken begonnen, geht es auch so weiter: Die Teildatei hat
+      // dann Lücken.
+      if (parallel > 1 || entry.parts.isNotEmpty) {
+        final total = await _rangeTotal(entry, cancel);
+        if (total != null &&
+            (total >= 2 * chunkSize || entry.parts.isNotEmpty)) {
+          await _downloadChunks(entry, client, part, total, parallel, cancel);
+          await client.rename(part, target);
+          _update(
+            key,
+            (e) => e.copyWith(
+              received: total,
+              total: total,
+              parts: '',
+              state: DownloadState.done,
+            ),
+          );
+          if (!_disposed) await _save();
+          return;
+        }
+        // Ohne Teilabrufe lassen sich die Lücken nicht füllen: von vorn.
+        if (entry.parts.isNotEmpty) {
+          await client.delete(part);
+          _update(key, (e) => e.copyWith(parts: ''));
+        }
+      }
       var offset = await client.sizeOrNull(part) ?? 0;
       final response = await _dio.getUri<ResponseBody>(
         resolveUri(entry),
@@ -637,11 +779,7 @@ class DownloadManager {
         buffer.add(chunk);
         received += chunk.length;
         if (buffer.length >= _block) await flush();
-        if (_throttle == null || !_throttle!.isActive) {
-          final now = received;
-          _update(key, (e) => e.copyWith(received: now));
-          _throttle = Timer(const Duration(milliseconds: 300), () {});
-        }
+        _progress(key, received);
       }
       await flush();
       await writer.close();
@@ -660,14 +798,154 @@ class DownloadManager {
       );
     } on DioException catch (error) {
       await _closeQuietly(writer);
-      if (!CancelToken.isCancel(error)) {
-        _update(key, (e) => e.copyWith(state: DownloadState.failed));
-      }
-    } on Object {
+      if (!CancelToken.isCancel(error)) _failed(key, error);
+    } on Object catch (error) {
       await _closeQuietly(writer);
-      _update(key, (e) => e.copyWith(state: DownloadState.failed));
+      _failed(key, error);
     }
     if (!_disposed) await _save();
+  }
+
+  /// Die Größe der Datei, wenn der Anbieter Teilabrufe kennt.
+  Future<int?> _rangeTotal(DownloadEntry entry, CancelToken cancel) async {
+    final response = await _dio.getUri<ResponseBody>(
+      resolveUri(entry),
+      cancelToken: cancel,
+      options: Options(
+        responseType: ResponseType.stream,
+        headers: {'Range': 'bytes=0-0'},
+        validateStatus: (status) => status == 200 || status == 206,
+      ),
+    );
+    await response.data!.stream.listen((_) {}).cancel();
+    if (response.statusCode != 206) return null;
+    final range = response.headers.value('content-range') ?? '';
+    return int.tryParse(range.substring(range.lastIndexOf('/') + 1));
+  }
+
+  /// Lädt die Datei in Stücken über mehrere Verbindungen. Lehnt der Anbieter
+  /// eine weitere ab, hört diese auf und die anderen machen weiter.
+  Future<void> _downloadChunks(
+    DownloadEntry entry,
+    NasClient client,
+    String part,
+    int total,
+    int parallel,
+    CancelToken cancel,
+  ) async {
+    final key = entry.key;
+    final exists = await client.sizeOrNull(part) != null;
+    final count = (total + chunkSize - 1) ~/ chunkSize;
+    int lengthOf(int index) =>
+        index == count - 1 ? total - index * chunkSize : chunkSize;
+    final done = <int>{
+      if (exists)
+        for (final text in entry.parts.split(','))
+          if (int.tryParse(text) case final index? when index < count) index,
+    };
+    // Eine Teildatei aus einem Lauf mit einer Verbindung zählt von vorn.
+    if (exists && entry.parts.isEmpty) {
+      final size = await client.sizeOrNull(part) ?? 0;
+      done.addAll([for (var i = 0; i < size ~/ chunkSize; i++) i]);
+    }
+    final open = [
+      for (var i = 0; i < count; i++)
+        if (!done.contains(i)) i,
+    ];
+    final writer = await client.openWrite(part, truncate: !exists);
+    var received = done.fold<int>(0, (sum, i) => sum + lengthOf(i));
+    _update(key, (e) => e.copyWith(total: total, received: received));
+    // Nie zwei Schreibvorgänge gleichzeitig auf dieselbe Datei.
+    var writing = Future<void>.value();
+    Future<void> write(Uint8List data, int offset) {
+      final next = writing.then((_) => writer.write(data, offset));
+      writing = next.then((_) {}, onError: (Object _) {});
+      return next;
+    }
+
+    var workers = 0;
+    var failures = 0;
+    Future<void> work() async {
+      while (open.isNotEmpty && !cancel.isCancelled) {
+        final index = open.removeAt(0);
+        final start = index * chunkSize;
+        final end = start + lengthOf(index);
+        var position = start;
+        var got = 0;
+        try {
+          final response = await _dio.getUri<ResponseBody>(
+            resolveUri(entry),
+            cancelToken: cancel,
+            options: Options(
+              responseType: ResponseType.stream,
+              headers: {'Range': 'bytes=$start-${end - 1}'},
+              validateStatus: (status) => status == 206,
+            ),
+          );
+          final buffer = BytesBuilder(copy: false);
+          Future<void> flush() async {
+            if (buffer.isEmpty) return;
+            final data = buffer.takeBytes();
+            final offset = position;
+            position += data.length;
+            await write(data, offset);
+          }
+
+          await for (final chunk in response.data!.stream) {
+            final room = end - start - got;
+            if (room <= 0) break;
+            final data = chunk.length > room
+                ? Uint8List.sublistView(chunk, 0, room)
+                : chunk;
+            buffer.add(data);
+            got += data.length;
+            received += data.length;
+            if (buffer.length >= _block) await flush();
+            _progress(key, received);
+          }
+          await flush();
+          if (position < end) {
+            throw const FormatException('Die Verbindung brach vorzeitig ab.');
+          }
+          done.add(index);
+          final parts = (done.toList()..sort()).join(',');
+          _update(key, (e) => e.copyWith(parts: parts));
+          if (!_disposed) await _save();
+        } on Object {
+          received -= got;
+          open.insert(0, index);
+          if (cancel.isCancelled || workers > 1) return;
+          if (++failures > 3) rethrow;
+          await Future<void>.delayed(Duration(milliseconds: 500 * failures));
+        }
+      }
+    }
+
+    try {
+      // Stücke, die eine aufgegebene Verbindung zurückgelegt hat, holt eine
+      // weitere Runde.
+      var first = true;
+      while (open.isNotEmpty && !cancel.isCancelled) {
+        final count = first ? parallel.clamp(1, 4) : 1;
+        first = false;
+        await Future.wait([
+          for (var i = 0; i < count; i++)
+            () async {
+              workers++;
+              try {
+                await work();
+              } finally {
+                workers--;
+              }
+            }(),
+        ]);
+      }
+      if (cancel.isCancelled) throw cancel.cancelError!;
+    } finally {
+      await writing;
+      await _closeQuietly(writer);
+      if (!_disposed) await _save();
+    }
   }
 
   static Future<void> _closeQuietly(NasWriter? writer) async {
@@ -711,11 +989,7 @@ class DownloadManager {
       await for (final chunk in response.data!.stream) {
         sink.add(chunk);
         received += chunk.length;
-        if (_throttle == null || !_throttle!.isActive) {
-          final now = received;
-          _update(key, (e) => e.copyWith(received: now));
-          _throttle = Timer(const Duration(milliseconds: 300), () {});
-        }
+        _progress(key, received);
       }
       await sink.close();
       sink = null;
@@ -735,12 +1009,10 @@ class DownloadManager {
     } on DioException catch (error) {
       await sink?.close();
       // Pausieren und Entfernen setzen den Zustand selbst.
-      if (!CancelToken.isCancel(error)) {
-        _update(key, (e) => e.copyWith(state: DownloadState.failed));
-      }
-    } on Object {
+      if (!CancelToken.isCancel(error)) _failed(key, error);
+    } on Object catch (error) {
       await sink?.close();
-      _update(key, (e) => e.copyWith(state: DownloadState.failed));
+      _failed(key, error);
     }
     if (!_disposed) await _save();
   }
@@ -749,6 +1021,9 @@ class DownloadManager {
     _disposed = true;
     _cancel?.cancel('dispose');
     _throttle?.cancel();
+    for (final timer in _retryTimers.values) {
+      timer.cancel();
+    }
     entries.dispose();
   }
 }

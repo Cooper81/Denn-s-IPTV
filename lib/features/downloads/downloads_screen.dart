@@ -49,6 +49,13 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
   bool _nas = false;
   _Category _category = _Category.movies;
 
+  @override
+  void initState() {
+    super.initState();
+    // Inzwischen gelöschte Dateien verschwinden aus der Liste.
+    unawaited(ref.read(downloadManagerProvider)?.pruneMissing());
+  }
+
   bool _fits(DownloadEntry e) {
     final isSeries = e.kind == MediaKind.series || e.seriesId != null;
     return e.isOnNas == _nas &&
@@ -186,10 +193,13 @@ class _DownloadTile extends ConsumerWidget {
 
   String get _badge => switch (entry.state) {
     DownloadState.done => sizeText(entry.total),
-    DownloadState.running =>
+    DownloadState.running => [
       entry.progress == null
           ? sizeText(entry.received)
           : '${(entry.progress! * 100).round()} %',
+      if (manager.speedOf(entry.key) case final speed?)
+        '${sizeText(speed.round())}/s',
+    ].join(' · '),
     DownloadState.waiting => tr('Wartet'),
     DownloadState.paused => tr('Pause'),
     DownloadState.failed => tr('Fehler'),

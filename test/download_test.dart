@@ -175,6 +175,33 @@ void main() {
     expect(await manager.imageOf(old), isNull);
   });
 
+  test('Nach einem Verbindungsfehler geht es von selbst weiter', () async {
+    manager.dispose();
+    manager = DownloadManager(
+      settings: SettingsRepository(db),
+      profileId: 1,
+      directory: () async => dir,
+      resolveUri: (_) => server.uri,
+      retryDelay: const Duration(milliseconds: 100),
+    );
+    server.cutAfter = 40000;
+    await manager.enqueue(entry());
+    await until(() => manager.find(MediaKind.movie, 7)!.isDone);
+    expect(server.ranges.last, startsWith('bytes='));
+    final done = manager.find(MediaKind.movie, 7)!;
+    expect(await (await manager.fileOf(done)).readAsBytes(), bytes);
+  });
+
+  test('Von Hand gelöschte Dateien verschwinden aus der Liste', () async {
+    await manager.enqueue(entry());
+    await until(() => manager.find(MediaKind.movie, 7)!.isDone);
+    await manager.pruneMissing();
+    expect(manager.entries.value, hasLength(1));
+    await (await manager.fileOf(manager.find(MediaKind.movie, 7)!)).delete();
+    await manager.pruneMissing();
+    expect(manager.entries.value, isEmpty);
+  });
+
   test('Lädt eine Datei vollständig und benennt sie sicher', () async {
     await manager.enqueue(entry());
     await until(() => manager.find(MediaKind.movie, 7)!.isDone);

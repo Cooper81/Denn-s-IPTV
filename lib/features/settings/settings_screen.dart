@@ -20,6 +20,7 @@ import '../catalog/catalog_providers.dart';
 import '../dashboard/dashboard_tile.dart';
 import '../downloads/cover_key_dialog.dart';
 import '../downloads/download_folder.dart';
+import '../downloads/download_providers.dart';
 import '../downloads/downloads_screen.dart';
 import '../recordings/recording_folder.dart';
 import '../recordings/recording_providers.dart';
@@ -591,6 +592,7 @@ List<Widget> _downloads(BuildContext context, WidgetRef ref) {
   final folder = ref.watch(downloadFolderLabelProvider).value ?? '…';
   final onNas = ref.watch(nasDownloadTargetProvider).value != null;
   final shares = ref.watch(nasLibraryFoldersProvider);
+  final connections = ref.watch(downloadConnectionsProvider).value ?? 3;
   Future<void> show(Future<String?> action) async {
     final message = await action;
     if (message != null && context.mounted) _say(context, message);
@@ -604,6 +606,21 @@ List<Widget> _downloads(BuildContext context, WidgetRef ref) {
       onPressed: () => unawaited(show(chooseDownloadFolder(context, ref))),
     ),
     if (onNas) ...[
+      _Tile(
+        icon: Icons.speed_rounded,
+        title: tr('Verbindungen pro NAS-Download'),
+        subtitle: connections == 1
+            ? tr('1 Verbindung')
+            : tr('{0} Verbindungen, schneller, wenn der Anbieter es zulässt', [
+                connections,
+              ]),
+        // Jedes Antippen eine mehr, nach vier wieder eine.
+        onPressed: () => unawaited(
+          ref
+              .read(downloadConnectionsProvider.notifier)
+              .set(connections % 4 + 1),
+        ),
+      ),
       _Tile(
         icon: Icons.movie_outlined,
         title: tr('Ordner für Filme'),

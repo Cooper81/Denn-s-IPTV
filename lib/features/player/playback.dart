@@ -99,6 +99,27 @@ class PlaybackRequest {
          next: next,
        );
 
+  /// Nimmt für Titel aus [sources] (Schlüssel wie "movie:5") deren Adresse,
+  /// auch für die folgenden.
+  PlaybackRequest withSources(Map<String, Uri> sources) {
+    final item = watched;
+    final following = next;
+    return PlaybackRequest(
+      uri:
+          (item == null ? null : sources['${item.kind.name}:${item.itemId}']) ??
+          uri,
+      title: title,
+      subtitle: subtitle,
+      isLive: isLive,
+      startAt: startAt,
+      watched: watched,
+      next: following == null ? null : () => following()?.withSources(sources),
+      channel: channel,
+      zap: zap,
+      onProgress: onProgress,
+    );
+  }
+
   /// Derselbe Titel von vorn.
   PlaybackRequest restarted() => PlaybackRequest(
     uri: uri,
