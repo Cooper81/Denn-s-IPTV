@@ -111,6 +111,31 @@ void main() {
       expect(backup.folders.single.idsOf(MediaKind.live), [2, 3, 1, 4]);
     });
 
+    test('Favoriten selbst anordnen', () async {
+      expect(await folders.favoriteOrder(MediaKind.live), isEmpty);
+      expect(inOrder([3, 1, 2], const [], (id) => id), [3, 1, 2]);
+
+      // Angezeigt 1, 2, 3: die 1 rückt ans Ende.
+      await folders.placeFavorite(MediaKind.live, 1, 2, shown: [1, 2, 3]);
+      final order = await folders.favoriteOrder(MediaKind.live);
+      expect(order, [2, 3, 1]);
+      // Ein neuer Favorit steht hinten.
+      expect(inOrder([9, 1, 2, 3], order, (id) => id), [2, 3, 1, 9]);
+      expect(await folders.favoriteOrder(MediaKind.movie), isEmpty);
+
+      // Die Reihenfolge übersteht eine Sicherung.
+      final backup = FavoritesBackup.parse(
+        const FavoritesBackup(
+          favorites: {
+            MediaKind.live: [2, 3, 1],
+          },
+          ordered: {MediaKind.live},
+        ).toText(),
+      )!;
+      expect(backup.ordered, {MediaKind.live});
+      expect(backup.favorites[MediaKind.live], [2, 3, 1]);
+    });
+
     test('Alte gemischte Ordner werden je Bereich aufgeteilt', () async {
       await SettingsRepository(db).write(
         'folders.1',
@@ -356,5 +381,53 @@ void main() {
     ).read()).single;
     expect(folder.idsOf(MediaKind.movie), [2, 3, 1, 4]);
     expect(folder.custom, isTrue);
+  });
+
+  testWidgets('Favoriten per Ziehen anordnen', (tester) async {
+    final app = await AppHarness.create(tester);
+    app.server.responses.addAll({
+      'get_live_categories': [
+        {'category_id': '1', 'category_name': 'Nachrichten'},
+      ],
+      'get_live_streams': [
+        for (var i = 1; i <= 3; i++)
+          {'stream_id': i, 'name': 'Sender $i', 'category_id': '1'},
+      ],
+    });
+    await app.addProfile('Anna');
+    await app.complete(() async {
+      for (final id in [1, 2, 3]) {
+        await app.db
+            .into(app.db.favorites)
+            .insert(
+              FavoritesCompanion.insert(
+                profileId: 1,
+                kind: MediaKind.live,
+                itemId: id,
+                addedAt: DateTime(2026),
+              ),
+            );
+      }
+    }());
+    await app.start();
+    await app.waitForCatalog();
+    await tester.tap(find.text('LIVE-TV'));
+    await app.waitFor(find.text('Sender 3'));
+    double top(String name) => tester.getTopLeft(find.text(name).first).dy;
+
+    final handles = find.byIcon(Icons.menu_rounded);
+    expect(handles, findsNWidgets(3));
+    await tester.drag(handles.first, const Offset(0, 200));
+    for (var i = 0; i < 3; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    final order = await FolderRepository(
+      SettingsRepository(app.db),
+      1,
+    ).favoriteOrder(MediaKind.live);
+    expect(order.length, 3);
+    expect(top('Sender ${order.first}'), lessThan(top('Sender ${order.last}')));
+    expect(order, isNot([1, 2, 3]));
   });
 }

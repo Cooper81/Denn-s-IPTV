@@ -243,6 +243,39 @@ class FolderRepository {
     ]);
   }
 
+  /// Die Favoriten lassen sich wie ein Ordner anordnen. Unter dieser Kennung
+  /// sprechen Liste und Dialog sie an.
+  static const favorites = '*favoriten';
+
+  String _orderKey(MediaKind kind) => 'favorder.$profileId.${kind.name}';
+
+  /// Die selbst gewählte Reihenfolge der Favoriten, leer, wenn keine.
+  Future<List<int>> favoriteOrder(MediaKind kind) async => [
+    for (final text
+        in ((await _settings.readAll())[_orderKey(kind)] ?? '').split(','))
+      ?int.tryParse(text),
+  ];
+
+  Future<void> setFavoriteOrder(MediaKind kind, List<int> order) =>
+      _settings.write(_orderKey(kind), order.isEmpty ? null : order.join(','));
+
+  /// Setzt einen Favoriten an die Stelle [index] der angezeigten Reihenfolge.
+  Future<void> placeFavorite(
+    MediaKind kind,
+    int itemId,
+    int index, {
+    required List<int> shown,
+  }) async {
+    final order = [
+      ...shown,
+      // Gerade nicht sichtbare behalten ihren Platz dahinter.
+      for (final other in await favoriteOrder(kind))
+        if (!shown.contains(other)) other,
+    ]..remove(itemId);
+    order.insert(index.clamp(0, order.length), itemId);
+    await setFavoriteOrder(kind, order);
+  }
+
   /// Fügt Ordner aus einer Sicherung hinzu. Gleichnamige werden zusammengelegt.
   Future<void> merge(List<FavoriteFolder> imported) async {
     final folders = await read();
@@ -270,13 +303,30 @@ class FolderRepository {
   }
 }
 
+/// Bringt [items] in die Reihenfolge [order]. Ohne sie bleibt die Liste, wie
+/// sie ist, Unbekannte kommen ans Ende.
+List<T> inOrder<T>(Iterable<T> items, List<int> order, int Function(T) idOf) {
+  if (order.isEmpty) return items.toList();
+  final position = {for (final (index, id) in order.indexed) id: index};
+  return items.toList()..sort(
+    (a, b) => (position[idOf(a)] ?? order.length).compareTo(
+      position[idOf(b)] ?? order.length,
+    ),
+  );
+}
+
 /// Sicherung aller Favoriten und Ordner eines Profils als Text.
 class FavoritesBackup {
   const FavoritesBackup({
     this.favorites = const {},
     this.folders = const [],
     this.names = const {},
+    this.ordered = const {},
   });
+
+  /// Bereiche, deren Favoriten selbst angeordnet sind: Ihre Liste in
+  /// [favorites] steht in dieser Reihenfolge.
+  final Set<MediaKind> ordered;
 
   final Map<MediaKind, List<int>> favorites;
   final List<FavoriteFolder> folders;
@@ -295,6 +345,7 @@ class FavoritesBackup {
     },
     'folders': [for (final folder in folders) folder.toJson()],
     'names': names,
+    'ordered': [for (final kind in ordered) kind.name],
   });
 
   /// `null`, wenn der Text keine Sicherung ist.
@@ -315,6 +366,11 @@ class FavoritesBackup {
       }
       return FavoritesBackup(
         favorites: favorites,
+        ordered: {
+          if (json['ordered'] case final List list)
+            for (final kind in _kinds)
+              if (list.contains(kind.name)) kind,
+        },
         names: {
           if (json['names'] case final Map map)
             for (final MapEntry(:key, :value) in map.entries)

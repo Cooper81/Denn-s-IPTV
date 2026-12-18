@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/database/app_database.dart';
 import '../../data/repositories/catalog_repository.dart';
+import '../../data/repositories/folder_repository.dart';
 import '../../data/xtream/xtream_models.dart';
 import '../catalog/catalog_providers.dart';
 
@@ -91,7 +92,18 @@ class VodListController extends AsyncNotifier<VodPage> {
     if (catalog == null) return const VodPage([], hasMore: false);
     if (query.filter is FavoriteItems) {
       final ids = await ref.watch(favoriteIdsProvider(query.kind).future);
-      return VodPage(await _load(catalog, query, ids: ids), hasMore: false);
+      await ref.watch(foldersProvider.future);
+      final order = await ref
+          .read(folderRepositoryProvider)
+          ?.favoriteOrder(query.kind);
+      return VodPage(
+        inOrder(
+          await _load(catalog, query, ids: ids),
+          order ?? const [],
+          (item) => item.id,
+        ),
+        hasMore: false,
+      );
     }
     if (query.filter case FolderItems(:final folderId)) {
       final folders = await ref.watch(foldersProvider.future);

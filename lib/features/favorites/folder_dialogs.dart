@@ -12,6 +12,7 @@ import '../../core/widgets/app_text_field.dart';
 import '../../core/widgets/choice_dialog.dart';
 import '../../core/widgets/focus_card.dart';
 import '../../data/database/app_database.dart';
+import '../../data/repositories/folder_repository.dart';
 import '../catalog/catalog_providers.dart';
 import '../live/live_providers.dart';
 import '../vod/vod_providers.dart';
@@ -92,7 +93,9 @@ class _PickFolders extends ConsumerWidget {
       icon: icon,
       onPressed: () => unawaited(
         controller.mutate(
-          (r) => r.place(fromFolder!, kind, itemId, target, shown: shown),
+          (r) => fromFolder == FolderRepository.favorites
+              ? r.placeFavorite(kind, itemId, target, shown: shown)
+              : r.place(fromFolder!, kind, itemId, target, shown: shown),
         ),
       ),
     );
@@ -186,7 +189,8 @@ class _PickFolders extends ConsumerWidget {
                   shown.length,
                 ),
               ],
-              if (fromFolder != null)
+              if (fromFolder != null &&
+                  fromFolder != FolderRepository.favorites)
                 AppButton(
                   label: tr('In anderen Ordner verschieben'),
                   icon: Icons.drive_file_move_rounded,
@@ -213,6 +217,12 @@ class _PickFolders extends ConsumerWidget {
 final viewedFolderProvider =
     Provider.family<String?, ({MediaKind kind, int itemId})>((ref, entry) {
       final filter = ref.watch(catalogFilterProvider(entry.kind)).value;
+      if (filter is FavoriteItems) {
+        final ids = ref.watch(favoriteIdsProvider(entry.kind)).value;
+        return ids != null && ids.contains(entry.itemId)
+            ? FolderRepository.favorites
+            : null;
+      }
       if (filter is! FolderItems) return null;
       final folders = ref.watch(foldersProvider).value ?? const [];
       final folder = folders.where((f) => f.id == filter.folderId).firstOrNull;
@@ -227,7 +237,9 @@ final shownInFolderProvider = Provider.family<List<int>, MediaKind>((
   kind,
 ) {
   final filter = ref.watch(catalogFilterProvider(kind)).value;
-  if (filter is! FolderItems) return const [];
+  if (filter == null || (filter is! FolderItems && filter is! FavoriteItems)) {
+    return const [];
+  }
   if (kind == MediaKind.live) {
     return [
       for (final channel

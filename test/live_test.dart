@@ -1,6 +1,7 @@
 import 'package:denns_iptv/core/widgets/app_button.dart';
 import 'package:denns_iptv/data/database/app_database.dart';
 import 'package:denns_iptv/features/epg/guide_slots.dart';
+import 'package:denns_iptv/features/live/live_preview.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -88,6 +89,17 @@ void main() {
     expect(app.played, isEmpty);
     expect(app.engine.opened.single.path, '/live/anna/geheim/2.ts');
     expect(find.text('Nochmal tippen für Vollbild'), findsOneWidget);
+    // Die Kurzinfo bleibt beim laufenden Sender, auch wenn man weitergeht.
+    await app.press(_down);
+    expect(app.focusedText, contains('Sender 3'));
+    expect(
+      find.descendant(
+        of: find.byType(LiveDetails),
+        matching: find.text('Sender 2'),
+      ),
+      findsOneWidget,
+    );
+    await app.press(_up);
     await app.press(_ok);
     expect(app.engine.disposed, isFalse, reason: 'geht an den Player');
     expect(app.played.single.title, 'Sender 2');

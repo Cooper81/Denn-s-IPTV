@@ -78,6 +78,15 @@ extension FavoritesTransfer on WidgetRef {
       favorites[kind] = [...?ids]..sort();
     }
     final folders = await read(folderRepositoryProvider)?.read() ?? const [];
+    // Selbst angeordnete Favoriten wandern in ihrer Reihenfolge mit.
+    final ordered = <MediaKind>{};
+    for (final kind in favorites.keys.toList()) {
+      final order =
+          await read(folderRepositoryProvider)?.favoriteOrder(kind) ?? const [];
+      if (order.isEmpty) continue;
+      ordered.add(kind);
+      favorites[kind] = inOrder(favorites[kind]!, order, (id) => id);
+    }
     final names = <String, String>{};
     for (final MapEntry(key: kind, value: ids) in favorites.entries) {
       final catalog = await session?.catalog.names(kind) ?? const {};
@@ -94,6 +103,7 @@ extension FavoritesTransfer on WidgetRef {
       favorites: favorites,
       folders: folders,
       names: names,
+      ordered: ordered,
     ).toText();
   }
 
@@ -165,11 +175,16 @@ extension FavoritesTransfer on WidgetRef {
 
     var count = 0;
     for (final MapEntry(:key, :value) in backup.favorites.entries) {
+      final restored = <int>[];
       for (final id in value) {
         final found = resolve(key, id);
         if (found == null) continue;
         await session.userData.setFavorite(key, found, favorite: true);
+        restored.add(found);
         count++;
+      }
+      if (backup.ordered.contains(key)) {
+        await read(folderRepositoryProvider)?.setFavoriteOrder(key, restored);
       }
     }
     final folders = [

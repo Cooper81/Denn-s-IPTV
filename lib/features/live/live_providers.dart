@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/database/app_database.dart';
 import '../../data/repositories/epg_repository.dart';
+import '../../data/repositories/folder_repository.dart';
 import '../catalog/catalog_providers.dart';
 
 final channelsProvider = FutureProvider.autoDispose
@@ -28,7 +29,16 @@ final channelsProvider = FutureProvider.autoDispose
           final ids = await ref.watch(
             favoriteIdsProvider(MediaKind.live).future,
           );
-          return catalog.channels(ids: ids);
+          // Nach dem Anordnen meldet sich dieser Provider.
+          await ref.watch(foldersProvider.future);
+          final order = await ref
+              .read(folderRepositoryProvider)
+              ?.favoriteOrder(MediaKind.live);
+          return inOrder(
+            await catalog.channels(ids: ids),
+            order ?? const [],
+            (c) => c.streamId,
+          );
       }
     });
 

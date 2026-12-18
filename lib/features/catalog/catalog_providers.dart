@@ -117,7 +117,9 @@ class FoldersController extends AsyncNotifier<List<FavoriteFolder>> {
     final repository = ref.read(folderRepositoryProvider);
     if (repository == null) return null;
     final result = await change(repository);
-    state = AsyncData(await repository.read());
+    // Immer eine neue Liste: Auch die Reihenfolge der Favoriten ändert sich
+    // hierüber, ohne dass sich ein Ordner ändert.
+    state = AsyncData([...await repository.read()]);
     return result;
   }
 }
