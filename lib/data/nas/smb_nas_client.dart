@@ -183,6 +183,33 @@ class SmbNasClient implements NasClient {
     if (await pool.exists(inner)) await pool.deleteFile(inner);
   }
 
+  /// Was NAS und Rechner von selbst in Ordner legen.
+  static const _leftovers = {'@eadir', '.ds_store', 'thumbs.db', 'desktop.ini'};
+
+  @override
+  Future<void> deleteEmptyFolder(String path) async {
+    final (share, inner) = _split(path);
+    // Die Freigabe selbst bleibt immer.
+    if (share.isEmpty || inner.isEmpty) return;
+    final pool = await _pool(share);
+    if (!await pool.exists(inner)) return;
+    final entries = [
+      for (final e in await pool.listDirectory(inner))
+        if (e.name != '.' && e.name != '..') e,
+    ];
+    if (entries.any((e) => !_leftovers.contains(e.name.toLowerCase()))) return;
+    for (final e in entries) {
+      final child = '$inner/${e.name}';
+      if (e.isDirectory) {
+        await pool.rmdir(child, recursive: true);
+      } else {
+        await pool.deleteFile(child);
+      }
+    }
+    // Ohne "recursive" lehnt das NAS einen doch nicht leeren Ordner ab.
+    await pool.rmdir(inner);
+  }
+
   @override
   Future<void> close() async {
     final pools = _pools.values.toList();

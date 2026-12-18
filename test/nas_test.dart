@@ -15,6 +15,9 @@ import 'app_harness.dart';
 import 'data/fake_xtream_server.dart' show MemoryPasswordStore;
 
 class _FakeNas implements NasClient {
+  @override
+  Future<void> deleteEmptyFolder(String path) async {}
+
   _FakeNas(this.bytes);
 
   final Uint8List bytes;

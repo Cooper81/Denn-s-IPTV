@@ -537,12 +537,13 @@ class DownloadManager {
         final client = await nasClient!(entry.nasServerId!);
         await client.delete(entry.nasPath!);
         await client.delete('${entry.nasPath!}.part');
-        // Nur die Bilder mit dem Namen dieser Datei, Ordner bleiben stehen.
+        // Nur die Bilder mit dem Namen dieser Datei.
         for (final image in _images(entry, entry.nasPath!)) {
           if (image.stem.endsWith('/poster')) continue;
           final path = '${image.stem}.${_imageType(image.url)}';
           if (await client.sizeOrNull(path) != null) await client.delete(path);
         }
+        await _removeNasFolders(client, entry);
       } on Object {
         // Das NAS ist nicht erreichbar: der Eintrag ist trotzdem weg.
       }
@@ -556,6 +557,44 @@ class DownloadManager {
       } on Object {
         // Ohne erreichbaren Speicherort gibt es auch nichts zu löschen.
       }
+    }
+  }
+
+  /// Räumt die leer gewordenen Ordner eines gelöschten Downloads auf dem NAS
+  /// weg: die Staffel und die Serie oder den Ordner des Films. Die gewählten
+  /// Ordner für Filme und Serien bleiben.
+  Future<void> _removeNasFolders(NasClient client, DownloadEntry entry) async {
+    final series = _isSeries(entry);
+    // Ältere Serien-Downloads haben nur den Ordner der Serie über sich.
+    final levels = entry.folder.isEmpty
+        ? (series ? 1 : 0)
+        : entry.folder.split('/').length;
+    String show(String folder) => '$folder/'.replaceFirst(_season, '/');
+    // Weitere Folgen derselben Serie brauchen Ordner und Bild noch.
+    final others = entries.value.any(
+      (e) =>
+          e.isOnNas &&
+          e.nasServerId == entry.nasServerId &&
+          series &&
+          show(e.folder) == show(entry.folder),
+    );
+    var folder = entry.nasPath!;
+    for (var level = 0; level < levels; level++) {
+      folder = folder.substring(0, folder.lastIndexOf('/'));
+      // Das Serienbild allein hält den Ordner der Serie nicht am Leben.
+      if (series && level == levels - 1) {
+        if (others) return;
+        final left = await client.list(folder);
+        final posters = {for (final type in _imageTypes) 'poster.$type'};
+        if (left.every(
+          (e) => !e.isDirectory && posters.contains(e.name.toLowerCase()),
+        )) {
+          for (final poster in left) {
+            await client.delete(poster.path);
+          }
+        }
+      }
+      await client.deleteEmptyFolder(folder);
     }
   }
 

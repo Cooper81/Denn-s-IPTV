@@ -34,7 +34,25 @@ class _MemoryNas implements NasClient {
   Future<void> delete(String path) async => files.remove(path);
 
   @override
-  Future<List<NasEntry>> list(String path) async => const [];
+  Future<List<NasEntry>> list(String path) async {
+    final names = <String, bool>{};
+    for (final entry in [...files.keys, ...folders]) {
+      if (!entry.startsWith('$path/')) continue;
+      final rest = entry.substring(path.length + 1);
+      final slash = rest.indexOf('/');
+      final name = slash < 0 ? rest : rest.substring(0, slash);
+      names[name] = slash >= 0 || folders.contains('$path/$name');
+    }
+    return [
+      for (final MapEntry(:key, :value) in names.entries)
+        NasEntry(name: key, path: '$path/$key', isDirectory: value),
+    ];
+  }
+
+  @override
+  Future<void> deleteEmptyFolder(String path) async {
+    if ((await list(path)).isEmpty) folders.remove(path);
+  }
 
   @override
   Future<int> sizeOf(String path) async => files[path]!.length;
@@ -217,6 +235,8 @@ void main() {
     await manager.remove('movie:7');
     expect(nas.files, isEmpty);
     expect(manager.entries.value, isEmpty);
+    // Der Ordner des Films ist weg, der gewählte Filme-Ordner bleibt.
+    expect(nas.folders, isNot(contains('/Medien/Filme/Der Film')));
   });
 
   test('Vorschaubilder liegen neben der Folge und im Serienordner', () async {
@@ -242,9 +262,39 @@ void main() {
       nas.files.keys,
       contains('$series/Staffel 1/Die Serie - S1 F2 [9]-thumb.png'),
     );
-    // Beim Löschen geht das Bild der Folge mit, das der Serie bleibt.
+    // Mit der letzten Folge verschwinden Bilder, Staffel- und Serienordner.
     await manager.remove('series:9');
-    expect(nas.files.keys, ['$series/poster.png']);
+    expect(nas.files, isEmpty);
+    expect(nas.folders.where((f) => f.startsWith(series)), isEmpty);
+  });
+
+  test('Die Ordner bleiben, solange noch etwas darin liegt', () async {
+    for (final id in [1, 2]) {
+      await manager.enqueue(
+        DownloadManager.newEntry(
+          kind: MediaKind.series,
+          itemId: id,
+          title: 'Die Serie',
+          subtitle: 'S1 F$id',
+          extension: 'mkv',
+          seriesId: 3,
+          season: 1,
+          episode: id,
+          image: 'http://127.0.0.1:${server.port}/serie.png',
+        ),
+      );
+    }
+    await until(() => manager.entries.value.every((e) => e.isDone));
+    const series = '/Medien/Serien/Die Serie';
+    await manager.remove('series:1');
+    expect(nas.files.keys, contains('$series/poster.png'));
+    expect(nas.folders, contains('$series/Staffel 1'));
+
+    // Eine eigene Datei des Nutzers hält die Ordner ebenfalls.
+    nas.files['$series/Notiz.txt'] = Uint8List(1);
+    await manager.remove('series:2');
+    expect(nas.folders, isNot(contains('$series/Staffel 1')));
+    expect(nas.files.keys, contains('$series/Notiz.txt'));
   });
 
   Future<DownloadManager> parallel() async {

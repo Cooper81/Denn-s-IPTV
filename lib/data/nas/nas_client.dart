@@ -66,6 +66,10 @@ abstract class NasClient {
   /// Löscht die Datei. Eine fehlende Datei ist kein Fehler.
   Future<void> delete(String path);
 
+  /// Entfernt den Ordner, aber nur, wenn er leer ist. Reste, die das NAS selbst
+  /// anlegt (etwa "@eaDir" oder "Thumbs.db"), zählen nicht.
+  Future<void> deleteEmptyFolder(String path);
+
   Future<void> close();
 }
 

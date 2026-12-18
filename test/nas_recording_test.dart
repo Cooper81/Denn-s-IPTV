@@ -11,6 +11,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// NAS im Speicher: Dateien als Bytes, Ordner als Menge.
 class _MemoryNas implements NasClient {
+  @override
+  Future<void> deleteEmptyFolder(String path) async {}
+
   final files = <String, Uint8List>{};
   final folders = <String>{};
 

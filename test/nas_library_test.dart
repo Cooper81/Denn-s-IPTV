@@ -28,6 +28,9 @@ class _Parts extends _Nas {
 }
 
 class _Nas implements NasClient {
+  @override
+  Future<void> deleteEmptyFolder(String path) async {}
+
   static NasEntry _file(String path) => NasEntry(
     name: path.split('/').last,
     path: path,
