@@ -69,6 +69,13 @@ void main() {
       'Sport',
     );
 
+    // Das Kopieren gibt die Sicherung auch im WLAN frei.
+    expect(app.lan.shared, clipboard.text);
+    await tapAndSettle(tester, 'Aus Zwischenablage einspielen');
+    expect(find.textContaining('Ordner eingespielt'), findsOneWidget);
+
+    // Auf einem anderen Gerät ist die eigene Zwischenablage leer.
+    clipboard.text = null;
     await tapAndSettle(tester, 'Aus Zwischenablage einspielen');
     expect(find.textContaining('Ordner eingespielt'), findsOneWidget);
 

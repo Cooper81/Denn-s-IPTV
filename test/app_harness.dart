@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:denns_iptv/features/favorites/favorites_lan.dart';
 import 'package:denns_iptv/features/recordings/recording_providers.dart';
 import 'package:denns_iptv/app.dart';
 import 'package:denns_iptv/core/platform/device.dart';
@@ -152,6 +153,7 @@ class AppHarness {
 
   /// Weitere Ersetzungen für einzelne Tests.
   final overrides = <Override>[];
+  final lan = FakeLan();
 
   /// Dateigrößen der Downloads. Ohne Netz kennt der Test keine.
   SizeLookup sizes = _NoSizes();
@@ -176,6 +178,8 @@ class AppHarness {
         ),
         deviceLevelsProvider.overrideWithValue(levels),
         windowFullscreenProvider.overrideWithValue(window),
+        // Im Test wird nicht im echten Netz gesucht.
+        favoritesLanProvider.overrideWithValue(lan),
         // Ohne libmpv gäbe es im Test kein Bild aus Aufnahmen.
         frameGrabberProvider.overrideWithValue(
           (video, {at = Duration.zero}) async => null,
@@ -298,4 +302,27 @@ class _NoCovers extends CoverLookup {
 class _NoSizes extends SizeLookup {
   @override
   Future<int?> sizeOf(String key, Uri uri) async => null;
+}
+
+/// Steht für die anderen Geräte im WLAN: [shared] ist, was eines freigibt.
+class FakeLan implements FavoritesLan {
+  String? shared;
+
+  @override
+  Future<void> share(String text) async => shared = text;
+
+  @override
+  Future<void> stop() async => shared = null;
+
+  @override
+  Future<String?> fetch({
+    Iterable<InternetAddress>? targets,
+    Duration wait = Duration.zero,
+  }) async => shared;
+
+  @override
+  int get port => 0;
+
+  @override
+  Duration get duration => Duration.zero;
 }

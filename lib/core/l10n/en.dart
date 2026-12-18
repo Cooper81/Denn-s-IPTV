@@ -1,5 +1,16 @@
 /// Englische Texte. Der Schlüssel ist der deutsche Text aus dem Code.
 const english = <String, String>{
+  'Andere Geräte im WLAN können sie 10 Minuten lang holen':
+      'Other devices on your Wi-Fi can fetch them for 10 minutes',
+  'Kopiert. Tippe jetzt auf den anderen Geräten auf „Aus Zwischenablage einspielen“.':
+      'Copied. Now choose “Restore from clipboard” on the other devices.',
+  'Kopiert, aber die Freigabe im WLAN ist nicht möglich.':
+      'Copied, but sharing on Wi-Fi is not possible.',
+  'Von einem anderen Gerät im WLAN oder diesem':
+      'From another device on your Wi-Fi or this one',
+  'Suche im WLAN …': 'Searching the Wi-Fi …',
+  'Kein Gerät im WLAN gefunden, die Zwischenablage ist leer.':
+      'No device found on the Wi-Fi, the clipboard is empty.',
   'Alle {0} Folgen werden entfernt.': 'All {0} episodes will be removed.',
   '{0} von {1} Folgen': '{0} of {1} episodes',
   '{0} Folgen': '{0} episodes',

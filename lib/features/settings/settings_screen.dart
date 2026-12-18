@@ -24,6 +24,7 @@ import '../downloads/download_providers.dart';
 import '../downloads/downloads_screen.dart';
 import '../recordings/recording_folder.dart';
 import '../recordings/recording_providers.dart';
+import '../favorites/favorites_lan.dart';
 import '../favorites/favorites_transfer.dart';
 import '../favorites/folder_dialogs.dart';
 import '../parental/categories_screen.dart';
@@ -327,7 +328,9 @@ class _Switch extends StatelessWidget {
 }
 
 void _say(BuildContext context, String text) => ScaffoldMessenger.of(context)
-  ..hideCurrentSnackBar()
+  // Sofort die neue Meldung, nicht erst nach den vorigen.
+  ..clearSnackBars()
+  ..removeCurrentSnackBar()
   ..showSnackBar(SnackBar(content: Text(text)));
 
 const _syncNames = {
@@ -566,24 +569,44 @@ List<Widget> _favorites(BuildContext context, WidgetRef ref) {
     _Tile(
       icon: Icons.content_copy_rounded,
       title: tr('In Zwischenablage kopieren'),
-      subtitle: tr('Zum Einspielen auf einem anderen Gerät'),
+      subtitle: tr('Andere Geräte im WLAN können sie 10 Minuten lang holen'),
       onPressed: () async {
-        await ref.read(clipboardProvider).write(await ref.createBackup());
-        if (context.mounted) {
-          _say(context, tr('Kopiert. Auf dem anderen Gerät einspielen.'));
+        final text = await ref.createBackup();
+        await ref.read(clipboardProvider).write(text);
+        var shared = true;
+        try {
+          await ref.read(favoritesLanProvider).share(text);
+        } on Object {
+          shared = false;
         }
+        if (!context.mounted) return;
+        _say(
+          context,
+          shared
+              ? tr(
+                  'Kopiert. Tippe jetzt auf den anderen Geräten auf „Aus Zwischenablage einspielen“.',
+                )
+              : tr('Kopiert, aber die Freigabe im WLAN ist nicht möglich.'),
+        );
       },
     ),
     _Tile(
       icon: Icons.content_paste_rounded,
       title: tr('Aus Zwischenablage einspielen'),
-      subtitle: tr('Eine kopierte Sicherung laden'),
-      onPressed: () => _restore(
-        context,
-        ref,
-        ref.read(clipboardProvider).read,
-        tr('Die Zwischenablage ist leer.'),
-      ),
+      subtitle: tr('Von einem anderen Gerät im WLAN oder diesem'),
+      onPressed: () {
+        _say(context, tr('Suche im WLAN …'));
+        unawaited(
+          _restore(
+            context,
+            ref,
+            () async =>
+                await ref.read(favoritesLanProvider).fetch() ??
+                await ref.read(clipboardProvider).read(),
+            tr('Kein Gerät im WLAN gefunden, die Zwischenablage ist leer.'),
+          ),
+        );
+      },
     ),
   ];
 }
