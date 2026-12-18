@@ -504,15 +504,37 @@ Future<void> _restore(
 }
 
 List<Widget> _favorites(BuildContext context, WidgetRef ref) {
-  final folders = ref.watch(foldersProvider).value?.length ?? 0;
+  final folders = ref.watch(foldersProvider).value ?? const [];
+  _Tile tile(MediaKind kind, IconData icon, String title, String hint) {
+    final count = folders.where((f) => f.kind == kind).length;
+    return _Tile(
+      icon: icon,
+      title: title,
+      subtitle: count == 0
+          ? hint
+          : tr('{0} Ordner neben den Kategorien', [count]),
+      onPressed: () => manageFolders(context, ref, kind),
+    );
+  }
+
   return [
-    _Tile(
-      icon: Icons.folder_special_rounded,
-      title: tr('Favoriten & Ordner'),
-      subtitle: folders == 0
-          ? tr('Sortiere Sender, Filme und Serien in eigene Ordner')
-          : tr('{0} Ordner neben den Kategorien', [folders]),
-      onPressed: () => manageFolders(context, ref),
+    tile(
+      MediaKind.live,
+      Icons.live_tv_rounded,
+      tr('Live-TV-Ordner'),
+      tr('Sortiere Sender in eigene Ordner'),
+    ),
+    tile(
+      MediaKind.movie,
+      Icons.movie_rounded,
+      tr('Film-Ordner'),
+      tr('Sortiere Filme in eigene Ordner'),
+    ),
+    tile(
+      MediaKind.series,
+      Icons.tv_rounded,
+      tr('Serien-Ordner'),
+      tr('Sortiere Serien in eigene Ordner'),
     ),
     _Tile(
       icon: Icons.file_download_rounded,

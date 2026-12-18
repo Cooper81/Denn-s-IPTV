@@ -1,5 +1,14 @@
 /// Englische Texte. Der Schlüssel ist der deutsche Text aus dem Code.
 const english = <String, String>{
+  'Live-TV-Ordner': 'Live TV folders',
+  'Film-Ordner': 'Movie folders',
+  'Serien-Ordner': 'Series folders',
+  'Sortiere Sender in eigene Ordner': 'Sort channels into your own folders',
+  'Sortiere Filme in eigene Ordner': 'Sort movies into your own folders',
+  'Sortiere Serien in eigene Ordner': 'Sort series into your own folders',
+  'Die Sender bleiben erhalten.': 'The channels are kept.',
+  'Die Filme bleiben erhalten.': 'The movies are kept.',
+  'Die Serien bleiben erhalten.': 'The series are kept.',
   'Als Kacheln anzeigen': 'Show as tiles',
   'Als Liste anzeigen': 'Show as list',
   '{0} Einträge gibt es hier nicht.': '{0} entries do not exist here.',
@@ -264,12 +273,9 @@ const english = <String, String>{
   'Zu Ordner hinzufügen': 'Add to folder',
   'Neuer Ordner': 'New folder',
   'Fertig': 'Done',
-  'Ordner verwalten': 'Manage folders',
   '+ Neuer Ordner': '+ New folder',
   'Umbenennen': 'Rename',
   'Ordner umbenennen': 'Rename folder',
-  'Die Sender, Filme und Serien bleiben erhalten.':
-      'The channels, movies and series are kept.',
   'Catch-up verfügbar': 'Catch-up available',
   '{0} aus Favoriten entfernen': 'Remove {0} from favorites',
   '{0} zu Favoriten': 'Add {0} to favorites',
@@ -497,9 +503,6 @@ const english = <String, String>{
       'This is not a Denn\'s IPTV backup.',
   '{0} Favoriten und {1} Ordner eingespielt.':
       '{0} favorites and {1} folders restored.',
-  'Favoriten & Ordner': 'Favorites & folders',
-  'Sortiere Sender, Filme und Serien in eigene Ordner':
-      'Sort channels, movies and series into your own folders',
   '{0} Ordner neben den Kategorien': '{0} folders next to the categories',
   'In Datei sichern': 'Save to file',
   'Favoriten und Ordner als Datei speichern':

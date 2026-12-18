@@ -8,12 +8,20 @@ class FavoriteFolder {
   const FavoriteFolder({
     required this.id,
     required this.name,
+    required this.kind,
     this.entries = const {},
     this.custom = false,
   });
 
+  /// Die Bereiche, für die es Ordner gibt.
+  static const kinds = [MediaKind.live, MediaKind.movie, MediaKind.series];
+
   final String id;
   final String name;
+
+  /// Ein Ordner gehört zu Live-TV, zu den Filmen oder zu den Serien und
+  /// erscheint nur dort.
+  final MediaKind kind;
 
   /// Einträge als "live:12", "movie:5" oder "series:7", in der Reihenfolge, in
   /// der sie angelegt oder angeordnet wurden.
@@ -51,6 +59,7 @@ class FavoriteFolder {
       FavoriteFolder(
         id: id,
         name: name ?? this.name,
+        kind: kind,
         entries: entries ?? this.entries,
         custom: custom ?? this.custom,
       );
@@ -58,25 +67,46 @@ class FavoriteFolder {
   Map<String, Object> toJson() => {
     'id': id,
     'name': name,
+    'kind': kind.name,
     'entries': entries.toList(),
     if (custom) 'custom': true,
   };
 
-  static FavoriteFolder? fromJson(Object? json) {
-    if (json is! Map) return null;
+  /// Liest einen gespeicherten Ordner. Ordner aus früheren Versionen hatten
+  /// keinen Bereich und konnten alles enthalten: Sie werden je Bereich
+  /// aufgeteilt, ein leerer gehört zu Live-TV.
+  static List<FavoriteFolder> listFromJson(Object? json) {
+    if (json is! Map) return const [];
     final id = json['id'];
     final name = json['name'];
-    if (id is! String || name is! String || name.trim().isEmpty) return null;
-    return FavoriteFolder(
-      id: id,
-      name: name,
-      entries: {
-        if (json['entries'] case final List list)
-          for (final entry in list)
-            if (entry is String) entry,
-      },
-      custom: json['custom'] == true,
-    );
+    if (id is! String || name is! String || name.trim().isEmpty) {
+      return const [];
+    }
+    final entries = <String>[
+      if (json['entries'] case final List list)
+        for (final entry in list)
+          if (entry is String) entry,
+    ];
+    FavoriteFolder folder(String id, MediaKind kind, Iterable<String> items) =>
+        FavoriteFolder(
+          id: id,
+          name: name,
+          kind: kind,
+          entries: {...items},
+          custom: json['custom'] == true,
+        );
+    final stored = kinds.asNameMap()[json['kind']];
+    if (stored != null) return [folder(id, stored, entries)];
+    final parts = [
+      for (final kind in kinds)
+        (kind, entries.where((e) => e.startsWith('${kind.name}:')).toList()),
+    ].where((part) => part.$2.isNotEmpty).toList();
+    if (parts.isEmpty) return [folder(id, MediaKind.live, const [])];
+    // Die Kennungen bleiben bei jedem Lesen gleich.
+    return [
+      for (final (index, (kind, items)) in parts.indexed)
+        folder(index == 0 ? id : '$id-${kind.name}', kind, items),
+    ];
   }
 }
 
@@ -97,7 +127,7 @@ class FolderRepository {
       final json = jsonDecode(text);
       return [
         if (json is List)
-          for (final item in json) ?FavoriteFolder.fromJson(item),
+          for (final item in json) ...FavoriteFolder.listFromJson(item),
       ];
     } on FormatException {
       return const [];
@@ -111,10 +141,12 @@ class FolderRepository {
         : jsonEncode([for (final folder in folders) folder.toJson()]),
   );
 
-  Future<FavoriteFolder> create(String name) async {
+  Future<FavoriteFolder> create(String name, MediaKind kind) async {
     final folders = await read();
     final trimmed = name.trim();
-    final existing = folders.where((f) => f.name == trimmed).firstOrNull;
+    final existing = folders
+        .where((f) => f.name == trimmed && f.kind == kind)
+        .firstOrNull;
     if (existing != null) return existing;
     // Die Uhr ist nicht überall fein genug, die Kennung muss aber einmalig sein.
     var stamp = DateTime.now().microsecondsSinceEpoch;
@@ -122,7 +154,7 @@ class FolderRepository {
     while (folders.any((f) => f.id == idOf(stamp))) {
       stamp++;
     }
-    final folder = FavoriteFolder(id: idOf(stamp), name: trimmed);
+    final folder = FavoriteFolder(id: idOf(stamp), name: trimmed, kind: kind);
     await _write([...folders, folder]);
     return folder;
   }
@@ -215,12 +247,15 @@ class FolderRepository {
   Future<void> merge(List<FavoriteFolder> imported) async {
     final folders = await read();
     for (final item in imported) {
-      final index = folders.indexWhere((f) => f.name == item.name);
+      final index = folders.indexWhere(
+        (f) => f.name == item.name && f.kind == item.kind,
+      );
       if (index < 0) {
         folders.add(
           FavoriteFolder(
             id: '${item.id}${folders.length}',
             name: item.name,
+            kind: item.kind,
             entries: item.entries,
             custom: item.custom,
           ),
@@ -287,7 +322,7 @@ class FavoritesBackup {
         },
         folders: [
           if (json['folders'] case final List list)
-            for (final item in list) ?FavoriteFolder.fromJson(item),
+            for (final item in list) ...FavoriteFolder.listFromJson(item),
         ],
       );
     } on FormatException {

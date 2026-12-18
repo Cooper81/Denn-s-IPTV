@@ -72,7 +72,10 @@ class _PickFolders extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final folders = ref.watch(foldersProvider).value ?? const [];
+    final folders = [
+      for (final folder in ref.watch(foldersProvider).value ?? const [])
+        if (folder.kind == kind) folder,
+    ];
     final controller = ref.read(foldersProvider.notifier);
     // Man sieht gerade einen Ordner, in dem der Eintrag liegt.
     final fromFolder = ref.watch(
@@ -151,7 +154,9 @@ class _PickFolders extends ConsumerWidget {
                     title: tr('Neuer Ordner'),
                   );
                   if (name == null) return;
-                  final folder = await controller.mutate((r) => r.create(name));
+                  final folder = await controller.mutate(
+                    (r) => r.create(name, kind),
+                  );
                   if (folder != null) {
                     await controller.mutate(
                       (r) => r.toggle(folder.id, kind, itemId),
@@ -259,7 +264,7 @@ class _MoveToFolder extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final folders = [
       for (final folder in ref.watch(foldersProvider).value ?? const [])
-        if (folder.id != fromId) folder,
+        if (folder.id != fromId && folder.kind == kind) folder,
     ];
     final controller = ref.read(foldersProvider.notifier);
     Future<void> moveTo(String id) async {
@@ -323,7 +328,9 @@ class _MoveToFolder extends ConsumerWidget {
                     title: tr('Neuer Ordner'),
                   );
                   if (name == null) return;
-                  final folder = await controller.mutate((r) => r.create(name));
+                  final folder = await controller.mutate(
+                    (r) => r.create(name, kind),
+                  );
                   if (folder != null) await moveTo(folder.id);
                 },
               ),
@@ -340,15 +347,26 @@ class _MoveToFolder extends ConsumerWidget {
 }
 
 /// Ordner umbenennen oder löschen.
-Future<void> manageFolders(BuildContext context, WidgetRef ref) async {
+Future<void> manageFolders(
+  BuildContext context,
+  WidgetRef ref,
+  MediaKind kind,
+) async {
   final controller = ref.read(foldersProvider.notifier);
   while (context.mounted) {
-    final folders = await ref.read(foldersProvider.future);
+    final folders = [
+      for (final folder in await ref.read(foldersProvider.future))
+        if (folder.kind == kind) folder,
+    ];
     if (!context.mounted) return;
     const create = '';
     final id = await choose<String>(
       context,
-      title: tr('Ordner verwalten'),
+      title: switch (kind) {
+        MediaKind.live => tr('Live-TV-Ordner'),
+        MediaKind.movie => tr('Film-Ordner'),
+        _ => tr('Serien-Ordner'),
+      },
       options: {
         for (final folder in folders)
           folder.id: '${folder.name} (${folder.entries.length})',
@@ -359,7 +377,9 @@ Future<void> manageFolders(BuildContext context, WidgetRef ref) async {
     if (id == null || !context.mounted) return;
     if (id == create) {
       final name = await askName(context, title: tr('Neuer Ordner'));
-      if (name != null) await controller.mutate((r) => r.create(name));
+      if (name != null) {
+        await controller.mutate((r) => r.create(name, kind));
+      }
       continue;
     }
     final folder = folders.firstWhere((f) => f.id == id);
@@ -382,7 +402,11 @@ Future<void> manageFolders(BuildContext context, WidgetRef ref) async {
       final sure = await confirm(
         context,
         title: tr('„{0}“ löschen?', [folder.name]),
-        message: tr('Die Sender, Filme und Serien bleiben erhalten.'),
+        message: switch (kind) {
+          MediaKind.live => tr('Die Sender bleiben erhalten.'),
+          MediaKind.movie => tr('Die Filme bleiben erhalten.'),
+          _ => tr('Die Serien bleiben erhalten.'),
+        },
         action: tr('Löschen'),
       );
       if (sure) await controller.mutate((r) => r.delete(id));

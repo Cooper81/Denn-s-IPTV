@@ -37,7 +37,7 @@ void main() {
     await app.addProfile('Anna');
     await app.complete(() async {
       final repository = FolderRepository(SettingsRepository(app.db), 1);
-      final folder = await repository.create('Sport');
+      final folder = await repository.create('Sport', MediaKind.live);
       await repository.toggle(folder.id, MediaKind.live, 1);
     }());
     return app;
@@ -79,8 +79,8 @@ void main() {
     await tapAndSettle(tester, 'Aus Datei einspielen');
     expect(find.textContaining('Ordner eingespielt'), findsOneWidget);
 
-    await tapAndSettle(tester, 'Favoriten & Ordner');
-    expect(find.text('Ordner verwalten'), findsOneWidget);
+    await tapAndSettle(tester, 'Live-TV-Ordner');
+    expect(find.text('Sport (1)'), findsOneWidget);
   });
 
   testWidgets('Ohne Dialog liegt die Sicherung an fester Stelle', (
@@ -127,6 +127,7 @@ void main() {
         FavoriteFolder(
           id: 'x',
           name: 'Öffentlich',
+          kind: MediaKind.live,
           entries: {'live:2', 'live:3', 'live:1'},
           custom: true,
         ),

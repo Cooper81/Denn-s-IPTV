@@ -21,9 +21,9 @@ void main() {
     tearDown(() => db.close());
 
     test('Ordner anlegen, füllen, umbenennen und löschen', () async {
-      final sport = await folders.create('Sport');
+      final sport = await folders.create('Sport', MediaKind.live);
       // Gleicher Name ergibt denselben Ordner.
-      expect((await folders.create(' Sport ')).id, sport.id);
+      expect((await folders.create(' Sport ', MediaKind.live)).id, sport.id);
       await folders.toggle(sport.id, MediaKind.live, 5);
       await folders.toggle(sport.id, MediaKind.movie, 5);
       await folders.toggle(sport.id, MediaKind.live, 7);
@@ -45,8 +45,8 @@ void main() {
     });
 
     test('Eintrag aus einem Ordner in einen anderen verschieben', () async {
-      final sport = await folders.create('Sport');
-      final kinder = await folders.create('Kinder');
+      final sport = await folders.create('Sport', MediaKind.live);
+      final kinder = await folders.create('Kinder', MediaKind.live);
       await folders.toggle(sport.id, MediaKind.live, 5);
       await folders.toggle(sport.id, MediaKind.live, 6);
       await folders.toggle(kinder.id, MediaKind.live, 5);
@@ -68,7 +68,7 @@ void main() {
     });
 
     test('Reihenfolge im Ordner anordnen und behalten', () async {
-      final sport = await folders.create('Sport');
+      final sport = await folders.create('Sport', MediaKind.live);
       for (final id in [1, 2, 3, 4]) {
         await folders.toggle(sport.id, MediaKind.live, id);
       }
@@ -111,6 +111,31 @@ void main() {
       expect(backup.folders.single.idsOf(MediaKind.live), [2, 3, 1, 4]);
     });
 
+    test('Alte gemischte Ordner werden je Bereich aufgeteilt', () async {
+      await SettingsRepository(db).write(
+        'folders.1',
+        '[{"id":"a","name":"Kinder","entries":["movie:5","live:1","series:2"]},'
+            '{"id":"b","name":"Leer","entries":[]}]',
+      );
+      final read = await folders.read();
+      expect(
+        [for (final f in read) '${f.id} ${f.name} ${f.kind.name}'],
+        [
+          'a Kinder live',
+          'a-movie Kinder movie',
+          'a-series Kinder series',
+          'b Leer live',
+        ],
+      );
+      expect(read[1].idsOf(MediaKind.movie), [5]);
+      expect(read[1].idsOf(MediaKind.live), isEmpty);
+      // Gleicher Name in einem anderen Bereich ist ein eigener Ordner.
+      final other = await folders.create('Leer', MediaKind.movie);
+      expect(other.id, isNot('b'));
+      // Gespeichert bleibt die Aufteilung.
+      expect(await folders.read(), hasLength(5));
+    });
+
     test('Kaputte Daten ergeben keine Ordner statt eines Absturzes', () async {
       await SettingsRepository(db).write('folders.1', '{kaputt');
       expect(await folders.read(), isEmpty);
@@ -119,7 +144,7 @@ void main() {
     });
 
     test('Sicherung lässt sich lesen und legt Ordner zusammen', () async {
-      final sport = await folders.create('Sport');
+      final sport = await folders.create('Sport', MediaKind.live);
       await folders.toggle(sport.id, MediaKind.live, 1);
       final text = FavoritesBackup(
         favorites: const {
@@ -161,7 +186,7 @@ void main() {
     await app.addProfile('Anna');
     await app.complete(() async {
       final repository = FolderRepository(SettingsRepository(app.db), 1);
-      final folder = await repository.create('Lieblinge');
+      final folder = await repository.create('Lieblinge', MediaKind.live);
       await repository.toggle(folder.id, MediaKind.live, 2);
     }());
     await app.start();
@@ -189,7 +214,7 @@ void main() {
     await app.addProfile('Anna');
     await app.complete(() async {
       final repository = FolderRepository(SettingsRepository(app.db), 1);
-      final lieblinge = await repository.create('Lieblinge');
+      final lieblinge = await repository.create('Lieblinge', MediaKind.live);
       for (final id in [1, 2, 3]) {
         await repository.toggle(lieblinge.id, MediaKind.live, id);
       }
@@ -235,8 +260,8 @@ void main() {
     await app.addProfile('Anna');
     await app.complete(() async {
       final repository = FolderRepository(SettingsRepository(app.db), 1);
-      final lieblinge = await repository.create('Lieblinge');
-      await repository.create('Kinder');
+      final lieblinge = await repository.create('Lieblinge', MediaKind.live);
+      await repository.create('Kinder', MediaKind.live);
       await repository.toggle(lieblinge.id, MediaKind.live, 2);
     }());
     await app.start();
@@ -301,7 +326,7 @@ void main() {
     await app.addProfile('Anna');
     await app.complete(() async {
       final repository = FolderRepository(SettingsRepository(app.db), 1);
-      final lieblinge = await repository.create('Lieblinge');
+      final lieblinge = await repository.create('Lieblinge', MediaKind.movie);
       for (final id in [1, 2, 3, 4]) {
         await repository.toggle(lieblinge.id, MediaKind.movie, id);
       }

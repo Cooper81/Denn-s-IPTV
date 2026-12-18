@@ -42,13 +42,14 @@ List<_Entry> _entries(WidgetRef ref, MediaKind kind) => [
     locked: false,
   ),
   for (final folder in ref.watch(foldersProvider).value ?? const [])
-    (
-      filter: FolderItems(folder.id),
-      name: folder.name,
-      icon: Icons.folder_special_rounded,
-      count: folder.idsOf(kind).length,
-      locked: false,
-    ),
+    if (folder.kind == kind)
+      (
+        filter: FolderItems(folder.id),
+        name: folder.name,
+        icon: Icons.folder_special_rounded,
+        count: folder.idsOf(kind).length,
+        locked: false,
+      ),
   for (final category in ref.watch(categoriesProvider(kind)).value ?? const [])
     (
       filter: CategoryItems(category.id),
