@@ -59,11 +59,16 @@ class LiveDetails extends ConsumerWidget {
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-          child: AppButton(
-            label: tr('Jetzt aufnehmen'),
-            icon: Icons.fiber_manual_record_rounded,
-            onPressed: () =>
-                recordNowDialog(context, ref, channel, current: current),
+          child: WhileRecording(
+            channel.streamId,
+            builder: (context, recording) => AppButton(
+              label: recording ? tr('Aufnahme beenden') : tr('Jetzt aufnehmen'),
+              icon: recording
+                  ? Icons.stop_circle_rounded
+                  : Icons.fiber_manual_record_rounded,
+              onPressed: () =>
+                  toggleRecording(context, ref, channel, current: current),
+            ),
           ),
         ),
         Expanded(

@@ -90,6 +90,26 @@ void main() {
     expect(done.fileName, endsWith('Das Erste HD - Tagesschau.ts'));
   });
 
+  test('Vorzeitig beendet bleibt das Aufgenommene erhalten', () async {
+    await manager.load();
+    final now = DateTime.now();
+    await manager.recordNow(
+      streamId: 1,
+      channelName: 'Sender',
+      title: 'Live',
+      stop: now.add(const Duration(minutes: 30)),
+    );
+    await until(() => (first()?.bytes ?? 0) > 0);
+    expect(manager.activeFor(1)!.id, first()!.id);
+    expect(manager.activeFor(2), isNull);
+
+    await manager.stop(first()!.id);
+    await until(() => first()!.state == RecordingState.done);
+    expect(manager.activeFor(1), isNull);
+    final file = await manager.fileOf(first()!);
+    expect(file.lengthSync(), greaterThan(0));
+  });
+
   test('Zukünftige Aufnahme wartet, vergangene gilt als verpasst', () async {
     await manager.load();
     final now = DateTime.now();

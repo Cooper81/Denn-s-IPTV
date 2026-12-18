@@ -14,7 +14,7 @@ import '../player/playback.dart';
 import '../recordings/record_dialogs.dart';
 import '../recordings/recording_providers.dart';
 
-enum _Choice { live, catchUp, record, unrecord }
+enum _Choice { live, catchUp, record, unrecord, stop }
 
 /// Zeigt Details einer Sendung und startet auf Wunsch die Wiedergabe.
 Future<void> showProgram(
@@ -29,6 +29,8 @@ Future<void> showProgram(
   final isMissed = !isLive && !hasCatchUp && !program.start.isAfter(now);
   final recordings = ref.read(recordingManagerProvider);
   final planned = recordings?.scheduledFor(channel.streamId, program.start);
+  // Nur bei der laufenden Sendung: Eine Aufnahme des Senders lässt sich beenden.
+  final running = isLive ? recordings?.activeFor(channel.streamId) : null;
   final canRecord = recordings != null && program.stop.isAfter(now);
   const muted = TextStyle(color: AppColors.textMuted);
   final choice = await showDialog<_Choice>(
@@ -85,7 +87,13 @@ Future<void> showProgram(
                 autofocus: !isLive,
                 onPressed: () => Navigator.pop(context, _Choice.catchUp),
               ),
-            if (canRecord)
+            if (canRecord && running != null)
+              AppButton(
+                label: tr('Aufnahme beenden'),
+                icon: Icons.stop_circle_rounded,
+                onPressed: () => Navigator.pop(context, _Choice.stop),
+              )
+            else if (canRecord)
               AppButton(
                 label: planned == null
                     ? (isLive
@@ -118,6 +126,8 @@ Future<void> showProgram(
       unawaited(ref.playCatchUp(context, channel, program));
     case _Choice.record when isLive:
       await recordNowDialog(context, ref, channel, current: program);
+    case _Choice.stop:
+      await stopRecording(context, ref, channel);
     case _Choice.record:
       await recordings!.schedule(
         streamId: channel.streamId,

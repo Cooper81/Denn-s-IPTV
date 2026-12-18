@@ -296,6 +296,30 @@ class RecordingManager {
     stop: stop,
   );
 
+  /// Die laufende oder gleich beginnende Aufnahme eines Senders.
+  Recording? activeFor(int streamId) {
+    final soon = _now().add(const Duration(seconds: 5));
+    return entries.value
+        .where(
+          (e) =>
+              e.streamId == streamId &&
+              (e.state == RecordingState.recording ||
+                  (e.state == RecordingState.scheduled &&
+                      !e.start.isAfter(soon))),
+        )
+        .firstOrNull;
+  }
+
+  /// Beendet eine Aufnahme vorzeitig, das bisher Aufgenommene bleibt. Eine,
+  /// die noch nicht begonnen hat, wird verworfen.
+  Future<void> stop(String id) async {
+    if (_active == id) {
+      _cancel?.cancel('end');
+    } else {
+      await remove(id);
+    }
+  }
+
   /// Entfernt eine Aufnahme. Läuft sie, endet sie. Die Datei wird gelöscht.
   Future<void> remove(String id) async {
     if (_active == id) _cancel?.cancel('remove');

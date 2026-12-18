@@ -248,19 +248,26 @@ class PlayerControls extends ConsumerWidget {
                   ),
                 ],
                 if (channel != null && controller.request.isLive)
-                  _ControlButton(
-                    icon: Icons.fiber_manual_record_rounded,
-                    label: tr('Aufnehmen'),
-                    onTap: pick(
-                      () => onDialog<void>(
-                        () => recordNowDialog(
-                          context,
-                          ref,
-                          channel,
-                          current: ref
-                              .read(nowNextProvider(channel))
-                              .value
-                              ?.now,
+                  WhileRecording(
+                    channel.streamId,
+                    builder: (context, recording) => _ControlButton(
+                      icon: recording
+                          ? Icons.stop_circle_rounded
+                          : Icons.fiber_manual_record_rounded,
+                      label: recording
+                          ? tr('Aufnahme beenden')
+                          : tr('Aufnehmen'),
+                      onTap: pick(
+                        () => onDialog<void>(
+                          () => toggleRecording(
+                            context,
+                            ref,
+                            channel,
+                            current: ref
+                                .read(nowNextProvider(channel))
+                                .value
+                                ?.now,
+                          ),
                         ),
                       ),
                     ),

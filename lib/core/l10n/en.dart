@@ -1,5 +1,8 @@
 /// Englische Texte. Der Schlüssel ist der deutsche Text aus dem Code.
 const english = <String, String>{
+  'Aufnahme beenden': 'Stop recording',
+  'Aufnahme beendet. Du findest sie unter „Aufnahmen“.':
+      'Recording stopped. You find it under “Recordings”.',
   'Verbindungen pro NAS-Download': 'Connections per NAS download',
   '1 Verbindung': '1 connection',
   '{0} Verbindungen, schneller, wenn der Anbieter es zulässt':
