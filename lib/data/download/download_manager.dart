@@ -241,7 +241,17 @@ class DownloadManager {
     this.chunkSize = 8 << 20,
     this.retryDelay = const Duration(minutes: 1),
     Dio? dio,
-  }) : _dio = dio ?? Dio();
+    this.forgetNas,
+  }) : _dio =
+           dio ??
+           // Kommt nichts mehr, soll der Download scheitern und neu beginnen
+           // statt für immer zu hängen.
+           Dio(
+             BaseOptions(
+               connectTimeout: const Duration(seconds: 20),
+               receiveTimeout: const Duration(seconds: 60),
+             ),
+           );
 
   final SettingsRepository _settings;
   final int profileId;
@@ -265,9 +275,19 @@ class DownloadManager {
   /// Wartezeit, bevor ein an der Verbindung gescheiterter Download von selbst
   /// neu beginnt.
   final Duration retryDelay;
+
+  /// Verwirft die Verbindung zu einem NAS nach einem Fehler, der nächste
+  /// Versuch baut eine neue auf.
+  final void Function(int serverId)? forgetNas;
   final Dio _dio;
 
-  static const maxRetries = 5;
+  static const maxRetries = 30;
+
+  /// Die Abstände wachsen, als Vielfache von [retryDelay].
+  static const _waits = [1, 1, 2, 5, 10];
+
+  /// Wie weit ein Download beim letzten Fehler war.
+  final _failedAt = <String, int>{};
   final _retries = <String, int>{};
   final _retryTimers = <String, Timer>{};
   final _speeds = <String, ({DateTime time, int bytes, double speed})>{};
@@ -300,26 +320,35 @@ class DownloadManager {
     }
   }
 
-  /// Markiert den Download als gescheitert. Lag es an der Verbindung, beginnt
-  /// er nach einer Weile von selbst neu.
+  /// Markiert den Download als gescheitert. Nach einer Weile beginnt er von
+  /// selbst neu, ob es am Anbieter oder am NAS lag.
   void _failed(String key, Object error) {
     _update(key, (e) => e.copyWith(state: DownloadState.failed));
-    if (_disposed) return;
-    final network =
-        error is DioException ||
-        error is SocketException ||
-        error is HttpException ||
-        error is FormatException;
+    final entry = entries.value.where((e) => e.key == key).firstOrNull;
+    if (_disposed || entry == null) return;
+    if (entry.isOnNas) forgetNas?.call(entry.nasServerId!);
+    // Ging es seit dem letzten Fehler voran, zählen die Versuche von vorn.
+    if (entry.received > (_failedAt[key] ?? 0)) _retries.remove(key);
+    _failedAt[key] = entry.received;
+    _retryLater(key);
+  }
+
+  void _retryLater(String key) {
     final tries = _retries[key] ?? 0;
-    if (!network || tries >= maxRetries) return;
+    if (tries >= maxRetries) return;
     _retries[key] = tries + 1;
     _retryTimers[key]?.cancel();
-    _retryTimers[key] = Timer(retryDelay, () {
+    final wait = retryDelay * _waits[tries.clamp(0, _waits.length - 1)];
+    _retryTimers[key] = Timer(wait, () {
+      _retryTimers.remove(key);
       final entry = entries.value.where((e) => e.key == key).firstOrNull;
       if (_disposed || entry?.state != DownloadState.failed) return;
       unawaited(_queue(key));
     });
   }
+
+  /// Ob für den gescheiterten Download noch ein Versuch ansteht.
+  bool willRetry(String key) => _retryTimers.containsKey(key);
 
   /// Entfernt fertige Einträge, deren Datei es nicht mehr gibt. Ist der
   /// Speicher oder das NAS nicht erreichbar, bleibt alles stehen.
@@ -373,6 +402,10 @@ class DownloadManager {
       ];
     } on FormatException {
       entries.value = const [];
+    }
+    // Auch nach einem Neustart der App geht es von selbst weiter.
+    for (final entry in entries.value) {
+      if (entry.state == DownloadState.failed) _retryLater(entry.key);
     }
   }
 
@@ -757,9 +790,10 @@ class DownloadManager {
       final current = find(entry.kind, entry.itemId);
       if (_disposed || current?.state != DownloadState.waiting) return;
       await _download(current!);
-    } on Object {
+    } on Object catch (error) {
       // Zum Beispiel ein nicht beschreibbarer Speicherort.
-      _update(entry.key, (e) => e.copyWith(state: DownloadState.failed));
+      _failed(entry.key, error);
+      if (!_disposed) await _save();
     } finally {
       _active = null;
     }

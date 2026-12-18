@@ -94,6 +94,7 @@ final downloadManagerProvider = Provider<DownloadManager?>((ref) {
     nasTarget: () => ref.read(nasDownloadTargetProvider.future),
     nasClient: (id) => ref.read(nasConnectionsProvider).clientFor(id),
     connections: () => ref.read(downloadConnectionsProvider.future),
+    forgetNas: (id) => ref.read(nasConnectionsProvider).forget(id),
     resolveUri: (entry) => entry.kind == MediaKind.movie
         ? session.credentials.movieUri(entry.itemId, entry.extension)
         : session.credentials.episodeUri(entry.itemId, entry.extension),

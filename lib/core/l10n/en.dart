@@ -1,5 +1,6 @@
 /// Englische Texte. Der Schlüssel ist der deutsche Text aus dem Code.
 const english = <String, String>{
+  'Fehler, neuer Versuch folgt': 'Error, retrying soon',
   'Andere Geräte im WLAN können sie 10 Minuten lang holen':
       'Other devices on your Wi-Fi can fetch them for 10 minutes',
   'Kopiert. Tippe jetzt auf den anderen Geräten auf „Aus Zwischenablage einspielen“.':

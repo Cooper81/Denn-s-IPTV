@@ -486,7 +486,10 @@ class _DownloadTile extends ConsumerWidget {
     ].join(' · '),
     DownloadState.waiting => tr('Wartet'),
     DownloadState.paused => tr('Pause'),
-    DownloadState.failed => tr('Fehler'),
+    DownloadState.failed =>
+      manager.willRetry(entry.key)
+          ? tr('Fehler, neuer Versuch folgt')
+          : tr('Fehler'),
   };
 
   String get _title => entry.subtitle == null

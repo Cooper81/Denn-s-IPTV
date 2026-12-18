@@ -217,6 +217,49 @@ void main() {
     expect(await (await manager.fileOf(done)).readAsBytes(), bytes);
   });
 
+  test(
+    'Auch andere Fehler und ein Neustart führen zu neuen Versuchen',
+    () async {
+      var broken = 3;
+      manager.dispose();
+      DownloadManager create() => DownloadManager(
+        settings: SettingsRepository(db),
+        profileId: 1,
+        // Der Speicherort ist erst beim vierten Versuch beschreibbar.
+        directory: () async =>
+            broken-- > 0 ? throw const FileSystemException('nicht da') : dir,
+        resolveUri: (_) => server.uri,
+        retryDelay: const Duration(milliseconds: 50),
+      );
+      manager = create();
+      await manager.enqueue(entry());
+      await until(() => manager.find(MediaKind.movie, 7)!.isDone);
+      await manager.remove('movie:7');
+
+      broken = 1;
+      manager.dispose();
+      manager = DownloadManager(
+        settings: SettingsRepository(db),
+        profileId: 1,
+        directory: () async => throw const FileSystemException('nicht da'),
+        resolveUri: (_) => server.uri,
+        retryDelay: const Duration(hours: 1),
+      );
+      await manager.enqueue(entry());
+      await until(
+        () => manager.find(MediaKind.movie, 7)!.state == DownloadState.failed,
+      );
+      expect(manager.willRetry('movie:7'), isTrue);
+
+      // Neu gestartet: der gescheiterte Download läuft von selbst wieder an.
+      manager.dispose();
+      broken = 0;
+      manager = create();
+      await manager.load();
+      await until(() => manager.find(MediaKind.movie, 7)!.isDone);
+    },
+  );
+
   test('Von Hand gelöschte Dateien verschwinden aus der Liste', () async {
     await manager.enqueue(entry());
     await until(() => manager.find(MediaKind.movie, 7)!.isDone);
