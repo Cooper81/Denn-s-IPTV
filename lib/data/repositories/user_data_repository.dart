@@ -67,13 +67,18 @@ class UserDataRepository {
 
   /// Kennungen aller Favoriten eines Bereichs, zuletzt hinzugefügte zuerst.
   Stream<List<int>> watchFavoriteIds(MediaKind kind) =>
+      _favoriteIds(kind).watch();
+
+  /// Einmalig, für die Sicherung.
+  Future<List<int>> favoriteIds(MediaKind kind) => _favoriteIds(kind).get();
+
+  Selectable<int> _favoriteIds(MediaKind kind) =>
       (_db.select(_db.favorites)
             ..where(
               (f) => f.profileId.equals(profileId) & f.kind.equalsValue(kind),
             )
             ..orderBy([(f) => OrderingTerm.desc(f.addedAt)]))
-          .map((favorite) => favorite.itemId)
-          .watch();
+          .map((favorite) => favorite.itemId);
 
   Future<void> setFavorite(
     MediaKind kind,

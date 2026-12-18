@@ -515,28 +515,26 @@ List<Widget> _favorites(BuildContext context, WidgetRef ref) {
       title: tr('In Datei sichern'),
       subtitle: tr('Favoriten und Ordner als Datei speichern'),
       onPressed: () async {
-        final text = await ref.createBackup();
-        try {
-          final file = await ref.read(backupFileProvider)();
-          await file.writeAsString(text);
-          if (context.mounted) {
-            _say(context, tr('Gesichert in {0}', [file.path]));
-          }
-        } on Object {
-          if (context.mounted) {
-            _say(context, tr('Die Datei konnte nicht geschrieben werden.'));
-          }
-        }
+        final message = await ref.saveBackup(await ref.createBackup());
+        if (message != null && context.mounted) _say(context, message);
       },
     ),
     _Tile(
       icon: Icons.file_upload_rounded,
       title: tr('Aus Datei einspielen'),
-      subtitle: tr('Die zuletzt gesicherte Datei laden'),
-      onPressed: () => _restore(context, ref, () async {
-        final file = await ref.read(backupFileProvider)();
-        return await file.exists() ? file.readAsString() : null;
-      }, tr('Keine Sicherung gefunden.')),
+      subtitle: ref.watch(backupDialogsProvider) == null
+          ? tr('Die zuletzt gesicherte Datei laden')
+          : tr('Eine Sicherungsdatei auswählen'),
+      onPressed: () async {
+        final backup = await ref.loadBackup();
+        if (backup.cancelled || !context.mounted) return;
+        await _restore(
+          context,
+          ref,
+          () async => backup.text,
+          tr('Keine Sicherung gefunden.'),
+        );
+      },
     ),
     _Tile(
       icon: Icons.content_copy_rounded,

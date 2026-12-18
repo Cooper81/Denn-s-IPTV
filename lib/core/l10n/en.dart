@@ -1,5 +1,9 @@
 /// Englische Texte. Der Schlüssel ist der deutsche Text aus dem Code.
 const english = <String, String>{
+  'Favoriten sichern': 'Save favorites',
+  'Favoriten laden': 'Load favorites',
+  'Favoriten gesichert.': 'Favorites saved.',
+  'Eine Sicherungsdatei auswählen': 'Choose a backup file',
   'Eine Stelle nach vorn': 'One place forward',
   'Eine Stelle nach hinten': 'One place back',
   'An den Anfang': 'To the start',
