@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/focus_card.dart';
 import '../../core/widgets/glass.dart';
+import '../../core/widgets/marquee_text.dart';
 
 class DashboardTile extends StatelessWidget {
   const DashboardTile({
@@ -218,10 +219,9 @@ class DashboardTile extends StatelessWidget {
     ),
   );
 
-  Widget _title(double size) => Text(
+  Widget _title(double size) => MarqueeText(
     title,
     maxLines: 1,
-    overflow: TextOverflow.ellipsis,
     style: TextStyle(
       color: Colors.white,
       fontSize: size,

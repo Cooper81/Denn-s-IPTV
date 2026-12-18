@@ -21,6 +21,7 @@ import '../live/live_providers.dart';
 import '../player/playback.dart';
 import 'guide_slots.dart';
 import 'program_dialog.dart';
+import '../../core/widgets/marquee_text.dart';
 
 Future<void> openGuide(BuildContext context) => Navigator.push(
   context,
@@ -522,10 +523,9 @@ class _Row extends ConsumerWidget {
                 if (channelWidth > 100) ...[
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text(
+                    child: MarqueeText(
                       channel.name,
                       maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
@@ -628,10 +628,9 @@ class _SlotCell extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  MarqueeText(
                     title,
                     maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontWeight: FontWeight.w600,
                       color: isMuted && !hasCatchUp
@@ -651,10 +650,9 @@ class _SlotCell extends StatelessWidget {
                           const SizedBox(width: 4),
                         ],
                         Expanded(
-                          child: Text(
+                          child: MarqueeText(
                             time,
                             maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               fontSize: 12,
                               color: AppColors.textMuted,

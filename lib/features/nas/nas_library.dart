@@ -31,6 +31,7 @@ import 'nas_folder_dialog.dart';
 import 'nas_positions.dart';
 import 'nas_providers.dart';
 import '../../data/nas/smb_nas_client.dart' show nasErrorText;
+import '../../core/widgets/marquee_text.dart';
 
 const _key = 'nas.library';
 
@@ -701,10 +702,9 @@ class _Tile extends ConsumerWidget {
             ),
             const SizedBox(width: 16),
             Expanded(
-              child: Text(
+              child: MarqueeText(
                 title,
                 maxLines: 2,
-                overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
@@ -739,10 +739,9 @@ class _Tile extends ConsumerWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: Align(
                   alignment: Alignment.centerLeft,
-                  child: Text(
+                  child: MarqueeText(
                     title,
                     maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,

@@ -17,6 +17,7 @@ import '../epg/program_progress.dart';
 import '../player/player_engine.dart';
 import 'channel_logo.dart';
 import 'live_providers.dart';
+import '../../core/widgets/marquee_text.dart';
 
 /// Rechte Spalte: Vorschauvideo, Sender und Programm.
 class LiveDetails extends ConsumerWidget {
@@ -94,10 +95,9 @@ class LiveDetails extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
+                          MarqueeText(
                             channel.name,
                             maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w700,
@@ -141,11 +141,7 @@ class LiveDetails extends ConsumerWidget {
                       fontSize: 13,
                     ),
                   ),
-                  Text(
-                    next.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                  MarqueeText(next.title, maxLines: 2),
                 ],
                 if (showActions)
                   Padding(
@@ -286,10 +282,9 @@ class _NowCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 6),
-          Text(
+          MarqueeText(
             program.title,
             maxLines: 2,
-            overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 8),

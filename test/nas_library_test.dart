@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:denns_iptv/core/widgets/app_button.dart';
+import 'package:denns_iptv/core/widgets/focus_card.dart';
 import 'package:denns_iptv/core/widgets/network_picture.dart';
 import 'package:denns_iptv/data/nas/nas_client.dart';
 import 'package:denns_iptv/data/nas/nas_proxy.dart';
@@ -342,7 +343,12 @@ void main() {
     await app.waitFor(cover());
     expect(find.text('Kinderserien'), findsOneWidget);
 
-    await tester.tap(find.text('Der Goldene Kompass'));
+    await tester.tap(
+      find.ancestor(
+        of: find.text('Der Goldene Kompass'),
+        matching: find.byType(FocusCard),
+      ),
+    );
     await app.waitFor(find.text('Der goldene Kompass'));
     await app.waitFor(cover());
     // Der Cover-Ordner selbst ist kein Video.

@@ -10,6 +10,7 @@ import 'core/widgets/app_button.dart';
 import 'core/widgets/app_logo.dart';
 import 'core/widgets/app_page.dart';
 import 'core/widgets/app_shortcuts.dart';
+import 'core/widgets/highlight.dart';
 import 'data/database/app_database.dart';
 import 'data/providers.dart';
 import 'features/auth/login_screen.dart';
@@ -76,13 +77,23 @@ class _DennsIptvAppState extends State<DennsIptvApp> {
       // Auf dem Fernseher wirkt die Schrift aus Sofa-Entfernung größer als
       // gedacht, deshalb etwas kleiner.
       builder: (context, child) => Consumer(
-        builder: (context, ref, _) => ref.watch(isTvProvider)
-            ? MediaQuery(
-                data: MediaQuery.of(context)
-                    .copyWith(textScaler: const TextScaler.linear(0.82)),
-                child: child!,
-              )
-            : child!,
+        builder: (context, ref, _) {
+          final isTv = ref.watch(isTvProvider);
+          // Ohne Zeiger und Markierung laufen lange Texte von selbst.
+          final touch =
+              !isTv &&
+              (!ref.watch(isDesktopProvider) || ref.watch(kioskProvider));
+          return MarqueeAlways(
+            always: touch,
+            child: isTv
+                ? MediaQuery(
+                    data: MediaQuery.of(context)
+                        .copyWith(textScaler: const TextScaler.linear(0.82)),
+                    child: child!,
+                  )
+                : child!,
+          );
+        },
       ),
       home: const _Root(),
     );

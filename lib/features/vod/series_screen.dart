@@ -27,6 +27,7 @@ import 'poster_card.dart';
 import 'vod_info.dart';
 import 'vod_playback.dart';
 import 'vod_providers.dart';
+import '../../core/widgets/marquee_text.dart';
 
 /// Staffeln und Folgen einer Serie.
 class SeriesScreen extends ConsumerStatefulWidget {
@@ -466,20 +467,18 @@ class _EpisodeTile extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  MarqueeText(
                     '${episode.number}. ${episodeTitle(episode.title, number: episode.number)}',
                     maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                   if (muted.isNotEmpty)
-                    Text(
+                    MarqueeText(
                       muted,
                       maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontSize: 13,
                         color: AppColors.textMuted,

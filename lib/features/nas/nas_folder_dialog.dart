@@ -12,6 +12,7 @@ import '../../core/widgets/focus_card.dart';
 import '../../data/nas/nas_server.dart';
 import '../../data/nas/smb_nas_client.dart';
 import 'nas_providers.dart';
+import '../../core/widgets/marquee_text.dart';
 
 /// Zeigt die Ordner eines NAS: hineingehen, eine Ebene hoch, neue Ordner
 /// anlegen und den aktuellen wählen. Liefert den Pfad ab der Freigabe
@@ -163,10 +164,9 @@ class _NasFolderDialogState extends ConsumerState<NasFolderDialog> {
         children: [
           Icon(icon, size: 20, color: AppColors.cyan),
           Expanded(
-            child: Text(
+            child: MarqueeText(
               label,
               maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontWeight: FontWeight.w600),
             ),
           ),

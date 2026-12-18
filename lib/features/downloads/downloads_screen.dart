@@ -18,6 +18,8 @@ import '../../data/download/download_manager.dart';
 import '../recordings/recordings_screen.dart';
 import '../vod/poster_card.dart' show PosterFallback;
 import 'download_providers.dart';
+import '../../core/widgets/highlight.dart';
+import '../../core/widgets/marquee_text.dart';
 
 Future<void> openDownloads(BuildContext context) => Navigator.push(
   context,
@@ -265,94 +267,95 @@ class _SeriesTile extends StatelessWidget {
     final count = done == episodes.length
         ? tr('{0} Folgen', [episodes.length])
         : tr('{0} von {1} Folgen', [done, episodes.length]);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Expanded(
-          child: FocusCard(
-            onTap: onOpen,
-            semanticLabel: '${first.title}, $count',
-            borderRadius: const BorderRadius.all(Radius.circular(12)),
-            child: ClipRRect(
-              borderRadius: const BorderRadius.all(Radius.circular(10)),
-              child: LayoutBuilder(
-                builder: (context, constraints) => Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    _Cover(
-                      cover,
-                      series: true,
-                      width: constraints.maxWidth,
-                      height: constraints.maxHeight,
-                    ),
-                    Positioned(
-                      top: 6,
-                      right: 6,
-                      child: DecoratedBox(
-                        decoration: const BoxDecoration(
-                          color: Color(0xB3000000),
-                          borderRadius: BorderRadius.all(Radius.circular(6)),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
+    return HighlightScope(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: FocusCard(
+              onTap: onOpen,
+              semanticLabel: '${first.title}, $count',
+              borderRadius: const BorderRadius.all(Radius.circular(12)),
+              child: ClipRRect(
+                borderRadius: const BorderRadius.all(Radius.circular(10)),
+                child: LayoutBuilder(
+                  builder: (context, constraints) => Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      _Cover(
+                        cover,
+                        series: true,
+                        width: constraints.maxWidth,
+                        height: constraints.maxHeight,
+                      ),
+                      Positioned(
+                        top: 6,
+                        right: 6,
+                        child: DecoratedBox(
+                          decoration: const BoxDecoration(
+                            color: Color(0xB3000000),
+                            borderRadius: BorderRadius.all(Radius.circular(6)),
                           ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            spacing: 4,
-                            children: [
-                              const Icon(
-                                Icons.folder_rounded,
-                                size: 13,
-                                color: AppColors.cyan,
-                              ),
-                              Text(
-                                count,
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              spacing: 4,
+                              children: [
+                                const Icon(
+                                  Icons.folder_rounded,
+                                  size: 13,
+                                  color: AppColors.cyan,
                                 ),
-                              ),
-                            ],
+                                Text(
+                                  count,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
-        ),
-        SizedBox(
-          height: _DownloadTile.titleHeight,
-          child: Row(
-            children: [
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(left: 6),
-                  child: Text(
-                    first.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      height: 1.2,
-                      fontWeight: FontWeight.w600,
+          SizedBox(
+            height: _DownloadTile.titleHeight,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 6),
+                    child: MarqueeText(
+                      first.title,
+                      maxLines: 2,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        height: 1.2,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              AppIconButton(
-                icon: Icons.delete_outline_rounded,
-                label: tr('{0} löschen', [first.title]),
-                onPressed: () => unawaited(_delete(context)),
-              ),
-            ],
+                AppIconButton(
+                  icon: Icons.delete_outline_rounded,
+                  label: tr('{0} löschen', [first.title]),
+                  onPressed: () => unawaited(_delete(context)),
+                ),
+              ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -514,124 +517,127 @@ class _DownloadTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final failed = entry.state == DownloadState.failed;
     final active = !entry.isDone && !failed;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Expanded(
-          child: FocusCard(
-            autofocus: autofocus,
-            onTap: () => switch (entry.state) {
-              DownloadState.done => unawaited(ref.playDownload(context, entry)),
-              DownloadState.running => unawaited(manager.pause(entry.key)),
-              _ => unawaited(manager.resume(entry.key)),
-            },
-            semanticLabel: '$_title, $_badge',
-            borderRadius: const BorderRadius.all(Radius.circular(12)),
-            child: ClipRRect(
-              borderRadius: const BorderRadius.all(Radius.circular(10)),
-              child: LayoutBuilder(
-                builder: (context, constraints) => Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    _Cover(
-                      entry,
-                      width: constraints.maxWidth,
-                      height: constraints.maxHeight,
-                    ),
-                    Positioned(
-                      top: 6,
-                      right: 6,
-                      child: DecoratedBox(
-                        decoration: const BoxDecoration(
-                          color: Color(0xB3000000),
-                          borderRadius: BorderRadius.all(Radius.circular(6)),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            spacing: 3,
-                            children: [
-                              Icon(
-                                switch (entry.state) {
-                                  DownloadState.done =>
-                                    entry.isOnNas
-                                        ? Icons.dns_rounded
-                                        : Icons.download_done_rounded,
-                                  DownloadState.running =>
-                                    Icons.downloading_rounded,
-                                  DownloadState.failed =>
-                                    Icons.error_outline_rounded,
-                                  _ => Icons.pause_rounded,
-                                },
-                                size: 13,
-                                color: failed
-                                    ? AppColors.error
-                                    : entry.isDone
-                                    ? AppColors.mint
-                                    : AppColors.cyan,
-                              ),
-                              Text(
-                                _badge,
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+    return HighlightScope(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: FocusCard(
+              autofocus: autofocus,
+              onTap: () => switch (entry.state) {
+                DownloadState.done => unawaited(
+                  ref.playDownload(context, entry),
+                ),
+                DownloadState.running => unawaited(manager.pause(entry.key)),
+                _ => unawaited(manager.resume(entry.key)),
+              },
+              semanticLabel: '$_title, $_badge',
+              borderRadius: const BorderRadius.all(Radius.circular(12)),
+              child: ClipRRect(
+                borderRadius: const BorderRadius.all(Radius.circular(10)),
+                child: LayoutBuilder(
+                  builder: (context, constraints) => Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      _Cover(
+                        entry,
+                        width: constraints.maxWidth,
+                        height: constraints.maxHeight,
                       ),
-                    ),
-                    if (active)
                       Positioned(
-                        left: 0,
-                        right: 0,
-                        bottom: 0,
-                        child: LinearProgressIndicator(
-                          value: entry.progress,
-                          minHeight: 4,
-                          color: AppColors.cyan,
-                          backgroundColor: Colors.black54,
+                        top: 6,
+                        right: 6,
+                        child: DecoratedBox(
+                          decoration: const BoxDecoration(
+                            color: Color(0xB3000000),
+                            borderRadius: BorderRadius.all(Radius.circular(6)),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              spacing: 3,
+                              children: [
+                                Icon(
+                                  switch (entry.state) {
+                                    DownloadState.done =>
+                                      entry.isOnNas
+                                          ? Icons.dns_rounded
+                                          : Icons.download_done_rounded,
+                                    DownloadState.running =>
+                                      Icons.downloading_rounded,
+                                    DownloadState.failed =>
+                                      Icons.error_outline_rounded,
+                                    _ => Icons.pause_rounded,
+                                  },
+                                  size: 13,
+                                  color: failed
+                                      ? AppColors.error
+                                      : entry.isDone
+                                      ? AppColors.mint
+                                      : AppColors.cyan,
+                                ),
+                                Text(
+                                  _badge,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
-                  ],
+                      if (active)
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: 0,
+                          child: LinearProgressIndicator(
+                            value: entry.progress,
+                            minHeight: 4,
+                            color: AppColors.cyan,
+                            backgroundColor: Colors.black54,
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
-        ),
-        SizedBox(
-          height: titleHeight,
-          child: Row(
-            children: [
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(left: 6),
-                  child: Text(
-                    _title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      height: 1.2,
-                      fontWeight: FontWeight.w600,
+          SizedBox(
+            height: titleHeight,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 6),
+                    child: MarqueeText(
+                      _title,
+                      maxLines: 2,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        height: 1.2,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              AppIconButton(
-                icon: Icons.delete_outline_rounded,
-                label: tr('{0} löschen', [entry.title]),
-                onPressed: () => unawaited(_delete(context)),
-              ),
-            ],
+                AppIconButton(
+                  icon: Icons.delete_outline_rounded,
+                  label: tr('{0} löschen', [entry.title]),
+                  onPressed: () => unawaited(_delete(context)),
+                ),
+              ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

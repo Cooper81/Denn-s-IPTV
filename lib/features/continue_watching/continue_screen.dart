@@ -19,6 +19,7 @@ import '../vod/vod_info.dart';
 import '../vod/vod_playback.dart';
 import '../vod/vod_providers.dart';
 import '../vod/vod_screen.dart';
+import '../../core/widgets/marquee_text.dart';
 
 Future<void> openContinueWatching(BuildContext context) => Navigator.push(
   context,
@@ -88,20 +89,18 @@ class ContinueScreen extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: 10,
               children: [
-                Text(
+                MarqueeText(
                   entry.title,
                   maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
                 if (WatchedItem.fromEntry(entry).label case final label?)
-                  Text(
+                  MarqueeText(
                     label,
                     maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(color: AppColors.textMuted),
                   ),
                 const SizedBox(height: 2),
@@ -225,22 +224,16 @@ class _EntryCard extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  MarqueeText(
                     entry.title,
                     maxLines: label == null ? 2 : 1,
-                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                   if (label != null)
-                    Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: muted,
-                    ),
+                    MarqueeText(label, maxLines: 1, style: muted),
                   const SizedBox(height: 10),
                   if (entry.isStarted) ...[
                     LinearProgressIndicator(

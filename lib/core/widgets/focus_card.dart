@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
 import 'glass.dart';
+import 'highlight.dart';
 
 /// Grundbaustein für alles Anwählbare. Fokus per Fernbedienung oder Tastatur
 /// zeigt einen Rahmen und vergrößert leicht, Maus und Touch funktionieren auch.
@@ -195,7 +196,11 @@ class _FocusCardState extends State<FocusCard> {
                     padding: const EdgeInsets.all(3),
                     child: Opacity(
                       opacity: enabled ? 1 : 0.5,
-                      child: widget.child,
+                      // Lange Texte laufen, solange die Karte markiert ist.
+                      child: Highlight(
+                        active: _focused || _hovered,
+                        child: widget.child,
+                      ),
                     ),
                   ),
                 ),

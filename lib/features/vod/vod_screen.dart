@@ -20,6 +20,7 @@ import 'movie_screen.dart';
 import 'poster_card.dart';
 import 'series_screen.dart';
 import 'vod_providers.dart';
+import '../../core/widgets/marquee_text.dart';
 
 Future<void> openVod(BuildContext context, MediaKind kind) => Navigator.push(
   context,
@@ -318,10 +319,9 @@ class _ArrangeablePoster extends StatelessWidget {
                 color: AppColors.surfaceHigh,
                 borderRadius: BorderRadius.all(Radius.circular(12)),
               ),
-              child: Text(
+              child: MarqueeText(
                 item.title,
                 maxLines: 2,
-                overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontWeight: FontWeight.w600),
               ),
             ),

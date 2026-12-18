@@ -11,6 +11,7 @@ import '../../data/database/app_database.dart';
 import '../catalog/catalog_providers.dart';
 import '../live/channel_logo.dart';
 import '../live/live_providers.dart';
+import '../../core/widgets/marquee_text.dart';
 
 /// Wählt einen Sender aus der Liste, die gerade in Live-TV gewählt ist.
 Future<Channel?> pickChannel(BuildContext context) => showDialog<Channel>(
@@ -120,10 +121,9 @@ class _ChannelPickerState extends ConsumerState<_ChannelPicker> {
                                     ),
                                     const SizedBox(width: 12),
                                     Expanded(
-                                      child: Text(
+                                      child: MarqueeText(
                                         channel.name,
                                         maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
                                         style: const TextStyle(
                                           fontWeight: FontWeight.w600,
                                         ),

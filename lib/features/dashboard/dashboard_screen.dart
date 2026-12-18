@@ -32,6 +32,7 @@ import '../settings/settings_screen.dart';
 import '../update/update_dialog.dart';
 import '../vod/vod_screen.dart';
 import 'dashboard_tile.dart';
+import '../../core/widgets/marquee_text.dart';
 
 const _liveColors = [AppColors.cyan, Color(0xFF3B82F6)];
 const _movieColors = [AppColors.pink, AppColors.violet];
@@ -292,19 +293,17 @@ class _ProfileTile extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  MarqueeText(
                     profile.name,
                     maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontWeight: FontWeight.w800,
                       fontSize: 15,
                     ),
                   ),
-                  Text(
+                  MarqueeText(
                     tr('Gültig bis {0}', [profile.expiryText]),
                     maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       color: AppColors.textMuted,
                       fontSize: 12,

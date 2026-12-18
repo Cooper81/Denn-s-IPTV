@@ -11,6 +11,7 @@ import '../../data/database/app_database.dart';
 import '../../data/providers.dart';
 import 'account_status.dart';
 import 'login_screen.dart';
+import '../../core/widgets/marquee_text.dart';
 
 /// Profilauswahl, wenn niemand angemeldet ist.
 class ProfilesScreen extends StatelessWidget {
@@ -103,19 +104,17 @@ class _ProfileRow extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
+                        MarqueeText(
                           profile.name,
                           maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
-                        Text(
+                        MarqueeText(
                           profile.serverHost,
                           maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(color: AppColors.textMuted),
                         ),
                         if (narrow) ...[

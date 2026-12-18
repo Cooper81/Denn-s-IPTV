@@ -13,6 +13,7 @@ import '../../core/widgets/focus_column.dart';
 import '../../data/database/app_database.dart';
 import '../parental/pin_dialog.dart';
 import 'catalog_providers.dart';
+import '../../core/widgets/marquee_text.dart';
 
 typedef _Entry = ({
   CatalogFilter filter,
@@ -131,10 +132,9 @@ class _CategoryListState extends ConsumerState<CategoryList> {
                       const SizedBox(width: 8),
                     ],
                     Expanded(
-                      child: Text(
+                      child: MarqueeText(
                         entry.name,
                         maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
                     ),

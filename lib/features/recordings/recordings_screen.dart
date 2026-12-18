@@ -17,6 +17,8 @@ import '../../data/recording/recording_manager.dart';
 import '../downloads/downloads_screen.dart' show sizeText;
 import '../nas/nas_cover.dart';
 import 'recording_providers.dart';
+import '../../core/widgets/highlight.dart';
+import '../../core/widgets/marquee_text.dart';
 
 Future<void> openRecordings(BuildContext context) => Navigator.push(
   context,
@@ -148,92 +150,92 @@ class _Tile extends StatelessWidget {
   final bool autofocus;
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Expanded(
-        child: FocusCard(
-          autofocus: autofocus,
-          onTap: onTap,
-          semanticLabel: '$title, $badge',
-          borderRadius: const BorderRadius.all(Radius.circular(12)),
-          child: ClipRRect(
-            borderRadius: const BorderRadius.all(Radius.circular(10)),
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                picture,
-                Positioned(
-                  top: 6,
-                  right: 6,
-                  left: 6,
-                  child: Align(
-                    alignment: Alignment.topRight,
-                    child: DecoratedBox(
-                      decoration: const BoxDecoration(
-                        color: Color(0xB3000000),
-                        borderRadius: BorderRadius.all(Radius.circular(6)),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
+  Widget build(BuildContext context) => HighlightScope(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: FocusCard(
+            autofocus: autofocus,
+            onTap: onTap,
+            semanticLabel: '$title, $badge',
+            borderRadius: const BorderRadius.all(Radius.circular(12)),
+            child: ClipRRect(
+              borderRadius: const BorderRadius.all(Radius.circular(10)),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  picture,
+                  Positioned(
+                    top: 6,
+                    right: 6,
+                    left: 6,
+                    child: Align(
+                      alignment: Alignment.topRight,
+                      child: DecoratedBox(
+                        decoration: const BoxDecoration(
+                          color: Color(0xB3000000),
+                          borderRadius: BorderRadius.all(Radius.circular(6)),
                         ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          spacing: 4,
-                          children: [
-                            Icon(badgeIcon, size: 13, color: badgeColor),
-                            Flexible(
-                              child: Text(
-                                badge,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            spacing: 4,
+                            children: [
+                              Icon(badgeIcon, size: 13, color: badgeColor),
+                              Flexible(
+                                child: MarqueeText(
+                                  badge,
+                                  maxLines: 1,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
-      ),
-      SizedBox(
-        height: _titleHeight,
-        child: Row(
-          children: [
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.only(left: 6),
-                child: Text(
-                  title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    height: 1.2,
-                    fontWeight: FontWeight.w600,
+        SizedBox(
+          height: _titleHeight,
+          child: Row(
+            children: [
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 6),
+                  child: MarqueeText(
+                    title,
+                    maxLines: 2,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      height: 1.2,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ),
-            ),
-            AppIconButton(
-              icon: Icons.delete_outline_rounded,
-              label: deleteLabel,
-              onPressed: onDelete,
-            ),
-          ],
+              AppIconButton(
+                icon: Icons.delete_outline_rounded,
+                label: deleteLabel,
+                onPressed: onDelete,
+              ),
+            ],
+          ),
         ),
-      ),
-    ],
+      ],
+    ),
   );
 }
 

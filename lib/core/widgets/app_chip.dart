@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
 import 'focus_card.dart';
+import 'marquee_text.dart';
 
 /// Runder Auswahlknopf, zum Beispiel für Reiter. Die Farben entsprechen den
 /// Knöpfen der Dialoge: ausgewählt mit Verlauf.
@@ -48,10 +49,9 @@ class AppChip extends StatelessWidget {
               SizedBox(width: big ? 10 : 8),
             ],
             Flexible(
-              child: Text(
+              child: MarqueeText(
                 label,
                 maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: AppColors.text,
                   fontSize: big ? 17 : 14,

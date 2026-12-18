@@ -15,6 +15,7 @@ import '../../data/xtream/xtream_exception.dart';
 import '../live/live_providers.dart';
 import 'program_dialog.dart';
 import 'program_progress.dart';
+import '../../core/widgets/marquee_text.dart';
 
 Future<void> openChannelProgram(BuildContext context, Channel channel) =>
     Navigator.push(
@@ -275,10 +276,9 @@ class _ProgramListState extends ConsumerState<_ProgramList> {
     mainAxisAlignment: MainAxisAlignment.center,
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(
+      MarqueeText(
         program.title,
         maxLines: 1,
-        overflow: TextOverflow.ellipsis,
         style: TextStyle(
           fontSize: 16,
           fontWeight: FontWeight.w600,
@@ -291,10 +291,9 @@ class _ProgramListState extends ConsumerState<_ProgramList> {
         const SizedBox(height: 6),
         ProgramProgress(program, now: now),
       ] else if (program.description case final text?)
-        Text(
+        MarqueeText(
           text.replaceAll('\n', ' '),
           maxLines: 1,
-          overflow: TextOverflow.ellipsis,
           style: const TextStyle(fontSize: 13, color: AppColors.textMuted),
         ),
     ],

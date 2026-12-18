@@ -17,6 +17,7 @@ import '../../data/nas/smb_nas_client.dart';
 import '../downloads/downloads_screen.dart' show sizeText;
 import '../player/playback.dart';
 import 'nas_providers.dart';
+import '../../core/widgets/marquee_text.dart';
 
 Future<void> openNas(BuildContext context) => Navigator.push(
   context,
@@ -400,10 +401,9 @@ class _NasBrowserState extends ConsumerState<NasBrowser> {
                             ),
                             const SizedBox(width: 14),
                             Expanded(
-                              child: Text(
+                              child: MarqueeText(
                                 entry.name,
                                 maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w600,
                                 ),

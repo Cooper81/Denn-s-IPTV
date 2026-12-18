@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/app_theme.dart';
 import 'focus_card.dart';
 import 'glass.dart';
+import 'marquee_text.dart';
 
 class AppButton extends StatelessWidget {
   const AppButton({
@@ -59,9 +60,8 @@ class AppButton extends StatelessWidget {
               Icon(icon, size: 20, color: color),
             if (busy || icon != null) const SizedBox(width: 10),
             Flexible(
-              child: Text(
+              child: MarqueeText(
                 label,
-                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: color,
                   fontSize: 16,

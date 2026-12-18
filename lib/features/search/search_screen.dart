@@ -18,6 +18,7 @@ import '../player/playback.dart';
 import '../vod/poster_card.dart';
 import '../vod/vod_providers.dart';
 import '../vod/vod_screen.dart';
+import '../../core/widgets/marquee_text.dart';
 
 Future<void> openSearch(BuildContext context) => Navigator.push(
   context,
@@ -246,10 +247,9 @@ class _ChannelCard extends StatelessWidget {
         children: [
           ChannelLogo(channel),
           Expanded(
-            child: Text(
+            child: MarqueeText(
               channel.name,
               maxLines: 2,
-              overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontWeight: FontWeight.w600),
             ),
           ),

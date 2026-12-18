@@ -162,10 +162,9 @@ class _Texts extends StatelessWidget {
         style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
       ),
       if (program case final program?)
-        Text(
+        MarqueeText(
           program.title,
           maxLines: 1,
-          overflow: TextOverflow.ellipsis,
           style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
         ),
     ],

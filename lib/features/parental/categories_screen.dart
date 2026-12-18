@@ -17,6 +17,7 @@ import '../../data/providers.dart';
 import '../../data/repositories/catalog_repository.dart';
 import '../catalog/catalog_providers.dart';
 import 'pin_dialog.dart';
+import '../../core/widgets/marquee_text.dart';
 
 /// Öffnet die Verwaltung, mit eingerichteter PIN erst nach deren Eingabe.
 Future<void> openCategories(BuildContext context) async {
@@ -237,10 +238,9 @@ class _Row extends StatelessWidget {
                           : AppColors.accentBright,
                     ),
                     Expanded(
-                      child: Text(
+                      child: MarqueeText(
                         category.name,
                         maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: hidden ? AppColors.textMuted : AppColors.text,
                           fontWeight: FontWeight.w600,

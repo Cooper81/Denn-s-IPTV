@@ -8,6 +8,7 @@ import '../theme/app_theme.dart';
 import 'app_background.dart';
 import 'app_button.dart';
 import 'network_picture.dart';
+import 'marquee_text.dart';
 
 /// Hintergrund und Ränder jeder Seite. Fernseher schneiden oft den Bildrand ab,
 /// dort ist der Abstand deshalb größer.
@@ -79,10 +80,9 @@ class AppPage extends ConsumerWidget {
                             ),
                             const SizedBox(width: 12),
                             Expanded(
-                              child: Text(
+                              child: MarqueeText(
                                 title!,
                                 maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
                                 style: Theme.of(context).textTheme.headlineSmall
                                     ?.copyWith(fontWeight: FontWeight.w800),
                               ),

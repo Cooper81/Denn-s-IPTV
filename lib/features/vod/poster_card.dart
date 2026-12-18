@@ -4,6 +4,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/focus_card.dart';
 import '../../core/widgets/network_picture.dart';
 import 'vod_providers.dart';
+import '../../core/widgets/marquee_text.dart';
 
 /// Cover mit Titel im Gitter.
 class PosterCard extends StatelessWidget {
@@ -53,10 +54,9 @@ class PosterCard extends StatelessWidget {
             child: Row(
               children: [
                 Expanded(
-                  child: Text(
+                  child: MarqueeText(
                     item.title,
                     maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontSize: 13,
                       height: 1.2,

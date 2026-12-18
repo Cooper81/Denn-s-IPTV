@@ -18,6 +18,7 @@ import '../player/player_engine.dart';
 import '../player/player_settings.dart';
 import '../live/channel_logo.dart';
 import 'channel_picker.dart';
+import '../../core/widgets/marquee_text.dart';
 
 Future<void> openMultiview(BuildContext context, {Channel? first}) =>
     Navigator.push(
@@ -330,10 +331,9 @@ class _Tile extends StatelessWidget {
                               ),
                               const SizedBox(width: 8),
                               Expanded(
-                                child: Text(
+                                child: MarqueeText(
                                   channel.name,
                                   maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(fontSize: 13),
                                 ),
                               ),

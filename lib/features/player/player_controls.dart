@@ -21,6 +21,7 @@ import 'media_tracks.dart';
 import 'playback_controller.dart';
 import 'player_engine.dart';
 import 'player_settings.dart';
+import '../../core/widgets/marquee_text.dart';
 
 String clockText(Duration time) {
   String two(int value) => value.toString().padLeft(2, '0');
@@ -468,24 +469,18 @@ class _Header extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              MarqueeText(
                 number == null || number <= 0
                     ? request.title
                     : '$number  ${request.title}',
                 maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.w700,
                 ),
               ),
               if (channel == null && request.subtitle != null)
-                Text(
-                  request.subtitle!,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: _muted,
-                ),
+                MarqueeText(request.subtitle!, maxLines: 1, style: _muted),
             ],
           ),
         ),
@@ -542,11 +537,10 @@ class _NowNext extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: 4,
           children: [
-            Text(
+            MarqueeText(
               current?.title ??
                   (programs.isLoading ? '' : tr('Keine Programmdaten')),
               maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: current == null
                   ? _muted
                   : const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
@@ -561,10 +555,9 @@ class _NowNext extends ConsumerWidget {
                   ),
                   if (next != null)
                     Expanded(
-                      child: Text(
+                      child: MarqueeText(
                         tr('Danach: {0}', [next.title]),
                         maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                         style: _muted,
                       ),
                     ),
@@ -684,10 +677,9 @@ class _ControlButton extends StatelessWidget {
           spacing: 2,
           children: [
             Icon(icon, size: 24),
-            Text(
+            MarqueeText(
               label,
               maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
             ),
           ],
