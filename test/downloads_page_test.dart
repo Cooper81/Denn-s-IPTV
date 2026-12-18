@@ -108,4 +108,41 @@ void main() {
     await app.waitFor(find.textContaining('Noch keine Downloads'));
     expect(find.text('Der Film'), findsNothing);
   });
+
+  testWidgets('Serien liegen in einem Ordner, darin die Staffeln', (
+    tester,
+  ) async {
+    final app = await AppHarness.create(tester, size: const Size(1280, 720));
+    await app.addProfile('Anna');
+    String episode(int id, int season, int number) =>
+        '{"kind":"episode","itemId":$id,"title":"Die Serie",'
+        '"subtitle":"S$season F$number","extension":"mkv",'
+        '"fileName":"$id.mkv","seriesId":3,"season":$season,'
+        '"episode":$number,"received":10,"total":10,"state":"paused"}';
+    await app.complete(
+      SettingsRepository(app.db).write(
+        'downloads.1',
+        '[${episode(1, 2, 1)},${episode(2, 1, 2)},${episode(3, 1, 1)}]',
+      ),
+    );
+    await app.start();
+    await app.waitForCatalog();
+    await tester.tap(find.text('Downloads'));
+    await app.waitFor(find.text('Lokal'));
+    await tester.tap(find.text('Serien').last);
+    await app.waitFor(find.text('Die Serie'));
+    // Ein Ordner statt dreier Kacheln.
+    expect(find.text('Die Serie'), findsOneWidget);
+    expect(find.text('0 von 3 Folgen'), findsOneWidget);
+
+    await tester.tap(find.text('0 von 3 Folgen'));
+    await app.waitFor(find.text('Staffel 2'));
+    expect(find.text('Staffel 1'), findsOneWidget);
+    expect(find.text('S1 F1'), findsOneWidget);
+    expect(find.text('S1 F2'), findsOneWidget);
+    expect(find.text('S2 F1'), findsNothing);
+    await tester.tap(find.text('Staffel 2'));
+    await app.waitFor(find.text('S2 F1'));
+    expect(find.text('S1 F1'), findsNothing);
+  });
 }

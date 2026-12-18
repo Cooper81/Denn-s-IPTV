@@ -1,5 +1,9 @@
 /// Englische Texte. Der Schlüssel ist der deutsche Text aus dem Code.
 const english = <String, String>{
+  'Alle {0} Folgen werden entfernt.': 'All {0} episodes will be removed.',
+  '{0} von {1} Folgen': '{0} of {1} episodes',
+  '{0} Folgen': '{0} episodes',
+  'Staffel {0}': 'Season {0}',
   'Aufnahme beenden': 'Stop recording',
   'Aufnahme beendet. Du findest sie unter „Aufnahmen“.':
       'Recording stopped. You find it under “Recordings”.',

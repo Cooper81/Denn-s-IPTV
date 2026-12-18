@@ -589,11 +589,12 @@ class DownloadManager {
   }
 
   /// Das gespeicherte Bild eines Downloads auf dem Gerät, `null`, wenn keines
-  /// da ist.
-  Future<File?> imageOf(DownloadEntry entry) async {
+  /// da ist. Mit [series] das der Serie statt das der Folge.
+  Future<File?> imageOf(DownloadEntry entry, {bool series = false}) async {
     if (entry.isOnNas || entry.folder.isEmpty) return null;
     final video = (await fileOf(entry)).path.replaceAll('\\', '/');
-    for (final image in _images(entry, video).reversed) {
+    final images = _images(entry, video);
+    for (final image in series ? images : images.reversed) {
       for (final type in _imageTypes) {
         final file = File('${image.stem}.$type');
         if (await file.exists()) return file;

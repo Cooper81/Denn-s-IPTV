@@ -83,29 +83,38 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
             icon: Icons.download_for_offline_rounded,
           );
         }
-        return LayoutBuilder(
-          builder: (context, constraints) {
-            const gap = 12.0;
-            const padding = 8.0;
-            final width = constraints.maxWidth - 2 * padding;
-            final columns = (width / 150).ceil().clamp(2, 12);
-            final itemWidth = (width - (columns - 1) * gap) / columns;
-            return GridView.builder(
-              padding: const EdgeInsets.all(padding),
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: columns,
-                mainAxisSpacing: gap,
-                crossAxisSpacing: gap,
-                mainAxisExtent: itemWidth * 1.5 + _DownloadTile.titleHeight,
-              ),
-              itemCount: entries.length,
-              itemBuilder: (context, index) => _DownloadTile(
-                entries[index],
-                manager: manager,
-                key: ValueKey(entries[index].key),
-              ),
-            );
-          },
+        // Serien erscheinen als je ein Ordner, die Staffeln liegen darin.
+        final shows = <String, List<DownloadEntry>>{};
+        if (_category == _Category.series) {
+          for (final entry in entries) {
+            (shows[_showOf(entry)] ??= []).add(entry);
+          }
+        }
+        final folders = shows.entries.toList();
+        return _PosterGrid(
+          count: _category == _Category.series
+              ? folders.length
+              : entries.length,
+          itemBuilder: (context, index) => _category == _Category.series
+              ? _SeriesTile(
+                  folders[index].value,
+                  manager: manager,
+                  key: ValueKey(folders[index].key),
+                  onOpen: () => unawaited(
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute<void>(
+                        builder: (_) =>
+                            _SeriesDownloads(folders[index].key, onNas: _nas),
+                      ),
+                    ),
+                  ),
+                )
+              : _DownloadTile(
+                  entries[index],
+                  manager: manager,
+                  key: ValueKey(entries[index].key),
+                ),
         );
       },
     );
@@ -180,11 +189,281 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
   }
 }
 
+String _showOf(DownloadEntry entry) =>
+    entry.seriesId?.toString() ?? entry.title;
+
+/// Cover nebeneinander wie in der Filmliste.
+class _PosterGrid extends StatelessWidget {
+  const _PosterGrid({
+    super.key,
+    required this.count,
+    required this.itemBuilder,
+  });
+
+  final int count;
+  final IndexedWidgetBuilder itemBuilder;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      const gap = 12.0;
+      const padding = 8.0;
+      final width = constraints.maxWidth - 2 * padding;
+      final columns = (width / 150).ceil().clamp(2, 12);
+      final itemWidth = (width - (columns - 1) * gap) / columns;
+      return GridView.builder(
+        padding: const EdgeInsets.all(padding),
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: columns,
+          mainAxisSpacing: gap,
+          crossAxisSpacing: gap,
+          mainAxisExtent: itemWidth * 1.5 + _DownloadTile.titleHeight,
+        ),
+        itemCount: count,
+        itemBuilder: itemBuilder,
+      );
+    },
+  );
+}
+
+/// Der Ordner einer Serie mit allen heruntergeladenen Folgen.
+class _SeriesTile extends StatelessWidget {
+  const _SeriesTile(
+    this.episodes, {
+    super.key,
+    required this.manager,
+    required this.onOpen,
+  });
+
+  final List<DownloadEntry> episodes;
+  final DownloadManager manager;
+  final VoidCallback onOpen;
+
+  Future<void> _delete(BuildContext context) async {
+    final sure = await confirm(
+      context,
+      title: tr('„{0}“ löschen?', [episodes.first.title]),
+      message: tr('Alle {0} Folgen werden entfernt.', [episodes.length]),
+      action: tr('Löschen'),
+    );
+    if (!sure) return;
+    for (final episode in episodes) {
+      await manager.remove(episode.key);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final first = episodes.first;
+    final done = episodes.where((e) => e.isDone).length;
+    // Ein fertiges Bild liegt auch ohne Internet vor.
+    final cover = episodes.where((e) => e.isDone).firstOrNull ?? first;
+    final count = done == episodes.length
+        ? tr('{0} Folgen', [episodes.length])
+        : tr('{0} von {1} Folgen', [done, episodes.length]);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: FocusCard(
+            onTap: onOpen,
+            semanticLabel: '${first.title}, $count',
+            borderRadius: const BorderRadius.all(Radius.circular(12)),
+            child: ClipRRect(
+              borderRadius: const BorderRadius.all(Radius.circular(10)),
+              child: LayoutBuilder(
+                builder: (context, constraints) => Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    _Cover(
+                      cover,
+                      series: true,
+                      width: constraints.maxWidth,
+                      height: constraints.maxHeight,
+                    ),
+                    Positioned(
+                      top: 6,
+                      right: 6,
+                      child: DecoratedBox(
+                        decoration: const BoxDecoration(
+                          color: Color(0xB3000000),
+                          borderRadius: BorderRadius.all(Radius.circular(6)),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            spacing: 4,
+                            children: [
+                              const Icon(
+                                Icons.folder_rounded,
+                                size: 13,
+                                color: AppColors.cyan,
+                              ),
+                              Text(
+                                count,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        SizedBox(
+          height: _DownloadTile.titleHeight,
+          child: Row(
+            children: [
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 6),
+                  child: Text(
+                    first.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      height: 1.2,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+              AppIconButton(
+                icon: Icons.delete_outline_rounded,
+                label: tr('{0} löschen', [first.title]),
+                onPressed: () => unawaited(_delete(context)),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Die Folgen einer Serie, nach Staffeln getrennt.
+class _SeriesDownloads extends ConsumerStatefulWidget {
+  const _SeriesDownloads(this.show, {required this.onNas});
+
+  final String show;
+  final bool onNas;
+
+  @override
+  ConsumerState<_SeriesDownloads> createState() => _SeriesDownloadsState();
+}
+
+class _SeriesDownloadsState extends ConsumerState<_SeriesDownloads> {
+  int? _season;
+
+  @override
+  Widget build(BuildContext context) {
+    final manager = ref.watch(downloadManagerProvider);
+    if (manager == null) return const SizedBox();
+    return ValueListenableBuilder(
+      valueListenable: manager.entries,
+      builder: (context, all, _) {
+        final episodes =
+            [
+              for (final e in all)
+                if (e.isOnNas == widget.onNas && _showOf(e) == widget.show) e,
+            ]..sort((a, b) {
+              final season = (a.season ?? 0).compareTo(b.season ?? 0);
+              return season != 0
+                  ? season
+                  : (a.episode ?? 0).compareTo(b.episode ?? 0);
+            });
+        if (episodes.isEmpty) {
+          // Die letzte Folge wurde gelöscht.
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (context.mounted && (ModalRoute.isCurrentOf(context) ?? false)) {
+              Navigator.pop(context);
+            }
+          });
+          return const AppPage(title: 'Downloads', child: SizedBox());
+        }
+        final seasons = {for (final e in episodes) e.season ?? 0}.toList();
+        final season = seasons.contains(_season) ? _season! : seasons.first;
+        final shown = [
+          for (final e in episodes)
+            if ((e.season ?? 0) == season) e,
+        ];
+        return AppPage(
+          title: episodes.first.title,
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 980),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 4, 8, 10),
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final number in seasons)
+                          AppChip(
+                            label: number == 0
+                                ? 'Specials'
+                                : tr('Staffel {0}', [number]),
+                            icon: Icons.folder_rounded,
+                            selected: number == season,
+                            onPressed: () => setState(() => _season = number),
+                          ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: _PosterGrid(
+                      key: ValueKey(season),
+                      count: shown.length,
+                      itemBuilder: (context, index) => _DownloadTile(
+                        shown[index],
+                        manager: manager,
+                        inSeries: true,
+                        autofocus: index == 0,
+                        key: ValueKey(shown[index].key),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
 /// Ein heruntergeladener Film oder eine Folge als Cover wie in der
 /// Filmliste. Antippen spielt ab, pausiert oder setzt fort, der Mülleimer
 /// darunter löscht.
 class _DownloadTile extends ConsumerWidget {
-  const _DownloadTile(this.entry, {super.key, required this.manager});
+  const _DownloadTile(
+    this.entry, {
+    super.key,
+    required this.manager,
+    this.inSeries = false,
+    this.autofocus = false,
+  });
+
+  /// Im Ordner der Serie genügt der Name der Folge.
+  final bool inSeries;
+  final bool autofocus;
 
   static const titleHeight = 48.0;
 
@@ -207,6 +486,8 @@ class _DownloadTile extends ConsumerWidget {
 
   String get _title => entry.subtitle == null
       ? entry.title
+      : inSeries
+      ? entry.subtitle!
       : '${entry.title} · ${entry.subtitle}';
 
   Future<void> _delete(BuildContext context) async {
@@ -230,6 +511,7 @@ class _DownloadTile extends ConsumerWidget {
       children: [
         Expanded(
           child: FocusCard(
+            autofocus: autofocus,
             onTap: () => switch (entry.state) {
               DownloadState.done => unawaited(ref.playDownload(context, entry)),
               DownloadState.running => unawaited(manager.pause(entry.key)),
@@ -349,8 +631,15 @@ class _DownloadTile extends ConsumerWidget {
 /// Das Cover des Anbieters. Fehlt es oder lädt es nicht, sucht die App ein
 /// passendes im Internet.
 class _Cover extends ConsumerWidget {
-  const _Cover(this.entry, {required this.width, required this.height});
+  const _Cover(
+    this.entry, {
+    required this.width,
+    required this.height,
+    this.series = false,
+  });
 
+  /// Das Bild der Serie statt das der Folge.
+  final bool series;
   final DownloadEntry entry;
   final double width;
   final double height;
@@ -366,7 +655,7 @@ class _Cover extends ConsumerWidget {
     final manager = ref.watch(downloadManagerProvider);
     if (manager == null || !entry.isDone || entry.isOnNas) return online;
     return FutureBuilder<File?>(
-      future: manager.imageOf(entry),
+      future: manager.imageOf(entry, series: series),
       builder: (context, snapshot) {
         final file = snapshot.data;
         return file == null
