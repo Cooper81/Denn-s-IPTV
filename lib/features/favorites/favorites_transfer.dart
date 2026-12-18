@@ -10,6 +10,7 @@ import 'package:path_provider/path_provider.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/platform/device.dart';
 import '../../data/database/app_database.dart';
+import '../../data/repositories/favorites_match.dart';
 import '../../data/repositories/folder_repository.dart';
 import '../catalog/catalog_providers.dart';
 
@@ -77,7 +78,23 @@ extension FavoritesTransfer on WidgetRef {
       favorites[kind] = [...?ids]..sort();
     }
     final folders = await read(folderRepositoryProvider)?.read() ?? const [];
-    return FavoritesBackup(favorites: favorites, folders: folders).toText();
+    final names = <String, String>{};
+    for (final MapEntry(key: kind, value: ids) in favorites.entries) {
+      final catalog = await session?.catalog.names(kind) ?? const {};
+      for (final id in [
+        ...ids,
+        for (final folder in folders) ...folder.idsOf(kind),
+      ]) {
+        if (catalog[id] case final name?) {
+          names[FavoriteFolder.key(kind, id)] = name;
+        }
+      }
+    }
+    return FavoritesBackup(
+      favorites: favorites,
+      folders: folders,
+      names: names,
+    ).toText();
   }
 
   /// Speichert [text] als Datei. Liefert die Meldung dazu, `null` bei Abbruch.
@@ -124,20 +141,52 @@ extension FavoritesTransfer on WidgetRef {
     }
   }
 
-  /// Spielt eine Sicherung ein, ohne Vorhandenes zu löschen. Liefert die
-  /// Anzahl der Favoriten und Ordner, `null` bei fremdem Text.
-  Future<({int favorites, int folders})?> restoreBackup(String text) async {
+  /// Spielt eine Sicherung ein, ohne Vorhandenes zu löschen. Zugeordnet wird
+  /// über den Namen, damit es auch bei einem anderen Anbieter passt. Liefert die
+  /// Anzahl der Favoriten und Ordner und die nicht gefundenen Einträge, `null`
+  /// bei fremdem Text.
+  Future<({int favorites, int folders, int missing})?> restoreBackup(
+    String text,
+  ) async {
     final backup = FavoritesBackup.parse(text);
     final session = read(currentSessionProvider);
     if (backup == null || session == null) return null;
+    final matchers = <MediaKind, NameMatcher>{
+      for (final kind in [MediaKind.live, MediaKind.movie, MediaKind.series])
+        kind: NameMatcher(await session.catalog.names(kind)),
+    };
+    final missing = <String>{};
+    int? resolve(MediaKind kind, int id) {
+      final key = FavoriteFolder.key(kind, id);
+      final found = matchers[kind]!.resolve(id, backup.names[key]);
+      if (found == null) missing.add(key);
+      return found;
+    }
+
     var count = 0;
     for (final MapEntry(:key, :value) in backup.favorites.entries) {
       for (final id in value) {
-        await session.userData.setFavorite(key, id, favorite: true);
+        final found = resolve(key, id);
+        if (found == null) continue;
+        await session.userData.setFavorite(key, found, favorite: true);
         count++;
       }
     }
-    await read(foldersProvider.notifier).mutate((r) => r.merge(backup.folders));
-    return (favorites: count, folders: backup.folders.length);
+    final folders = [
+      for (final folder in backup.folders)
+        folder.copyWith(
+          entries: {
+            for (final entry in folder.entries)
+              for (final kind in matchers.keys)
+                if (entry.startsWith('${kind.name}:'))
+                  if (int.tryParse(entry.substring(kind.name.length + 1))
+                      case final id?)
+                    if (resolve(kind, id) case final found?)
+                      FavoriteFolder.key(kind, found),
+          },
+        ),
+    ];
+    await read(foldersProvider.notifier).mutate((r) => r.merge(folders));
+    return (favorites: count, folders: folders.length, missing: missing.length);
   }
 }

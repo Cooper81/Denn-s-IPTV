@@ -164,6 +164,49 @@ class CatalogRepository {
       _db.tableUpdates(TableUpdateQuery.onTable(_db.categorySettings));
 
   /// [ids] beschränkt die Auswahl, zum Beispiel auf Favoriten.
+  /// Kennung und Name aller Einträge eines Bereichs, auch aus ausgeblendeten
+  /// und gesperrten Kategorien. Für die Sicherung der Favoriten.
+  Future<Map<int, String>> names(MediaKind kind) async {
+    Future<Map<int, String>> read(
+      TableInfo<Table, Object?> table,
+      Column<int> id,
+      Column<String> name,
+      Column<int> profile,
+    ) async {
+      final query = _db.selectOnly(table)
+        ..addColumns([id, name])
+        ..where(profile.equals(profileId));
+      return {
+        for (final row in await query.get()) row.read(id)!: row.read(name)!,
+      };
+    }
+
+    final channels = _db.channels;
+    final movies = _db.movies;
+    final series = _db.seriesItems;
+    return switch (kind) {
+      MediaKind.live => read(
+        channels,
+        channels.streamId,
+        channels.name,
+        channels.profileId,
+      ),
+      MediaKind.movie => read(
+        movies,
+        movies.streamId,
+        movies.name,
+        movies.profileId,
+      ),
+      MediaKind.series => read(
+        series,
+        series.seriesId,
+        series.name,
+        series.profileId,
+      ),
+      _ => Future.value(const <int, String>{}),
+    };
+  }
+
   Future<List<Channel>> channels({
     Iterable<int>? ids,
     String? categoryId,

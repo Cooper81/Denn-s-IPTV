@@ -237,10 +237,18 @@ class FolderRepository {
 
 /// Sicherung aller Favoriten und Ordner eines Profils als Text.
 class FavoritesBackup {
-  const FavoritesBackup({this.favorites = const {}, this.folders = const []});
+  const FavoritesBackup({
+    this.favorites = const {},
+    this.folders = const [],
+    this.names = const {},
+  });
 
   final Map<MediaKind, List<int>> favorites;
   final List<FavoriteFolder> folders;
+
+  /// Name je Eintrag, Schlüssel wie in [FavoriteFolder.entries]. Damit lässt
+  /// sich beim Einspielen über den Namen zuordnen.
+  final Map<String, String> names;
 
   static const _kinds = [MediaKind.live, MediaKind.movie, MediaKind.series];
 
@@ -251,6 +259,7 @@ class FavoritesBackup {
       for (final kind in _kinds) kind.name: favorites[kind] ?? const <int>[],
     },
     'folders': [for (final folder in folders) folder.toJson()],
+    'names': names,
   });
 
   /// `null`, wenn der Text keine Sicherung ist.
@@ -271,6 +280,11 @@ class FavoritesBackup {
       }
       return FavoritesBackup(
         favorites: favorites,
+        names: {
+          if (json['names'] case final Map map)
+            for (final MapEntry(:key, :value) in map.entries)
+              if (key is String && value is String) key: value,
+        },
         folders: [
           if (json['folders'] case final List list)
             for (final item in list) ?FavoriteFolder.fromJson(item),

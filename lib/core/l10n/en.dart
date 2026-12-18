@@ -1,5 +1,6 @@
 /// Englische Texte. Der Schlüssel ist der deutsche Text aus dem Code.
 const english = <String, String>{
+  '{0} Einträge gibt es hier nicht.': '{0} entries do not exist here.',
   'Favoriten sichern': 'Save favorites',
   'Favoriten laden': 'Load favorites',
   'Favoriten gesichert.': 'Favorites saved.',

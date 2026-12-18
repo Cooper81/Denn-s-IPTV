@@ -492,10 +492,14 @@ Future<void> _restore(
     context,
     result == null
         ? tr('Das ist keine Sicherung von Denn\'s IPTV.')
-        : tr('{0} Favoriten und {1} Ordner eingespielt.', [
-            result.favorites,
-            result.folders,
-          ]),
+        : [
+            tr('{0} Favoriten und {1} Ordner eingespielt.', [
+              result.favorites,
+              result.folders,
+            ]),
+            if (result.missing > 0)
+              tr('{0} Einträge gibt es hier nicht.', [result.missing]),
+          ].join(' '),
   );
 }
 

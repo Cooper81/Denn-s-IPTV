@@ -105,4 +105,56 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(file.existsSync(), isTrue);
   });
+
+  testWidgets('Einspielen ordnet über den Namen zu', (tester) async {
+    final clipboard = _Clipboard();
+    final app = await start(tester);
+    app.server.responses.addAll({
+      'get_live_categories': [
+        {'category_id': '1', 'category_name': 'Alle'},
+      ],
+      'get_live_streams': [
+        {'stream_id': 500, 'name': 'DE: Das Erste FHD', 'category_id': '1'},
+        {'stream_id': 501, 'name': 'ZDF', 'category_id': '1'},
+      ],
+    });
+    // Sicherung eines anderen Anbieters: andere Nummern, gleiche Namen.
+    clipboard.text = FavoritesBackup(
+      favorites: const {
+        MediaKind.live: [1, 2, 3],
+      },
+      folders: const [
+        FavoriteFolder(
+          id: 'x',
+          name: 'Öffentlich',
+          entries: {'live:2', 'live:3', 'live:1'},
+          custom: true,
+        ),
+      ],
+      names: const {
+        'live:1': 'Das Erste HD',
+        'live:2': '[DE] ZDF',
+        'live:3': 'Gibt es nicht',
+      },
+    ).toText();
+    app.overrides.add(clipboardProvider.overrideWithValue(clipboard));
+    await app.start();
+    await app.waitForCatalog();
+    await app.openSettings('FAVORITEN');
+    await tapAndSettle(tester, 'Aus Zwischenablage einspielen');
+
+    expect(
+      find.textContaining('1 Einträge gibt es hier nicht'),
+      findsOneWidget,
+    );
+    final folders = await FolderRepository(
+      SettingsRepository(app.db),
+      1,
+    ).read();
+    final imported = folders.firstWhere((f) => f.name == 'Öffentlich');
+    expect(imported.idsOf(MediaKind.live), [501, 500]);
+    expect(imported.custom, isTrue);
+    final favorites = await app.db.select(app.db.favorites).get();
+    expect(favorites.map((f) => f.itemId), unorderedEquals([500, 501]));
+  });
 }
