@@ -2,6 +2,10 @@
 
 Jeder Abschnitt heißt wie die Version. Der Text daraus erscheint im Update-Fenster und auf der Release-Seite.
 
+## 1.5.3
+
+- Favoriten und Ordner lassen sich im WLAN auf andere Geräte übertragen: auf einem „In Zwischenablage kopieren“, auf den anderen „Aus Zwischenablage einspielen“
+
 ## 1.5.2
 
 - Bugfixes
