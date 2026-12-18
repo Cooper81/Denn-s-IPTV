@@ -51,7 +51,7 @@ Alles, was man für den Alltag braucht, ohne Ballast.
 | <img src="docs/icons/aufnahmen.png" width="22" height="22" align="top" alt=""> **Aufnahmen** | Sendungen im TV-Guide vormerken oder sofort aufnehmen, solange die App offen ist. |
 | <img src="docs/icons/nas.png" width="22" height="22" align="top" alt=""> **NAS-Mediathek** | Eigene Videos von einem NAS oder PC im Heimnetz (SMB) abspielen. |
 | <img src="docs/icons/videos.png" width="22" height="22" align="top" alt=""> **Meine Videos** | Eigene Kachel auf der Startseite für deine Videos vom NAS: mehrere Ordner mit eigenen Namen, als Cover und oben auswählbar. Ein- und ausschaltbar. |
-| <img src="docs/icons/favoriten.png" width="22" height="22" align="top" alt=""> **Ordner für Favoriten** | Eigene Ordner für Sender, Filme und Serien, mit Sichern und Einspielen. |
+| <img src="docs/icons/favoriten.png" width="22" height="22" align="top" alt=""> **Ordner für Favoriten** | Eigene Ordner, getrennt für Sender, Filme und Serien, mit Sichern und Einspielen. Im WLAN auf andere Geräte übertragen: auf einem „In Zwischenablage kopieren“, auf den anderen „Aus Zwischenablage einspielen“. |
 | <img src="docs/icons/profile.png" width="22" height="22" align="top" alt=""> **Mehrere Profile** | Beliebig viele Zugänge. Zugangsdaten liegen verschlüsselt auf dem Gerät. |
 | <img src="docs/icons/sperre.png" width="22" height="22" align="top" alt=""> **Kindersicherung** | Kategorien ausblenden oder mit PIN sperren. |
 | <img src="docs/icons/leicht.png" width="22" height="22" align="top" alt=""> **Leicht** | Wenig Arbeitsspeicher, statischer Hintergrund und ein sparsamer Puffer für Fire TV Sticks. |
