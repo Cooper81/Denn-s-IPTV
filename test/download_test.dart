@@ -14,6 +14,7 @@ class _FileServer {
   final List<int> bytes;
   late final HttpServer server;
   final ranges = <String?>[];
+  final paths = <String>[];
 
   /// Bricht nach so vielen Bytes ab, solange gesetzt.
   int? cutAfter;
@@ -24,6 +25,7 @@ class _FileServer {
     unawaited(
       server.forEach((request) async {
         final range = request.headers.value('range');
+        paths.add(request.uri.path);
         ranges.add(range);
         var from = 0;
         final match = RegExp(r'bytes=(\d+)-').firstMatch(range ?? '');
@@ -156,6 +158,29 @@ void main() {
     expect(files(), contains('Serien/Die Serie/poster.jpg'));
     await manager.remove('episode:2');
     expect(files(), isEmpty);
+  });
+
+  test('Alle Bilder kommen vor dem ersten Video', () async {
+    for (final id in [1, 2]) {
+      await manager.enqueue(
+        DownloadManager.newEntry(
+          kind: MediaKind.episode,
+          itemId: id,
+          title: 'Die Serie',
+          subtitle: 'S1 F$id',
+          extension: 'mp4',
+          seriesId: 3,
+          season: 1,
+          episode: id,
+          image: '${server.uri.resolve('serie.jpg')}',
+          thumb: '${server.uri.resolve('folge$id.jpg')}',
+        ),
+      );
+    }
+    await until(() => manager.entries.value.every((e) => e.isDone));
+    final paths = [for (final p in server.paths) p.split('/').last];
+    expect(paths.indexOf('folge2.jpg'), lessThan(paths.indexOf('film.mp4')));
+    expect(paths.indexOf('serie.jpg'), lessThan(paths.indexOf('film.mp4')));
   });
 
   test('Downloads früherer Versionen bleiben an ihrem Platz', () async {

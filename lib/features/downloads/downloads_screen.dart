@@ -198,8 +198,11 @@ class _PosterGrid extends StatelessWidget {
     super.key,
     required this.count,
     required this.itemBuilder,
+    this.wide = false,
   });
 
+  /// Querformat für die Bilder der Folgen statt Hochformat für Cover.
+  final bool wide;
   final int count;
   final IndexedWidgetBuilder itemBuilder;
 
@@ -209,7 +212,7 @@ class _PosterGrid extends StatelessWidget {
       const gap = 12.0;
       const padding = 8.0;
       final width = constraints.maxWidth - 2 * padding;
-      final columns = (width / 150).ceil().clamp(2, 12);
+      final columns = (width / (wide ? 250 : 150)).ceil().clamp(2, 12);
       final itemWidth = (width - (columns - 1) * gap) / columns;
       return GridView.builder(
         padding: const EdgeInsets.all(padding),
@@ -217,7 +220,8 @@ class _PosterGrid extends StatelessWidget {
           crossAxisCount: columns,
           mainAxisSpacing: gap,
           crossAxisSpacing: gap,
-          mainAxisExtent: itemWidth * 1.5 + _DownloadTile.titleHeight,
+          mainAxisExtent:
+              itemWidth * (wide ? 9 / 16 : 1.5) + _DownloadTile.titleHeight,
         ),
         itemCount: count,
         itemBuilder: itemBuilder,
@@ -429,6 +433,7 @@ class _SeriesDownloadsState extends ConsumerState<_SeriesDownloads> {
                   Expanded(
                     child: _PosterGrid(
                       key: ValueKey(season),
+                      wide: true,
                       count: shown.length,
                       itemBuilder: (context, index) => _DownloadTile(
                         shown[index],
@@ -647,10 +652,12 @@ class _Cover extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final lookup = _Lookup(entry, width: width, height: height);
-    final image = entry.image;
-    final online = image == null || image.isEmpty
-        ? lookup
-        : NetworkPicture(image, width: width, height: height, fallback: lookup);
+    Widget network(String? url, Widget fallback) => url == null || url.isEmpty
+        ? fallback
+        : NetworkPicture(url, width: width, height: height, fallback: fallback);
+    // Folgen zeigen ihr eigenes Bild vom Anbieter, wie in der Folgenliste.
+    final ofSeries = network(entry.image, lookup);
+    final online = series ? ofSeries : network(entry.thumb, ofSeries);
     // Das mitgeladene Bild geht auch ohne Internet.
     final manager = ref.watch(downloadManagerProvider);
     if (manager == null || !entry.isDone || entry.isOnNas) return online;

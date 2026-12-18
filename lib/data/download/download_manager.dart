@@ -354,6 +354,9 @@ class DownloadManager {
   final entries = ValueNotifier<List<DownloadEntry>>(const []);
   CancelToken? _cancel;
   String? _active;
+
+  /// Die noch ausstehenden Vorschaubilder.
+  var _pictures = Future<void>.value();
   bool _disposed = false;
   Timer? _throttle;
 
@@ -423,7 +426,13 @@ class DownloadManager {
       if (existing.state != DownloadState.done) await resume(existing.key);
       return;
     }
-    entries.value = [...entries.value, await _withTarget(entry)];
+    final queued = await _withTarget(entry);
+    entries.value = [...entries.value, queued];
+    // Erst die Bilder, auch die der wartenden Folgen, danach die Videos.
+    _pictures = _pictures.then((_) async {
+      if (_disposed || find(queued.kind, queued.itemId) == null) return;
+      await _saveImages(queued);
+    });
     await _save();
     unawaited(_next());
   }
@@ -613,8 +622,17 @@ class DownloadManager {
       final video = entry.isOnNas
           ? entry.nasPath!
           : (await fileOf(entry)).path.replaceAll('\\', '/');
-      for (final image in _images(entry, video)) {
+      final images = _images(entry, video);
+      if (images.isEmpty) return;
+      // Die Bilder kommen vor dem Video, die Ordner fehlen dann noch.
+      for (final image in images) {
         try {
+          final folder = image.stem.substring(0, image.stem.lastIndexOf('/'));
+          if (client != null) {
+            await client.makeDirectories(folder);
+          } else {
+            await Directory(folder).create(recursive: true);
+          }
           final path = '${image.stem}.${_imageType(image.url)}';
           // Ein vorhandenes Bild, gleich in welchem Format, bleibt.
           var exists = false;
@@ -690,7 +708,16 @@ class DownloadManager {
     if (entry == null) return;
     _active = entry.key;
     try {
-      await _download(entry);
+      // Währenddessen kommen oft noch Folgen einer Staffel dazu.
+      Future<void> pictures;
+      do {
+        pictures = _pictures;
+        await pictures;
+      } while (!identical(pictures, _pictures));
+      // Inzwischen angehalten oder gelöscht?
+      final current = find(entry.kind, entry.itemId);
+      if (_disposed || current?.state != DownloadState.waiting) return;
+      await _download(current!);
     } on Object {
       // Zum Beispiel ein nicht beschreibbarer Speicherort.
       _update(entry.key, (e) => e.copyWith(state: DownloadState.failed));
