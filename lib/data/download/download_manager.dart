@@ -26,6 +26,8 @@ class DownloadEntry {
     this.season,
     this.episode,
     this.image,
+    this.thumb,
+    this.folder = '',
     this.nasServerId,
     this.nasPath,
     this.received = 0,
@@ -43,6 +45,13 @@ class DownloadEntry {
   final int? season;
   final int? episode;
   final String? image;
+
+  /// Bild der einzelnen Folge, falls der Anbieter eines nennt.
+  final String? thumb;
+
+  /// Unterordner im Download-Ziel, etwa "Film" oder "Serie/Staffel 1". Leer bei
+  /// Downloads aus früheren Versionen.
+  final String folder;
 
   /// Liegt die Datei auf einem NAS, sind Server und voller Pfad gesetzt
   /// ("/Freigabe/Ordner/Datei.mkv"). Sonst liegt sie auf dem Gerät.
@@ -73,6 +82,8 @@ class DownloadEntry {
     season: season,
     episode: episode,
     image: image,
+    thumb: thumb,
+    folder: folder,
     nasServerId: serverId,
     nasPath: path,
     received: received,
@@ -92,6 +103,8 @@ class DownloadEntry {
         season: season,
         episode: episode,
         image: image,
+        thumb: thumb,
+        folder: folder,
         nasServerId: nasServerId,
         nasPath: nasPath,
         received: received ?? this.received,
@@ -110,6 +123,8 @@ class DownloadEntry {
     'season': season,
     'episode': episode,
     'image': image,
+    'thumb': thumb,
+    'folder': folder,
     'nasServerId': nasServerId,
     'nasPath': nasPath,
     'received': received,
@@ -145,6 +160,8 @@ class DownloadEntry {
       season: json['season'] as int?,
       episode: json['episode'] as int?,
       image: json['image'] as String?,
+      thumb: json['thumb'] as String?,
+      folder: json['folder'] as String? ?? '',
       nasServerId: json['nasServerId'] as int?,
       nasPath: json['nasPath'] as String?,
       received: json['received'] as int? ?? 0,
@@ -156,8 +173,9 @@ class DownloadEntry {
   }
 }
 
-/// Ziel auf einem NAS: Filme landen direkt im Filme-Ordner, Folgen in einem
-/// Ordner je Serie im Serien-Ordner. Die Pfade beginnen mit der Freigabe.
+/// Ziel auf einem NAS: Im Filme-Ordner bekommt jeder Film einen eigenen Ordner,
+/// im Serien-Ordner jede Serie einen mit Unterordnern je Staffel. Die Pfade
+/// beginnen mit der Freigabe.
 class NasDownloadTarget {
   const NasDownloadTarget({
     required this.serverId,
@@ -266,6 +284,21 @@ class DownloadManager {
   static String _safeName(String text) =>
       text.replaceAll(RegExp(r'[\\/:*?"<>|\s]+'), ' ').trim();
 
+  /// Ordnername: nicht zu lang und ohne Punkte am Ende, die Windows verschluckt.
+  static String _folderName(String text) {
+    var name = _safeName(text);
+    if (name.length > 80) name = name.substring(0, 80);
+    name = name.replaceFirst(RegExp(r'[. ]+$'), '');
+    return name.isEmpty ? 'Unbenannt' : name;
+  }
+
+  /// Film: ein Ordner mit seinem Namen. Folge: Serie und darin die Staffel.
+  static String _subfolder(String title, {int? season, bool episode = false}) {
+    final name = _folderName(title);
+    if (!episode || season == null) return name;
+    return '$name/${season == 0 ? 'Specials' : 'Staffel $season'}';
+  }
+
   /// Reiht den Titel ein. Ein vorhandener Eintrag wird fortgesetzt.
   Future<void> enqueue(DownloadEntry entry) async {
     final existing = find(entry.kind, entry.itemId);
@@ -283,12 +316,15 @@ class DownloadManager {
   Future<DownloadEntry> _withTarget(DownloadEntry entry) async {
     final target = await nasTarget?.call();
     if (target == null) return entry;
-    final isSeries = entry.kind == MediaKind.series || entry.seriesId != null;
-    final folder = isSeries
-        ? '${_trim(target.seriesFolder)}/${_safeName(entry.title)}'
-        : _trim(target.movieFolder);
+    final base = _trim(
+      _isSeries(entry) ? target.seriesFolder : target.movieFolder,
+    );
+    final folder = entry.folder.isEmpty ? base : '$base/${entry.folder}';
     return entry.onNas(target.serverId, '$folder/${entry.fileName}');
   }
+
+  static bool _isSeries(DownloadEntry entry) =>
+      entry.kind != MediaKind.movie || entry.seriesId != null;
 
   static String _trim(String folder) =>
       folder.endsWith('/') ? folder.substring(0, folder.length - 1) : folder;
@@ -303,6 +339,7 @@ class DownloadManager {
     int? season,
     int? episode,
     String? image,
+    String? thumb,
   }) => DownloadEntry(
     kind: kind,
     itemId: itemId,
@@ -316,6 +353,12 @@ class DownloadManager {
     season: season,
     episode: episode,
     image: image,
+    thumb: thumb,
+    folder: _subfolder(
+      title,
+      season: season,
+      episode: kind != MediaKind.movie || seriesId != null,
+    ),
   );
 
   Future<void> pause(String key) async {
@@ -354,6 +397,12 @@ class DownloadManager {
         final client = await nasClient!(entry.nasServerId!);
         await client.delete(entry.nasPath!);
         await client.delete('${entry.nasPath!}.part');
+        // Nur die Bilder mit dem Namen dieser Datei, Ordner bleiben stehen.
+        for (final image in _images(entry, entry.nasPath!)) {
+          if (image.stem.endsWith('/poster')) continue;
+          final path = '${image.stem}.${_imageType(image.url)}';
+          if (await client.sizeOrNull(path) != null) await client.delete(path);
+        }
       } on Object {
         // Das NAS ist nicht erreichbar: der Eintrag ist trotzdem weg.
       }
@@ -363,14 +412,136 @@ class DownloadManager {
         for (final f in [file, File('${file.path}.part')]) {
           if (await f.exists()) await f.delete();
         }
+        await _removeExtras(entry);
       } on Object {
         // Ohne erreichbaren Speicherort gibt es auch nichts zu löschen.
       }
     }
   }
 
-  Future<File> fileOf(DownloadEntry entry) async =>
-      File(p.join((await directory()).path, entry.fileName));
+  Future<File> fileOf(DownloadEntry entry) async => File(
+    p.joinAll([
+      (await directory()).path,
+      ...entry.folder.split('/').where((part) => part.isNotEmpty),
+      entry.fileName,
+    ]),
+  );
+
+  /// Die Vorschaubilder neben dem Video, ohne Dateiendung: beim Film eines mit
+  /// seinem Namen, bei Folgen dazu eines für die Serie in deren Ordner. So
+  /// zeigt auch „Meine Videos“ die Bilder.
+  List<({String url, String stem})> _images(DownloadEntry entry, String video) {
+    final slash = video.lastIndexOf('/');
+    final folder = video.substring(0, slash + 1);
+    final name = video.substring(slash + 1);
+    final dot = name.lastIndexOf('.');
+    final base = dot < 0 ? name : name.substring(0, dot);
+    final series = _isSeries(entry);
+    // Das Serienbild gehört in den Serienordner, nicht in den der Staffel.
+    var seriesFolder = folder;
+    if (entry.folder.contains('/')) {
+      seriesFolder = folder.substring(
+        0,
+        folder.lastIndexOf('/', folder.length - 2) + 1,
+      );
+    }
+    final own = series ? entry.thumb : entry.image;
+    return [
+      if (series && _isWeb(entry.image))
+        (url: entry.image!, stem: '${seriesFolder}poster'),
+      if (_isWeb(own)) (url: own!, stem: '$folder$base-poster'),
+    ];
+  }
+
+  static bool _isWeb(String? url) => url != null && url.startsWith('http');
+
+  static const _imageTypes = ['jpg', 'png', 'webp'];
+
+  static String _imageType(String url) {
+    final path = url.toLowerCase().split('?').first;
+    return _imageTypes.where((t) => path.endsWith('.$t')).firstOrNull ?? 'jpg';
+  }
+
+  /// Das gespeicherte Bild eines Downloads auf dem Gerät, `null`, wenn keines
+  /// da ist.
+  Future<File?> imageOf(DownloadEntry entry) async {
+    if (entry.isOnNas || entry.folder.isEmpty) return null;
+    final video = (await fileOf(entry)).path.replaceAll('\\', '/');
+    for (final image in _images(entry, video).reversed) {
+      for (final type in _imageTypes) {
+        final file = File('${image.stem}.$type');
+        if (await file.exists()) return file;
+      }
+    }
+    return null;
+  }
+
+  /// Lädt die Bilder neben das Video. Sie sind nur eine Zugabe, Fehler stören
+  /// den Download nicht.
+  Future<void> _saveImages(DownloadEntry entry) async {
+    try {
+      final client = entry.isOnNas
+          ? await nasClient!(entry.nasServerId!)
+          : null;
+      final video = entry.isOnNas
+          ? entry.nasPath!
+          : (await fileOf(entry)).path.replaceAll('\\', '/');
+      for (final image in _images(entry, video)) {
+        try {
+          final path = '${image.stem}.${_imageType(image.url)}';
+          final exists = client != null
+              ? await client.sizeOrNull(path) != null
+              : await File(path).exists();
+          if (exists) continue;
+          final response = await _dio.get<List<int>>(
+            image.url,
+            options: Options(
+              responseType: ResponseType.bytes,
+              receiveTimeout: const Duration(seconds: 20),
+            ),
+          );
+          final bytes = Uint8List.fromList(response.data ?? const []);
+          if (bytes.isEmpty || _disposed) continue;
+          if (client != null) {
+            final writer = await client.openWrite(path, truncate: true);
+            await writer.write(bytes, 0);
+            await writer.close();
+          } else {
+            await File(path).writeAsBytes(bytes);
+          }
+        } on Object {
+          // Dieses Bild fehlt dann.
+        }
+      }
+    } on Object {
+      // NAS oder Speicherort nicht erreichbar.
+    }
+  }
+
+  /// Räumt die Bilder und leere Ordner eines gelöschten Downloads auf dem
+  /// Gerät weg. Das Serienbild bleibt, solange noch Folgen da sind.
+  Future<void> _removeExtras(DownloadEntry entry) async {
+    if (entry.folder.isEmpty) return;
+    final series = entry.folder.split('/').first;
+    final others = entries.value.any(
+      (e) => !e.isOnNas && e.folder.split('/').first == series,
+    );
+    final video = (await fileOf(entry)).path.replaceAll('\\', '/');
+    for (final image in _images(entry, video)) {
+      if (others && image.stem.endsWith('/poster')) continue;
+      for (final type in _imageTypes) {
+        final file = File('${image.stem}.$type');
+        if (await file.exists()) await file.delete();
+      }
+    }
+    // Von innen nach außen, nur leere Ordner.
+    var folder = File(video).parent;
+    for (var i = 0; i < entry.folder.split('/').length; i++) {
+      if (!await folder.exists() || !await folder.list().isEmpty) break;
+      await folder.delete();
+      folder = folder.parent;
+    }
+  }
 
   Future<void> _next() async {
     if (_active != null || _disposed) return;
@@ -409,6 +580,8 @@ class DownloadManager {
       await client.makeDirectories(
         target.substring(0, target.lastIndexOf('/')),
       );
+      // Gleich zu Beginn, so hat der Ordner schon während des Ladens ein Bild.
+      await _saveImages(entry);
       var offset = await client.sizeOrNull(part) ?? 0;
       final response = await _dio.getUri<ResponseBody>(
         resolveUri(entry),
@@ -487,6 +660,7 @@ class DownloadManager {
     final target = await fileOf(entry);
     final part = File('${target.path}.part');
     await part.parent.create(recursive: true);
+    await _saveImages(entry);
     var offset = await part.exists() ? await part.length() : 0;
     _update(key, (e) => e.copyWith(state: DownloadState.running));
     final cancel = _cancel = CancelToken();

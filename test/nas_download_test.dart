@@ -127,7 +127,7 @@ void main() {
     expect(done(), isTrue);
   }
 
-  test('Film landet direkt im Filme-Ordner des NAS', () async {
+  test('Film bekommt einen eigenen Ordner auf dem NAS', () async {
     await manager.enqueue(
       DownloadManager.newEntry(
         kind: MediaKind.movie,
@@ -139,13 +139,13 @@ void main() {
     await until(() => manager.find(MediaKind.movie, 7)!.isDone);
     final done = manager.find(MediaKind.movie, 7)!;
     expect(done.isOnNas, isTrue);
-    expect(done.nasPath, '/Medien/Filme/Der Film [7].mkv');
-    expect(nas.files['/Medien/Filme/Der Film [7].mkv'], bytes);
+    expect(done.nasPath, '/Medien/Filme/Der Film/Der Film [7].mkv');
+    expect(nas.files['/Medien/Filme/Der Film/Der Film [7].mkv'], bytes);
     expect(nas.files.keys.any((k) => k.endsWith('.part')), isFalse);
-    expect(nas.folders, contains('/Medien/Filme'));
+    expect(nas.folders, contains('/Medien/Filme/Der Film'));
   });
 
-  test('Folge landet im Ordner ihrer Serie', () async {
+  test('Folge landet im Staffel-Ordner ihrer Serie', () async {
     await manager.enqueue(
       DownloadManager.newEntry(
         kind: MediaKind.series,
@@ -161,13 +161,13 @@ void main() {
     await until(() => manager.find(MediaKind.series, 9)!.isDone);
     expect(
       manager.find(MediaKind.series, 9)!.nasPath,
-      '/Medien/Serien/Die Serie/Die Serie - S1 F2 [9].mkv',
+      '/Medien/Serien/Die Serie/Staffel 1/Die Serie - S1 F2 [9].mkv',
     );
-    expect(nas.folders, contains('/Medien/Serien/Die Serie'));
+    expect(nas.folders, contains('/Medien/Serien/Die Serie/Staffel 1'));
   });
 
   test('Fortsetzen beginnt hinter dem bereits geschriebenen Teil', () async {
-    const path = '/Medien/Filme/Der Film [7].mkv';
+    const path = '/Medien/Filme/Der Film/Der Film [7].mkv';
     nas.files['$path.part'] = Uint8List.sublistView(bytes, 0, 1000);
     await manager.enqueue(
       DownloadManager.newEntry(
@@ -195,5 +195,33 @@ void main() {
     await manager.remove('movie:7');
     expect(nas.files, isEmpty);
     expect(manager.entries.value, isEmpty);
+  });
+
+  test('Vorschaubilder liegen neben der Folge und im Serienordner', () async {
+    final image = 'http://127.0.0.1:${server.port}/bild.png?x=1';
+    await manager.enqueue(
+      DownloadManager.newEntry(
+        kind: MediaKind.series,
+        itemId: 9,
+        title: 'Die Serie',
+        subtitle: 'S1 F2',
+        extension: 'mkv',
+        seriesId: 3,
+        season: 1,
+        episode: 2,
+        image: image,
+        thumb: image,
+      ),
+    );
+    await until(() => manager.find(MediaKind.series, 9)!.isDone);
+    const series = '/Medien/Serien/Die Serie';
+    expect(nas.files.keys, contains('$series/poster.png'));
+    expect(
+      nas.files.keys,
+      contains('$series/Staffel 1/Die Serie - S1 F2 [9]-poster.png'),
+    );
+    // Beim Löschen geht das Bild der Folge mit, das der Serie bleibt.
+    await manager.remove('series:9');
+    expect(nas.files.keys, ['$series/poster.png']);
   });
 }

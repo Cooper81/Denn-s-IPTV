@@ -1,6 +1,7 @@
 import '../../core/l10n/l10n.dart';
 
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -348,12 +349,27 @@ class _Cover extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final lookup = _Lookup(entry, width: width, height: height);
     final image = entry.image;
-    if (image == null || image.isEmpty) return lookup;
-    return NetworkPicture(
-      image,
-      width: width,
-      height: height,
-      fallback: lookup,
+    final online = image == null || image.isEmpty
+        ? lookup
+        : NetworkPicture(image, width: width, height: height, fallback: lookup);
+    // Das mitgeladene Bild geht auch ohne Internet.
+    final manager = ref.watch(downloadManagerProvider);
+    if (manager == null || !entry.isDone || entry.isOnNas) return online;
+    return FutureBuilder<File?>(
+      future: manager.imageOf(entry),
+      builder: (context, snapshot) {
+        final file = snapshot.data;
+        return file == null
+            ? online
+            : Image.file(
+                file,
+                width: width,
+                height: height,
+                fit: BoxFit.cover,
+                cacheWidth: (width * 2).round(),
+                errorBuilder: (_, _, _) => online,
+              );
+      },
     );
   }
 }

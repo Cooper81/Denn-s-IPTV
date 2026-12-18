@@ -22,6 +22,7 @@ class DownloadButton extends ConsumerWidget {
     required this.extension,
     this.subtitle,
     this.image,
+    this.thumb,
     this.seriesId,
     this.season,
     this.episode,
@@ -35,6 +36,7 @@ class DownloadButton extends ConsumerWidget {
   final String? subtitle;
   final String extension;
   final String? image;
+  final String? thumb;
   final int? seriesId;
   final int? season;
   final int? episode;
@@ -94,6 +96,7 @@ class DownloadButton extends ConsumerWidget {
                   season: season,
                   episode: episode,
                   image: image,
+                  thumb: thumb,
                 ),
               ),
             );

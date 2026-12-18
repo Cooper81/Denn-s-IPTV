@@ -1,5 +1,7 @@
 /// Englische Texte. Der Schlüssel ist der deutsche Text aus dem Code.
 const english = <String, String>{
+  'Als Kacheln anzeigen': 'Show as tiles',
+  'Als Liste anzeigen': 'Show as list',
   '{0} Einträge gibt es hier nicht.': '{0} entries do not exist here.',
   'Favoriten sichern': 'Save favorites',
   'Favoriten laden': 'Load favorites',

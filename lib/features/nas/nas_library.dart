@@ -329,6 +329,26 @@ Future<void> openNasLibrary(BuildContext context) => Navigator.push(
 /// Die eigenen Videos als Cover, Unterordner zuerst. Oben wählt man zwischen
 /// den freigegebenen Ordnern. Downloads und Aufnahmen der App fehlen hier,
 /// sie stehen unter „Downloads“.
+/// Ob „Meine Videos“ als Liste statt als Kacheln erscheint. Bleibt gemerkt.
+final nasListViewProvider = AsyncNotifierProvider<NasListView, bool>(
+  NasListView.new,
+);
+
+class NasListView extends AsyncNotifier<bool> {
+  static const _key = 'nas.view';
+
+  @override
+  Future<bool> build() async =>
+      (await ref.watch(settingsRepositoryProvider).readAll())[_key] == 'list';
+
+  Future<void> set(bool list) async {
+    state = AsyncData(list);
+    await ref
+        .read(settingsRepositoryProvider)
+        .write(_key, list ? 'list' : null);
+  }
+}
+
 class NasLibraryScreen extends ConsumerStatefulWidget {
   const NasLibraryScreen({super.key, this.folder});
 
@@ -341,6 +361,10 @@ class NasLibraryScreen extends ConsumerStatefulWidget {
 
 class _NasLibraryScreenState extends ConsumerState<NasLibraryScreen> {
   static const _titleHeight = 48.0;
+
+  /// Höhe einer Zeile in der Listenansicht, das Bild ist zwei Drittel so breit
+  /// wie hoch.
+  static const _rowHeight = 96.0;
 
   NasFolder? _selected;
   NasFolder? _loaded;
@@ -480,6 +504,27 @@ class _NasLibraryScreenState extends ConsumerState<NasLibraryScreen> {
           icon: Icons.folder_off_rounded,
         );
       }
+      if (ref.watch(nasListViewProvider).value ?? false) {
+        return ListView.builder(
+          padding: const EdgeInsets.all(8),
+          itemExtent: _rowHeight,
+          itemCount: entries.length,
+          itemBuilder: (context, index) {
+            final entry = entries[index];
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: _Tile(
+                entry,
+                serverId: folder.serverId,
+                width: (_rowHeight - 14) / 1.5,
+                autofocus: index == 0,
+                list: true,
+                onTap: () => unawaited(_open(folder, entry)),
+              ),
+            );
+          },
+        );
+      }
       return LayoutBuilder(
         builder: (context, constraints) {
           const gap = 12.0;
@@ -528,8 +573,16 @@ class _NasLibraryScreenState extends ConsumerState<NasLibraryScreen> {
       _loaded = folder;
       _entries = _load(folder);
     }
+    final list = ref.watch(nasListViewProvider).value ?? false;
     return AppPage(
       title: sub == null ? tr('Meine Videos') : sub.name,
+      trailing: AppIconButton(
+        icon: list ? Icons.grid_view_rounded : Icons.view_list_rounded,
+        label: list ? tr('Als Kacheln anzeigen') : tr('Als Liste anzeigen'),
+        bordered: true,
+        onPressed: () =>
+            unawaited(ref.read(nasListViewProvider.notifier).set(!list)),
+      ),
       child: folder == null
           ? const Center(child: CircularProgressIndicator())
           : Column(
@@ -567,8 +620,11 @@ class _Tile extends ConsumerWidget {
     required this.width,
     required this.autofocus,
     required this.onTap,
+    this.list = false,
   });
 
+  /// Zeile mit kleinem Bild statt Kachel.
+  final bool list;
   final NasEntry entry;
   final int serverId;
   final double width;
@@ -627,6 +683,46 @@ class _Tile extends ConsumerWidget {
         : libraryTitle(entry.name);
     final picture = _picture(ref, title, width * 1.5);
     const radius = BorderRadius.all(Radius.circular(12));
+    if (list) {
+      return FocusCard(
+        autofocus: autofocus,
+        focusedScale: 1.01,
+        borderRadius: radius,
+        onTap: onTap,
+        child: Row(
+          children: [
+            ClipRRect(
+              borderRadius: const BorderRadius.all(Radius.circular(8)),
+              child: SizedBox(
+                width: width,
+                height: double.infinity,
+                child: picture,
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Text(
+                title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            if (entry.isDirectory)
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 12),
+                child: Icon(
+                  Icons.chevron_right_rounded,
+                  color: AppColors.textMuted,
+                ),
+              ),
+          ],
+        ),
+      );
+    }
     return FocusCard(
       autofocus: autofocus,
       borderRadius: radius,

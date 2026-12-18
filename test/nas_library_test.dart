@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:denns_iptv/core/widgets/app_button.dart';
 import 'package:denns_iptv/core/widgets/network_picture.dart';
 import 'package:denns_iptv/data/nas/nas_client.dart';
 import 'package:denns_iptv/data/nas/nas_proxy.dart';
@@ -343,6 +344,42 @@ void main() {
     await app.waitFor(cover());
     // Der Cover-Ordner selbst ist kein Video.
     expect(find.text('Cover'), findsNothing);
+  });
+
+  testWidgets('Kacheln oder Liste, die Liste auch mit Bild und gemerkt', (
+    tester,
+  ) async {
+    final app = await _start(tester);
+    await app.complete(
+      SettingsRepository(app.db).write(
+        'nas.library',
+        '{"visible":true,"folders":[{"serverId":1,"folder":"/Sammlung"}]}',
+      ),
+    );
+    await tester.pumpWidget(const SizedBox());
+    await app.start();
+    await app.waitForCatalog();
+    Finder toggle(String label) =>
+        find.byWidgetPredicate((w) => w is AppIconButton && w.label == label);
+    Finder cover() => find.byWidgetPredicate(
+      (w) => w is NetworkPicture && (w.url ?? '').contains('front.jpg'),
+    );
+
+    await tester.tap(find.text('MEINE VIDEOS'));
+    await app.waitFor(find.text('Der Goldene Kompass'));
+    expect(find.byType(GridView), findsOneWidget);
+    await tester.tap(toggle('Als Liste anzeigen'));
+    await app.waitFor(toggle('Als Kacheln anzeigen'));
+    await app.waitFor(cover());
+    expect(find.byType(GridView), findsNothing);
+    final title = tester.getRect(find.text('Der Goldene Kompass'));
+    expect(tester.getRect(cover()).right, lessThan(title.left));
+    final saved = await tester.runAsync(SettingsRepository(app.db).readAll);
+    expect(saved!['nas.view'], 'list');
+
+    await tester.tap(toggle('Als Kacheln anzeigen'));
+    await app.waitFor(toggle('Als Liste anzeigen'));
+    expect(find.byType(GridView), findsOneWidget);
   });
 
   test('Staffelordner machen den Ordner zur Serie, Sammlungen nicht', () async {

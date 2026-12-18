@@ -98,6 +98,43 @@ void main() {
     expect(done(), isTrue);
   }
 
+  test('Film im eigenen Ordner mit Vorschaubild, Löschen räumt auf', () async {
+    final movie = DownloadManager.newEntry(
+      kind: MediaKind.movie,
+      itemId: 7,
+      title: 'Der: Film?',
+      extension: 'mp4',
+      image: '${server.uri.resolve('bild.jpg')}',
+    );
+    await manager.enqueue(movie);
+    await until(() => manager.find(MediaKind.movie, 7)!.isDone);
+    final file = await manager.fileOf(movie);
+    expect(file.parent.uri.pathSegments.reversed.elementAt(1), 'Der Film');
+    final image = await manager.imageOf(manager.find(MediaKind.movie, 7)!);
+    expect(image!.path.endsWith('Der Film [7]-poster.jpg'), isTrue);
+    expect(image.existsSync(), isTrue);
+
+    await manager.remove('movie:7');
+    expect(dir.listSync(), isEmpty);
+  });
+
+  test('Downloads früherer Versionen bleiben an ihrem Platz', () async {
+    final old = DownloadEntry.fromJson(const {
+      'kind': 'movie',
+      'itemId': 7,
+      'title': 'Alt',
+      'extension': 'mp4',
+      'fileName': 'Alt [7].mp4',
+      'state': 'done',
+    })!;
+    final file = await manager.fileOf(old);
+    expect(
+      file.parent.path.replaceAll('\\', '/'),
+      dir.path.replaceAll('\\', '/'),
+    );
+    expect(await manager.imageOf(old), isNull);
+  });
+
   test('Lädt eine Datei vollständig und benennt sie sicher', () async {
     await manager.enqueue(entry());
     await until(() => manager.find(MediaKind.movie, 7)!.isDone);
