@@ -31,7 +31,13 @@ String _base(String name) =>
 NasEntry? _named(List<NasEntry> images, String? video) {
   if (video == null) return null;
   final base = _base(video);
-  final wanted = {base, '$base-poster', '$base.poster', '$base-cover'};
+  final wanted = {
+    base,
+    '$base-poster',
+    '$base.poster',
+    '$base-cover',
+    '$base-thumb',
+  };
   return images.where((e) => wanted.contains(_base(e.name))).firstOrNull;
 }
 

@@ -91,26 +91,30 @@ class DownloadEntry {
     state: state,
   );
 
-  DownloadEntry copyWith({int? received, int? total, DownloadState? state}) =>
-      DownloadEntry(
-        kind: kind,
-        itemId: itemId,
-        title: title,
-        extension: extension,
-        fileName: fileName,
-        subtitle: subtitle,
-        seriesId: seriesId,
-        season: season,
-        episode: episode,
-        image: image,
-        thumb: thumb,
-        folder: folder,
-        nasServerId: nasServerId,
-        nasPath: nasPath,
-        received: received ?? this.received,
-        total: total ?? this.total,
-        state: state ?? this.state,
-      );
+  DownloadEntry copyWith({
+    int? received,
+    int? total,
+    DownloadState? state,
+    String? folder,
+  }) => DownloadEntry(
+    kind: kind,
+    itemId: itemId,
+    title: title,
+    extension: extension,
+    fileName: fileName,
+    subtitle: subtitle,
+    seriesId: seriesId,
+    season: season,
+    episode: episode,
+    image: image,
+    thumb: thumb,
+    folder: folder ?? this.folder,
+    nasServerId: nasServerId,
+    nasPath: nasPath,
+    received: received ?? this.received,
+    total: total ?? this.total,
+    state: state ?? this.state,
+  );
 
   Map<String, Object?> toJson() => {
     'kind': kind.name,
@@ -284,6 +288,13 @@ class DownloadManager {
   static String _safeName(String text) =>
       text.replaceAll(RegExp(r'[\\/:*?"<>|\s]+'), ' ').trim();
 
+  /// Lange Dateinamen machen auf manchen Laufwerken Ärger.
+  static String _short(String name) =>
+      name.length > 90 ? name.substring(0, 90).trim() : name;
+
+  /// Die Staffel-Ebene am Ende eines Ordners.
+  static final _season = RegExp(r'/(Staffel \d+|Specials)/?$');
+
   /// Ordnername: nicht zu lang und ohne Punkte am Ende, die Windows verschluckt.
   static String _folderName(String text) {
     var name = _safeName(text);
@@ -315,7 +326,12 @@ class DownloadManager {
   /// betreffen nur neue Downloads.
   Future<DownloadEntry> _withTarget(DownloadEntry entry) async {
     final target = await nasTarget?.call();
-    if (target == null) return entry;
+    // Auf dem Gerät liegen Filme und Serien getrennt, auf dem NAS gibt es dafür
+    // die beiden gewählten Ordner.
+    if (target == null) {
+      final area = _isSeries(entry) ? 'Serien' : 'Filme';
+      return entry.copyWith(folder: '$area/${entry.folder}');
+    }
     final base = _trim(
       _isSeries(entry) ? target.seriesFolder : target.movieFolder,
     );
@@ -347,7 +363,7 @@ class DownloadManager {
     subtitle: subtitle,
     extension: extension,
     fileName:
-        '${_safeName([title, ?subtitle].join(' - '))} [$itemId]'
+        '${_short(_safeName([title, ?subtitle].join(' - ')))} [$itemId]'
         '.$extension',
     seriesId: seriesId,
     season: season,
@@ -438,24 +454,19 @@ class DownloadManager {
     final base = dot < 0 ? name : name.substring(0, dot);
     final series = _isSeries(entry);
     // Das Serienbild gehört in den Serienordner, nicht in den der Staffel.
-    var seriesFolder = folder;
-    if (entry.folder.contains('/')) {
-      seriesFolder = folder.substring(
-        0,
-        folder.lastIndexOf('/', folder.length - 2) + 1,
-      );
-    }
-    final own = series ? entry.thumb : entry.image;
+    final seriesFolder = folder.replaceFirst(_season, '/');
+    final own = series ? entry.thumb ?? entry.image : entry.image;
     return [
       if (series && _isWeb(entry.image))
         (url: entry.image!, stem: '${seriesFolder}poster'),
-      if (_isWeb(own)) (url: own!, stem: '$folder$base-poster'),
+      if (_isWeb(own))
+        (url: own!, stem: '$folder$base-${series ? 'thumb' : 'poster'}'),
     ];
   }
 
   static bool _isWeb(String? url) => url != null && url.startsWith('http');
 
-  static const _imageTypes = ['jpg', 'png', 'webp'];
+  static const _imageTypes = ['jpg', 'jpeg', 'png', 'webp'];
 
   static String _imageType(String url) {
     final path = url.toLowerCase().split('?').first;
@@ -489,9 +500,15 @@ class DownloadManager {
       for (final image in _images(entry, video)) {
         try {
           final path = '${image.stem}.${_imageType(image.url)}';
-          final exists = client != null
-              ? await client.sizeOrNull(path) != null
-              : await File(path).exists();
+          // Ein vorhandenes Bild, gleich in welchem Format, bleibt.
+          var exists = false;
+          for (final type in _imageTypes) {
+            final other = '${image.stem}.$type';
+            exists = client != null
+                ? await client.sizeOrNull(other) != null
+                : await File(other).exists();
+            if (exists) break;
+          }
           if (exists) continue;
           final response = await _dio.get<List<int>>(
             image.url,
@@ -522,9 +539,10 @@ class DownloadManager {
   /// Gerät weg. Das Serienbild bleibt, solange noch Folgen da sind.
   Future<void> _removeExtras(DownloadEntry entry) async {
     if (entry.folder.isEmpty) return;
-    final series = entry.folder.split('/').first;
+    // Liegen noch andere Folgen derselben Serie hier?
+    String show(String folder) => '$folder/'.replaceFirst(_season, '/');
     final others = entries.value.any(
-      (e) => !e.isOnNas && e.folder.split('/').first == series,
+      (e) => !e.isOnNas && show(e.folder) == show(entry.folder),
     );
     final video = (await fileOf(entry)).path.replaceAll('\\', '/');
     for (final image in _images(entry, video)) {
@@ -536,7 +554,12 @@ class DownloadManager {
     }
     // Von innen nach außen, nur leere Ordner.
     var folder = File(video).parent;
-    for (var i = 0; i < entry.folder.split('/').length; i++) {
+    // „Filme“ und „Serien“ selbst bleiben stehen.
+    final parts = entry.folder.split('/');
+    final own =
+        parts.length -
+        (parts.first == 'Filme' || parts.first == 'Serien' ? 1 : 0);
+    for (var i = 0; i < own; i++) {
       if (!await folder.exists() || !await folder.list().isEmpty) break;
       await folder.delete();
       folder = folder.parent;

@@ -108,14 +108,54 @@ void main() {
     );
     await manager.enqueue(movie);
     await until(() => manager.find(MediaKind.movie, 7)!.isDone);
-    final file = await manager.fileOf(movie);
-    expect(file.parent.uri.pathSegments.reversed.elementAt(1), 'Der Film');
+    final file = await manager.fileOf(manager.find(MediaKind.movie, 7)!);
+    expect(file.parent.path.replaceAll('\\', '/'), endsWith('/Filme/Der Film'));
     final image = await manager.imageOf(manager.find(MediaKind.movie, 7)!);
     expect(image!.path.endsWith('Der Film [7]-poster.jpg'), isTrue);
     expect(image.existsSync(), isTrue);
 
     await manager.remove('movie:7');
-    expect(dir.listSync(), isEmpty);
+    final left = dir.listSync(recursive: true);
+    expect(left.map((e) => e.path.replaceAll('\\', '/').split('/').last), [
+      'Filme',
+    ]);
+  });
+
+  test('Folgen liegen unter Serien, Staffel und mit den Bildern', () async {
+    final image = '${server.uri.resolve('bild.jpg')}';
+    for (final id in [1, 2]) {
+      await manager.enqueue(
+        DownloadManager.newEntry(
+          kind: MediaKind.episode,
+          itemId: id,
+          title: 'Die Serie',
+          subtitle: 'S1 F$id',
+          extension: 'mp4',
+          seriesId: 3,
+          season: 1,
+          episode: id,
+          image: image,
+          thumb: image,
+        ),
+      );
+    }
+    await until(() => manager.entries.value.every((e) => e.isDone));
+    List<String> files() => [
+      for (final f in dir.listSync(recursive: true).whereType<File>())
+        f.path.replaceAll('\\', '/').substring(dir.path.length + 1),
+    ]..sort();
+    expect(files(), [
+      'Serien/Die Serie/Staffel 1/Die Serie - S1 F1 [1]-thumb.jpg',
+      'Serien/Die Serie/Staffel 1/Die Serie - S1 F1 [1].mp4',
+      'Serien/Die Serie/Staffel 1/Die Serie - S1 F2 [2]-thumb.jpg',
+      'Serien/Die Serie/Staffel 1/Die Serie - S1 F2 [2].mp4',
+      'Serien/Die Serie/poster.jpg',
+    ]);
+    // Das Serienbild bleibt, bis die letzte Folge gelöscht ist.
+    await manager.remove('episode:1');
+    expect(files(), contains('Serien/Die Serie/poster.jpg'));
+    await manager.remove('episode:2');
+    expect(files(), isEmpty);
   });
 
   test('Downloads früherer Versionen bleiben an ihrem Platz', () async {
@@ -152,14 +192,20 @@ void main() {
     await until(
       () => manager.find(MediaKind.movie, 7)!.state == DownloadState.failed,
     );
-    final part = File('${(await manager.fileOf(entry())).path}.part');
+    final part = File(
+      '${(await manager.fileOf(manager.find(MediaKind.movie, 7)!)).path}.part',
+    );
     expect(part.lengthSync(), greaterThan(0));
     expect(part.lengthSync(), lessThan(bytes.length));
 
     await manager.resume('movie:7');
     await until(() => manager.find(MediaKind.movie, 7)!.isDone);
     expect(server.ranges.last, startsWith('bytes='));
-    expect(await (await manager.fileOf(entry())).readAsBytes(), bytes);
+    expect(
+      await (await manager.fileOf(manager.find(MediaKind.movie, 7)!))
+          .readAsBytes(),
+      bytes,
+    );
   });
 
   test('Ignoriert der Server Range, beginnt die Datei von vorn', () async {
@@ -171,7 +217,11 @@ void main() {
     server.ignoreRange = true;
     await manager.resume('movie:7');
     await until(() => manager.find(MediaKind.movie, 7)!.isDone);
-    expect(await (await manager.fileOf(entry())).readAsBytes(), bytes);
+    expect(
+      await (await manager.fileOf(manager.find(MediaKind.movie, 7)!))
+          .readAsBytes(),
+      bytes,
+    );
   });
 
   test('Eintrag und Dateien lassen sich entfernen und neu laden', () async {
@@ -188,7 +238,7 @@ void main() {
     expect(again.find(MediaKind.movie, 7)!.isDone, isTrue);
     again.dispose();
 
-    final file = await manager.fileOf(entry());
+    final file = await manager.fileOf(manager.find(MediaKind.movie, 7)!);
     await manager.remove('movie:7');
     expect(manager.entries.value, isEmpty);
     expect(file.existsSync(), isFalse);

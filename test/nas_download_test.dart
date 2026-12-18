@@ -218,7 +218,7 @@ void main() {
     expect(nas.files.keys, contains('$series/poster.png'));
     expect(
       nas.files.keys,
-      contains('$series/Staffel 1/Die Serie - S1 F2 [9]-poster.png'),
+      contains('$series/Staffel 1/Die Serie - S1 F2 [9]-thumb.png'),
     );
     // Beim Löschen geht das Bild der Folge mit, das der Serie bleibt.
     await manager.remove('series:9');
