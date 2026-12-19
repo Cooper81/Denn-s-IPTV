@@ -54,7 +54,7 @@ class RecordingsList extends ConsumerWidget {
             builder: (context, all, _) {
               final entries = [
                 for (final e in all)
-                  if (onNas == null || e.isOnNas == onNas) e,
+                  if (onNas == null || e.isOnServer == onNas) e,
               ]..sort((a, b) => b.start.compareTo(a.start));
               if (entries.isEmpty) {
                 return MessageView(
@@ -347,7 +347,7 @@ class _Show extends ConsumerWidget {
           : tr('„{0}“ löschen?', [entry.title]),
       message: entry.state == RecordingState.scheduled
           ? tr('Die Sendung wird nicht aufgenommen.')
-          : entry.isOnNas
+          : entry.isOnServer
           ? tr('Die Datei wird vom NAS entfernt.')
           : tr('Die Aufnahme wird vom Gerät entfernt.'),
       action: entry.state == RecordingState.scheduled

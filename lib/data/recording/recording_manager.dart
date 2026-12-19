@@ -7,6 +7,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 
+import '../nas/device_folder.dart';
 import '../nas/nas_client.dart';
 import '../repositories/settings_repository.dart';
 
@@ -81,6 +82,9 @@ class Recording {
       : '${nasPath!.substring(0, nasPath!.lastIndexOf('/') + 1)}$imageName';
 
   bool get isOnNas => nasServerId != null && nasPath != null;
+
+  /// Liegt wirklich auf einem NAS, nicht in einem gewählten Ordner des Geräts.
+  bool get isOnServer => isOnNas && !isDeviceFolder(nasServerId);
 
   Recording onNas(int serverId, String path) => Recording(
     id: id,
@@ -516,7 +520,9 @@ class RecordingManager {
           id,
           (e) => e.copyWith(
             state: RecordingState.failed,
-            note: 'Das NAS ist nicht erreichbar.',
+            note: isDeviceFolder(recording.nasServerId)
+                ? 'Der Ordner ist nicht erreichbar.'
+                : 'Das NAS ist nicht erreichbar.',
           ),
         );
         return;
@@ -638,7 +644,9 @@ class RecordingManager {
         (e) => e.copyWith(
           state: RecordingState.failed,
           note: nas != null
-              ? 'Das Schreiben aufs NAS ist fehlgeschlagen.'
+              ? (isDeviceFolder(recording.nasServerId)
+                    ? 'Das Schreiben in den Ordner ist fehlgeschlagen.'
+                    : 'Das Schreiben aufs NAS ist fehlgeschlagen.')
               : 'Die Datei konnte nicht geschrieben werden.',
         ),
       );

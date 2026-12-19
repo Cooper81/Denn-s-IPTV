@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/nas/device_folder.dart';
 import '../../data/nas/nas_client.dart';
 import '../../data/nas/nas_proxy.dart';
 import '../../data/nas/nas_server.dart';
@@ -60,6 +61,11 @@ class NasConnections {
 
   Future<NasClient> clientFor(int serverId) =>
       _clients.putIfAbsent(serverId, () async {
+        // Ein angetippter Ordner auf dem Gerät.
+        if (isDeviceFolder(serverId)) {
+          final folders = DeviceFolders(_ref.read(settingsRepositoryProvider));
+          return DeviceFolderClient((await folders.treeOf(serverId))!);
+        }
         final servers = await _ref.read(nasServersProvider.future);
         final server = servers.firstWhere((s) => s.id == serverId);
         final password = await _ref

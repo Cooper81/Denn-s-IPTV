@@ -1,3 +1,4 @@
+import '../../data/nas/device_folder.dart';
 import '../../data/recording/frame_grabber.dart';
 import '../../core/l10n/l10n.dart';
 
@@ -14,6 +15,7 @@ import '../../data/providers.dart';
 import '../../data/recording/recording_manager.dart';
 import '../catalog/catalog_providers.dart';
 import '../downloads/download_folder.dart' show isWritableDirectory;
+import '../downloads/download_folder.dart' show deviceFolderName;
 import '../nas/nas_providers.dart';
 import '../player/playback.dart';
 
@@ -76,6 +78,10 @@ class NasRecordTargetController extends AsyncNotifier<NasRecordTarget?> {
 /// Anzeige für die Einstellungen: wohin neue Aufnahmen gehen.
 final recordingFolderLabelProvider = FutureProvider<String>((ref) async {
   final nas = await ref.watch(nasRecordTargetProvider.future);
+  if (nas != null && isDeviceFolder(nas.serverId)) {
+    final folders = DeviceFolders(ref.watch(settingsRepositoryProvider));
+    return deviceFolderName(await folders.treeOf(nas.serverId) ?? '');
+  }
   if (nas != null) {
     final servers = await ref.watch(nasServersProvider.future);
     final name =

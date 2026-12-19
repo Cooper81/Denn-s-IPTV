@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -14,6 +15,7 @@ import '../../core/platform/device.dart';
 import '../../core/widgets/choice_dialog.dart';
 import '../../core/widgets/text_dialog.dart';
 import '../../data/download/download_manager.dart';
+import '../../data/nas/device_folder.dart';
 import '../../data/providers.dart';
 import '../nas/nas_folder_dialog.dart';
 import '../nas/nas_providers.dart';
@@ -52,6 +54,19 @@ String? folderFromPicker(Uri uri) {
   };
   final folder = id.substring(colon + 1);
   return folder.isEmpty ? root : '$root/$folder';
+}
+
+/// Name eines gewählten Ordners für die Anzeige.
+String deviceFolderName(String tree) =>
+    folderFromPicker(Uri.parse(tree)) ?? tree;
+
+/// Android: Öffnet die Ordnerauswahl und merkt sich den angetippten Ordner.
+/// Liefert seine Nummer und seinen Namen, `null` bei Abbruch.
+Future<({int id, String name})?> pickDeviceFolder(WidgetRef ref) async {
+  final tree = await DeviceFolders.pick();
+  if (tree == null) return null;
+  final folders = DeviceFolders(ref.read(settingsRepositoryProvider));
+  return (id: await folders.add(tree), name: deviceFolderName(tree));
 }
 
 /// Prüft, ob in [path] geschrieben werden kann. Legt den Ordner bei Bedarf an.
@@ -124,6 +139,10 @@ class NasDownloadTargetController extends AsyncNotifier<NasDownloadTarget?> {
 /// Anzeige für die Einstellungen: wohin neue Downloads gehen.
 final downloadFolderLabelProvider = FutureProvider<String>((ref) async {
   final nas = await ref.watch(nasDownloadTargetProvider.future);
+  if (nas != null && isDeviceFolder(nas.serverId)) {
+    final folders = DeviceFolders(ref.watch(settingsRepositoryProvider));
+    return deviceFolderName(await folders.treeOf(nas.serverId) ?? '');
+  }
   if (nas != null) {
     final servers = await ref.watch(nasServersProvider.future);
     final name =
@@ -253,6 +272,25 @@ Future<String?> chooseDownloadFolder(
       return tr('Neue Downloads landen wieder im Standard-Ordner.');
     case _Choice.nas:
       return chooseNasDownloadTarget(context, ref);
+    case _Choice.pick when Platform.isAndroid:
+      // Ohne weiteres Recht: Die App darf nur in den angetippten Ordner.
+      try {
+        final picked = await pickDeviceFolder(ref);
+        if (picked == null) return null;
+        await ref
+            .read(nasDownloadTargetProvider.notifier)
+            .set(
+              NasDownloadTarget(
+                serverId: picked.id,
+                movieFolder: '/Filme',
+                seriesFolder: '/Serien',
+              ),
+            );
+        await notifier.set(null);
+        return tr('Neue Downloads landen in {0}.', [picked.name]);
+      } on PlatformException {
+        return tr('Dieser Ordner ist nicht nutzbar.');
+      }
     case _Choice.pick:
       try {
         final uri = await FilePicker.pickDirectory(

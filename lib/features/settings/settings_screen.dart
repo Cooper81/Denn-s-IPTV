@@ -613,7 +613,7 @@ List<Widget> _favorites(BuildContext context, WidgetRef ref) {
 
 List<Widget> _downloads(BuildContext context, WidgetRef ref) {
   final folder = ref.watch(downloadFolderLabelProvider).value ?? '…';
-  final onNas = ref.watch(nasDownloadTargetProvider).value != null;
+  final onNas = (ref.watch(nasDownloadTargetProvider).value?.serverId ?? 0) > 0;
   final shares = ref.watch(nasLibraryFoldersProvider);
   final connections = ref.watch(downloadConnectionsProvider).value ?? 3;
   Future<void> show(Future<String?> action) async {
@@ -681,7 +681,7 @@ List<Widget> _downloads(BuildContext context, WidgetRef ref) {
       subtitle: ref.watch(recordingFolderLabelProvider).value ?? '…',
       onPressed: () => unawaited(show(chooseRecordingFolder(context, ref))),
     ),
-    if (ref.watch(nasRecordTargetProvider).value != null)
+    if ((ref.watch(nasRecordTargetProvider).value?.serverId ?? 0) > 0)
       _Tile(
         icon: Icons.folder_special_rounded,
         title: tr('Ordner für Aufnahmen'),

@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 
 import '../database/app_database.dart';
+import '../nas/device_folder.dart';
 import '../nas/nas_client.dart';
 import '../repositories/settings_repository.dart';
 
@@ -74,6 +75,9 @@ class DownloadEntry {
   bool get isDone => state == DownloadState.done;
 
   bool get isOnNas => nasPath != null && nasServerId != null;
+
+  /// Liegt wirklich auf einem NAS, nicht in einem gewählten Ordner des Geräts.
+  bool get isOnServer => isOnNas && !isDeviceFolder(nasServerId);
 
   DownloadEntry onNas(int serverId, String path) => DownloadEntry(
     kind: kind,
@@ -821,7 +825,10 @@ class DownloadManager {
       );
       // Gleich zu Beginn, so hat der Ordner schon während des Ladens ein Bild.
       await _saveImages(entry);
-      final parallel = await connections?.call() ?? 1;
+      // Auf dem Gerät reicht eine Verbindung zum Anbieter.
+      final parallel = isDeviceFolder(entry.nasServerId)
+          ? 1
+          : await connections?.call() ?? 1;
       // Einmal in Stücken begonnen, geht es auch so weiter: Die Teildatei hat
       // dann Lücken.
       if (parallel > 1 || entry.parts.isNotEmpty) {

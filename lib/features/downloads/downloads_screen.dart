@@ -60,7 +60,7 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
 
   bool _fits(DownloadEntry e) {
     final isSeries = e.kind == MediaKind.series || e.seriesId != null;
-    return e.isOnNas == _nas &&
+    return e.isOnServer == _nas &&
         (_category == _Category.series ? isSeries : !isSeries);
   }
 
@@ -384,7 +384,8 @@ class _SeriesDownloadsState extends ConsumerState<_SeriesDownloads> {
         final episodes =
             [
               for (final e in all)
-                if (e.isOnNas == widget.onNas && _showOf(e) == widget.show) e,
+                if (e.isOnServer == widget.onNas && _showOf(e) == widget.show)
+                  e,
             ]..sort((a, b) {
               final season = (a.season ?? 0).compareTo(b.season ?? 0);
               return season != 0
@@ -505,7 +506,7 @@ class _DownloadTile extends ConsumerWidget {
     final sure = await confirm(
       context,
       title: tr('„{0}“ löschen?', [entry.title]),
-      message: entry.isOnNas
+      message: entry.isOnServer
           ? tr('Die Datei wird vom NAS entfernt.')
           : tr('Die Datei wird vom Gerät entfernt.'),
       action: tr('Löschen'),
@@ -564,7 +565,7 @@ class _DownloadTile extends ConsumerWidget {
                                 Icon(
                                   switch (entry.state) {
                                     DownloadState.done =>
-                                      entry.isOnNas
+                                      entry.isOnServer
                                           ? Icons.dns_rounded
                                           : Icons.download_done_rounded,
                                     DownloadState.running =>

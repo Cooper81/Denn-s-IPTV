@@ -3,13 +3,15 @@ import '../../core/l10n/l10n.dart';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/platform/device.dart';
 import '../../core/widgets/choice_dialog.dart';
 import '../../data/recording/recording_manager.dart';
-import '../downloads/download_folder.dart' show askFolderPath, folderFromPicker;
+import '../downloads/download_folder.dart'
+    show askFolderPath, folderFromPicker, pickDeviceFolder;
 import '../nas/nas_folder_dialog.dart';
 import '../nas/nas_providers.dart';
 import 'recording_providers.dart';
@@ -97,6 +99,16 @@ Future<String?> chooseRecordingFolder(
       return tr('Neue Aufnahmen landen wieder im Standard-Ordner.');
     case _Choice.nas:
       return chooseNasRecordTarget(context, ref);
+    case _Choice.pick when Platform.isAndroid:
+      try {
+        final picked = await pickDeviceFolder(ref);
+        if (picked == null) return null;
+        await nas.set(NasRecordTarget(serverId: picked.id, folder: '/'));
+        await folder.set(null);
+        return tr('Neue Aufnahmen landen in {0}.', [picked.name]);
+      } on PlatformException {
+        return tr('Dieser Ordner ist nicht nutzbar.');
+      }
     case _Choice.pick:
       try {
         final uri = await FilePicker.pickDirectory(

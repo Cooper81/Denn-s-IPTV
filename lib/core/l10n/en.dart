@@ -1,5 +1,8 @@
 /// Englische Texte. Der Schlüssel ist der deutsche Text aus dem Code.
 const english = <String, String>{
+  'Der Ordner ist nicht erreichbar.': 'The folder cannot be reached.',
+  'Das Schreiben in den Ordner ist fehlgeschlagen.':
+      'Writing to the folder failed.',
   'Fehler, neuer Versuch folgt': 'Error, retrying soon',
   'Andere Geräte im WLAN können sie 10 Minuten lang holen':
       'Other devices on your Wi-Fi can fetch them for 10 minutes',
