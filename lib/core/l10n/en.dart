@@ -1,5 +1,9 @@
 /// Englische Texte. Der Schlüssel ist der deutsche Text aus dem Code.
 const english = <String, String>{
+  'Die Sicherung ist leer, es gibt nichts einzuspielen.':
+      'The backup is empty, there is nothing to import.',
+  'Dieses Profil hat noch keine Favoriten und Ordner.':
+      'This profile has no favorites or folders yet.',
   'Sollen deine Ordner und Favoriten erhalten bleiben?':
       'Keep your folders and favorites?',
   'Ja, behalten und ergänzen': 'Yes, keep and add',

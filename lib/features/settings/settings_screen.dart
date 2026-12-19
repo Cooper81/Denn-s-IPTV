@@ -494,8 +494,16 @@ Future<void> _restore(
   final ({int favorites, int folders, int missing})? result;
   try {
     var keep = true;
-    if (FavoritesBackup.parse(text) != null &&
-        await ref.hasFavoritesOrFolders()) {
+    final backup = FavoritesBackup.parse(text);
+    // Eine leere Sicherung darf beim Ersetzen nicht alles löschen.
+    if (backup != null && backup.isEmpty) {
+      if (!context.mounted) return;
+      return _say(
+        context,
+        tr('Die Sicherung ist leer, es gibt nichts einzuspielen.'),
+      );
+    }
+    if (backup != null && await ref.hasFavoritesOrFolders()) {
       if (!context.mounted) return;
       final choice = await choose<bool>(
         context,
@@ -607,6 +615,12 @@ List<Widget> _favorites(BuildContext context, WidgetRef ref) {
           shared = false;
         }
         if (!context.mounted) return;
+        if (FavoritesBackup.parse(text)?.isEmpty ?? false) {
+          return _say(
+            context,
+            tr('Dieses Profil hat noch keine Favoriten und Ordner.'),
+          );
+        }
         _say(
           context,
           shared

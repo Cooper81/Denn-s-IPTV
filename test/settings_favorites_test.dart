@@ -192,4 +192,23 @@ void main() {
     ).read();
     expect(folders.map((f) => f.name), ['Neu']);
   });
+
+  testWidgets('Eine leere Sicherung löscht nichts', (tester) async {
+    final clipboard = _Clipboard();
+    final app = await start(tester);
+    clipboard.text = const FavoritesBackup().toText();
+    app.overrides.add(clipboardProvider.overrideWithValue(clipboard));
+    await app.start();
+    await app.waitForCatalog();
+    await app.openSettings('FAVORITEN');
+    await tapAndSettle(tester, 'Aus Zwischenablage einspielen');
+
+    expect(find.textContaining('Die Sicherung ist leer'), findsOneWidget);
+    expect(find.text('Nein, ersetzen'), findsNothing);
+    final folders = await FolderRepository(
+      SettingsRepository(app.db),
+      1,
+    ).read();
+    expect(folders.single.name, 'Sport');
+  });
 }

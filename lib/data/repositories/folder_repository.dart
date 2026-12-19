@@ -350,6 +350,10 @@ class FavoritesBackup {
 
   static const _kinds = [MediaKind.live, MediaKind.movie, MediaKind.series];
 
+  /// Weder Favoriten noch Ordner.
+  bool get isEmpty =>
+      folders.isEmpty && favorites.values.every((ids) => ids.isEmpty);
+
   String toText() => const JsonEncoder.withIndent('  ').convert({
     'app': 'denns-iptv',
     'version': 1,
