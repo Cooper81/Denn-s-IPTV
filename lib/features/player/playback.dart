@@ -25,6 +25,7 @@ class PlaybackRequest {
     this.zap,
     this.adopted,
     this.onProgress,
+    this.onStart,
   });
 
   PlaybackRequest.live(
@@ -158,6 +159,9 @@ class PlaybackRequest {
 
   /// Bekommt die Abspielposition, für Titel außerhalb des Anbieterkatalogs.
   final void Function(Duration position, Duration duration)? onProgress;
+
+  /// Der Player beginnt mit diesem Titel, etwa nach dem Umschalten.
+  final void Function()? onStart;
 }
 
 typedef PlaybackLauncher = Future<void> Function(
@@ -188,21 +192,25 @@ extension PlayChannel on WidgetRef {
     EpgProgram? program,
     List<Channel>? lineup,
     PlayerEngine? adopted,
+    ValueChanged<Channel>? onZap,
   }) async {
     final session = read(sessionProvider).value;
     if (session == null) return;
     await read(playbackLauncherProvider)(
       context,
-      PlaybackRequest.live(
-        session.credentials,
-        channel,
-        program: program,
-        lineup: lineup ?? _lineup(),
-        adopted: adopted,
-        extension:
-            (read(playerSettingsProvider).value ?? const PlayerSettings())
-                .liveFormat
-                .extension,
+      _reportZaps(
+        PlaybackRequest.live(
+          session.credentials,
+          channel,
+          program: program,
+          lineup: lineup ?? _lineup(),
+          adopted: adopted,
+          extension:
+              (read(playerSettingsProvider).value ?? const PlayerSettings())
+                  .liveFormat
+                  .extension,
+        ),
+        onZap,
       ),
     );
   }
@@ -219,4 +227,32 @@ extension PlayChannel on WidgetRef {
       PlaybackRequest.catchUp(session.credentials, channel, program),
     );
   }
+}
+
+/// Meldet jeden Sender, auf den im Player umgeschaltet wird. Gemeldet wird erst
+/// beim Start: Der Player fragt [PlaybackRequest.zap] auch nur zur Probe.
+PlaybackRequest _reportZaps(
+  PlaybackRequest request,
+  ValueChanged<Channel>? onZap,
+) {
+  final zap = request.zap;
+  if (onZap == null || zap == null) return request;
+  final channel = request.channel;
+  return PlaybackRequest(
+    uri: request.uri,
+    title: request.title,
+    subtitle: request.subtitle,
+    isLive: request.isLive,
+    startAt: request.startAt,
+    watched: request.watched,
+    next: request.next,
+    channel: channel,
+    adopted: request.adopted,
+    onProgress: request.onProgress,
+    onStart: channel == null ? null : () => onZap(channel),
+    zap: (step) {
+      final other = zap(step);
+      return other == null ? null : _reportZaps(other, onZap);
+    },
+  );
 }

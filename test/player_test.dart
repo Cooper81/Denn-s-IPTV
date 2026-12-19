@@ -12,6 +12,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'fake_player.dart';
 import 'app_harness.dart';
 
 const _up = LogicalKeyboardKey.arrowUp;
@@ -182,9 +183,16 @@ void main() {
     await app.press(_back);
     expect(_opacity(tester), 0);
     expect(find.byType(PlayerScreen), findsOneWidget);
+    // Zurück in der Liste startet die Vorschau mit einem neuen Player.
+    final preview = FakeEngine();
+    app.engines = (_) => preview;
     await app.press(_back);
     expect(find.byType(PlayerScreen), findsNothing);
     expect(engine.disposed, isTrue);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(milliseconds: 100));
+    // Es läuft der Sender, auf den zuletzt geschaltet wurde.
+    expect(preview.opened.single.path, '/live/anna/geheim/1.ts');
   });
 
   testWidgets('Live: Verbindung wird von selbst wiederhergestellt', (

@@ -109,8 +109,18 @@ void main() {
     expect(app.played.single.isLive, isTrue);
     expect(app.played.single.uri.path, '/live/anna/geheim/2.ts');
 
+    // Zurück in der Liste läuft die Vorschau wieder.
+    final opened = app.engine.opened.length;
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(app.engine.opened, hasLength(opened + 1));
+    expect(app.engine.opened.last.path, '/live/anna/geheim/2.ts');
+    expect(find.text('Nochmal tippen für Vollbild'), findsOneWidget);
+
     // Rechts liegen die Aktionen des Senders, zurück geht es zur selben Zeile.
     await app.press(_right);
+    // Mit laufender Vorschau steht oben das Bild, darunter die Aktionen.
+    if (app.focusedText.isEmpty) await app.press(_down);
     expect(app.focusedText, 'Jetzt aufnehmen');
     await app.press(_down);
     expect(app.focusedText, 'Programm & Archiv');

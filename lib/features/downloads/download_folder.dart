@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../../core/platform/device.dart';
 import '../../core/widgets/choice_dialog.dart';
 import '../../core/widgets/text_dialog.dart';
 import '../../data/download/download_manager.dart';
@@ -30,9 +31,28 @@ Future<Directory> defaultDownloadDirectory() async {
   );
 }
 
-/// Öffentlicher Ordner (Android: Movies), den auch die Galerie findet.
-String? publicMoviesDirectory() =>
-    Platform.isAndroid ? '/storage/emulated/0/Movies/Denns IPTV' : null;
+/// Der Pfad zur Antwort der Ordnerauswahl, `null`, wenn es keiner ist. Android
+/// nennt keinen Pfad, sondern eine Adresse wie
+/// "content://…externalstorage.documents/tree/primary%3AMovies".
+String? folderFromPicker(Uri uri) {
+  if (uri.scheme == 'file' || uri.scheme.isEmpty) return uri.toFilePath();
+  if (uri.host != 'com.android.externalstorage.documents') return null;
+  final segments = uri.pathSegments;
+  final tree = segments.indexOf('tree');
+  if (tree < 0 || tree + 1 >= segments.length) return null;
+  final id = segments[tree + 1];
+  final colon = id.indexOf(':');
+  if (colon < 0) return null;
+  final volume = id.substring(0, colon);
+  final root = switch (volume) {
+    'primary' => '/storage/emulated/0',
+    'home' => '/storage/emulated/0/Documents',
+    // Speicherkarte oder USB-Stick.
+    _ => '/storage/$volume',
+  };
+  final folder = id.substring(colon + 1);
+  return folder.isEmpty ? root : '$root/$folder';
+}
 
 /// Prüft, ob in [path] geschrieben werden kann. Legt den Ordner bei Bedarf an.
 Future<bool> isWritableDirectory(String path) async {
@@ -201,14 +221,17 @@ Future<String?> changeNasFolder(
       : tr('Filme landen jetzt in {0}.', [folder]);
 }
 
-enum _Choice { standard, nas, movies, pick, manual }
+enum _Choice { standard, nas, pick, manual }
 
 /// Dialog zur Wahl des Download-Ordners. Gibt eine Meldung zurück oder `null`.
 Future<String?> chooseDownloadFolder(
   BuildContext context,
   WidgetRef ref,
 ) async {
-  final movies = publicMoviesDirectory();
+  // Am Handy wählt man den Ordner im Dateidialog des Geräts. Fire TV hat
+  // keinen, dort bleibt die Eingabe von Hand.
+  final typed = !Platform.isAndroid || ref.read(isTvProvider);
+  final picked = !Platform.isAndroid || !ref.read(isTvProvider);
   final choice = await choose<_Choice>(
     context,
     title: tr('Download-Ordner'),
@@ -216,9 +239,8 @@ Future<String?> chooseDownloadFolder(
     options: {
       _Choice.standard: tr('Standard (App-Speicher)'),
       _Choice.nas: tr('Auf dem NAS …'),
-      if (movies != null) _Choice.movies: tr('Ordner „Movies“ des Geräts'),
-      if (!Platform.isAndroid) _Choice.pick: tr('Ordner wählen …'),
-      _Choice.manual: tr('Pfad eingeben …'),
+      if (picked) _Choice.pick: tr('Ordner wählen …'),
+      if (typed) _Choice.manual: tr('Pfad eingeben …'),
     },
   );
   if (choice == null || !context.mounted) return null;
@@ -231,17 +253,13 @@ Future<String?> chooseDownloadFolder(
       return tr('Neue Downloads landen wieder im Standard-Ordner.');
     case _Choice.nas:
       return chooseNasDownloadTarget(context, ref);
-    case _Choice.movies:
-      path = movies;
     case _Choice.pick:
       try {
         final uri = await FilePicker.pickDirectory(
           dialogTitle: tr('Download-Ordner wählen'),
         );
         if (uri == null) return null;
-        path = uri.scheme == 'file' || uri.scheme.isEmpty
-            ? uri.toFilePath()
-            : null;
+        path = folderFromPicker(uri);
       } on Object {
         path = null;
       }

@@ -112,6 +112,7 @@ class PlaybackController extends ChangeNotifier {
   }
 
   void _start(PlaybackRequest request, {Duration delay = Duration.zero}) {
+    request.onStart?.call();
     unawaited(_tracker?.save());
     _request = request;
     _next = request.next?.call();

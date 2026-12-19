@@ -6,9 +6,10 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/platform/device.dart';
 import '../../core/widgets/choice_dialog.dart';
 import '../../data/recording/recording_manager.dart';
-import '../downloads/download_folder.dart' show askFolderPath;
+import '../downloads/download_folder.dart' show askFolderPath, folderFromPicker;
 import '../nas/nas_folder_dialog.dart';
 import '../nas/nas_providers.dart';
 import 'recording_providers.dart';
@@ -71,6 +72,9 @@ Future<String?> chooseRecordingFolder(
   BuildContext context,
   WidgetRef ref,
 ) async {
+  // Wie beim Download-Ziel: am Handy der Dateidialog, am Fernseher die Eingabe.
+  final typed = !Platform.isAndroid || ref.read(isTvProvider);
+  final picked = !Platform.isAndroid || !ref.read(isTvProvider);
   final choice = await choose<_Choice>(
     context,
     title: tr('Aufnahme-Ziel'),
@@ -78,8 +82,8 @@ Future<String?> chooseRecordingFolder(
     options: {
       _Choice.standard: tr('Standard (App-Speicher)'),
       _Choice.nas: tr('Auf dem NAS …'),
-      if (!Platform.isAndroid) _Choice.pick: tr('Ordner wählen …'),
-      _Choice.manual: tr('Pfad eingeben …'),
+      if (picked) _Choice.pick: tr('Ordner wählen …'),
+      if (typed) _Choice.manual: tr('Pfad eingeben …'),
     },
   );
   if (choice == null || !context.mounted) return null;
@@ -99,9 +103,7 @@ Future<String?> chooseRecordingFolder(
           dialogTitle: tr('Aufnahme-Ordner wählen'),
         );
         if (uri == null) return null;
-        path = uri.scheme == 'file' || uri.scheme.isEmpty
-            ? uri.toFilePath()
-            : null;
+        path = folderFromPicker(uri);
       } on Object {
         path = null;
       }

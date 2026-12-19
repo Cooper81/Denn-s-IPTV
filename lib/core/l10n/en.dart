@@ -242,7 +242,6 @@ const english = <String, String>{
   'Download-Ordner': 'Download folder',
   'Standard (App-Speicher)': 'Default (app storage)',
   'Auf dem NAS …': 'On the NAS …',
-  'Ordner „Movies“ des Geräts': '“Movies” folder of the device',
   'Ordner wählen …': 'Choose folder …',
   'Pfad eingeben …': 'Enter path …',
   'Neue Downloads landen wieder im Standard-Ordner.':

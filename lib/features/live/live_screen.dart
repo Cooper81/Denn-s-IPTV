@@ -169,6 +169,8 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
   }
 
   void _fullscreen(Channel channel, [EpgProgram? program]) {
+    // Lief eine Vorschau, soll sie nach dem Zurückkehren weiterlaufen.
+    final hadPreview = _previewed != null;
     // Der Player übernimmt die laufende Vorschau samt Verbindung.
     final adopted = _previewed?.streamId == channel.streamId ? _engine : null;
     if (adopted != null) {
@@ -178,9 +180,29 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
     } else {
       _stopPreview();
     }
-    unawaited(
-      ref.playLive(context, channel, program: program, adopted: adopted),
+    unawaited(_watch(channel, program, adopted, resume: hadPreview));
+  }
+
+  Future<void> _watch(
+    Channel channel,
+    EpgProgram? program,
+    PlayerEngine? adopted, {
+    required bool resume,
+  }) async {
+    var watched = channel;
+    await ref.playLive(
+      context,
+      channel,
+      program: program,
+      adopted: adopted,
+      onZap: (other) => watched = other,
     );
+    if (!resume || !mounted) return;
+    // Erst gibt der Player seine Verbindung frei, viele Anbieter erlauben nur
+    // eine.
+    await Future<void>.delayed(const Duration(milliseconds: 700));
+    final visible = mounted && (ModalRoute.of(context)?.isCurrent ?? false);
+    if (visible && _previewed == null) await _preview(watched);
   }
 
   void _rememberColumn() {
