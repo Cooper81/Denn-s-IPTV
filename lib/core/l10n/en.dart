@@ -1,5 +1,6 @@
 /// Englische Texte. Der Schlüssel ist der deutsche Text aus dem Code.
 const english = <String, String>{
+  'Das Einspielen ist fehlgeschlagen.': 'Importing failed.',
   'Der Ordner ist nicht erreichbar.': 'The folder cannot be reached.',
   'Das Schreiben in den Ordner ist fehlgeschlagen.':
       'Writing to the folder failed.',

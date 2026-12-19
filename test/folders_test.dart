@@ -168,6 +168,19 @@ void main() {
       expect(await folders.read(), isEmpty);
     });
 
+    test('Einspielen auf einem Gerät ohne eigene Ordner', () async {
+      final fresh = FolderRepository(SettingsRepository(db), 99);
+      await fresh.merge(const [
+        FavoriteFolder(
+          id: 'a',
+          name: 'Sport',
+          kind: MediaKind.live,
+          entries: {'live:1'},
+        ),
+      ]);
+      expect((await fresh.read()).single.entries, {'live:1'});
+    });
+
     test('Sicherung lässt sich lesen und legt Ordner zusammen', () async {
       final sport = await folders.create('Sport', MediaKind.live);
       await folders.toggle(sport.id, MediaKind.live, 1);

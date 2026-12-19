@@ -490,7 +490,16 @@ Future<void> _restore(
   if (text == null) {
     return _say(context, missing);
   }
-  final result = await ref.restoreBackup(text);
+  final ({int favorites, int folders, int missing})? result;
+  try {
+    result = await ref.restoreBackup(text);
+  } on Object {
+    // Nie stumm scheitern, sonst bleibt „Suche im WLAN …“ die letzte Meldung.
+    if (context.mounted) {
+      _say(context, tr('Das Einspielen ist fehlgeschlagen.'));
+    }
+    return;
+  }
   if (!context.mounted) return;
   _say(
     context,

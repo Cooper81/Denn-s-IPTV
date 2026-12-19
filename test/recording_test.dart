@@ -209,7 +209,9 @@ void main() {
     stallAfter = const Duration(milliseconds: 150);
     await record(const Duration(milliseconds: 1200));
     await until(() => first()!.state == RecordingState.done);
-    expect(requests, 2);
+    // Auch die neue Verbindung verstummt wieder: Auf langsamen Rechnern passt
+    // noch eine dritte in die Aufnahmezeit.
+    expect(requests, greaterThanOrEqualTo(2));
     expect(first()!.bytes, greaterThan(15000));
   });
 

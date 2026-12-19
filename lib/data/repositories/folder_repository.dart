@@ -278,7 +278,8 @@ class FolderRepository {
 
   /// Fügt Ordner aus einer Sicherung hinzu. Gleichnamige werden zusammengelegt.
   Future<void> merge(List<FavoriteFolder> imported) async {
-    final folders = await read();
+    // Kopie: Ohne gespeicherte Ordner ist die gelesene Liste unveränderlich.
+    final folders = [...await read()];
     for (final item in imported) {
       final index = folders.indexWhere(
         (f) => f.name == item.name && f.kind == item.kind,
