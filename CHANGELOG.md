@@ -2,6 +2,11 @@
 
 Jeder Abschnitt heißt wie die Version. Der Text daraus erscheint im Update-Fenster und auf der Release-Seite.
 
+## 1.5.11
+
+- Favoriten einspielen: Eine leere Sicherung wird abgelehnt und kann beim Ersetzen nichts mehr löschen
+- Beim Kopieren meldet die App, wenn das Profil noch keine Favoriten und Ordner hat
+
 ## 1.5.10
 
 - Die installierte Version steht jetzt auf der Startseite unter dem Logo
