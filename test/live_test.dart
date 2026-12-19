@@ -90,16 +90,17 @@ void main() {
     expect(app.played, isEmpty);
     expect(app.engine.opened.single.path, '/live/anna/geheim/2.ts');
     expect(find.text('Nochmal tippen für Vollbild'), findsOneWidget);
-    // Die Kurzinfo bleibt beim laufenden Sender, auch wenn man weitergeht.
+    // Am Fernseher folgt die Kurzinfo dem Fokus, die Vorschau läuft weiter.
     await app.press(_down);
     expect(app.focusedText, contains('Sender 3'));
     expect(
       find.descendant(
         of: find.byType(LiveDetails),
-        matching: find.text('Sender 2'),
+        matching: find.text('Sender 3'),
       ),
       findsOneWidget,
     );
+    expect(app.engine.opened, hasLength(1));
     await app.press(_up);
     await app.press(_ok);
     expect(app.engine.disposed, isFalse, reason: 'geht an den Player');
@@ -154,6 +155,20 @@ void main() {
     await app.press(_ok);
     await app.waitFor(find.text('Sender 2'));
     expect(find.text('Sender 1'), findsNothing);
+  });
+
+  testWidgets('Ohne Fernseher bleibt die Kurzinfo beim laufenden Sender', (
+    tester,
+  ) async {
+    final app = await _start(tester);
+    await _openLive(app);
+    String info() =>
+        tester.widget<LiveDetails>(find.byType(LiveDetails)).channel.name;
+    await tester.tap(find.text('Sender 2'));
+    await tester.pump(const Duration(milliseconds: 400));
+    await app.press(_down);
+    expect(app.focusedText, contains('Sender 3'));
+    expect(info(), 'Sender 2');
   });
 
   testWidgets('Fernseher: nach oben zu Multiview und Suche und zurück', (

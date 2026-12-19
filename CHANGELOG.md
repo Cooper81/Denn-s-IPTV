@@ -2,6 +2,10 @@
 
 Jeder Abschnitt heißt wie die Version. Der Text daraus erscheint im Update-Fenster und auf der Release-Seite.
 
+## 1.5.12
+
+- Fernseher: Die Info unter der Minivorschau folgt wieder dem angewählten Sender, die Vorschau läuft weiter
+
 ## 1.5.11
 
 - Favoriten einspielen: Eine leere Sicherung wird abgelehnt und kann beim Ersetzen nichts mehr löschen

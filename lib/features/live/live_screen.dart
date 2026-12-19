@@ -315,14 +315,17 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
                       up: _header,
                       child: ValueListenableBuilder(
                         valueListenable: _highlighted,
-                        // Läuft die Vorschau, gehören die Angaben zum
-                        // laufenden Sender, auch wenn der Zeiger oder Fokus
-                        // inzwischen auf einem anderen steht.
+                        // Am Fernseher folgen die Angaben dem Fokus, so sieht
+                        // man beim Zappen, was anderswo läuft. Sonst gehören
+                        // sie während der Vorschau zum laufenden Sender.
                         builder: (context, highlighted, _) =>
-                            (_previewed ?? highlighted) == null
+                            (isTv ? highlighted : _previewed ?? highlighted) ==
+                                null
                             ? const SizedBox()
                             : LiveDetails(
-                                channel: (_previewed ?? highlighted)!,
+                                channel: (isTv
+                                    ? highlighted
+                                    : _previewed ?? highlighted)!,
                                 engine: _engine,
                                 previewed: _previewed,
                                 showActions: isTv,
