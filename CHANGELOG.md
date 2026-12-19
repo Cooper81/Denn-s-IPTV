@@ -2,6 +2,10 @@
 
 Jeder Abschnitt heißt wie die Version. Der Text daraus erscheint im Update-Fenster und auf der Release-Seite.
 
+## 1.5.9
+
+- Fire TV Stick: Bei defekten Sendern bleibt die App besser bedienbar
+
 ## 1.5.8
 
 - Favoriten einspielen: Auf Geräten, die noch keinen eigenen Ordner hatten (etwa nach einer neuen Installation), brach das Einspielen ab. Jetzt kommen Ordner und Favoriten an
