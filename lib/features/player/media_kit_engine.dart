@@ -29,7 +29,7 @@ class MediaKitEngine extends PlayerEngine {
       _player.stream.duration.listen((value) => duration.value = value),
       _player.stream.buffer.listen((value) => buffered.value = value),
       _player.stream.buffering.listen((value) => buffering.value = value),
-      _player.stream.tracks.listen((_) => unawaited(_readTracks())),
+      _player.stream.tracks.listen((_) => _tracksSoon()),
       _player.stream.completed.listen((completed) {
         if (completed) onCompleted?.call();
       }),
@@ -56,6 +56,19 @@ class MediaKitEngine extends PlayerEngine {
   /// Zählt die geöffneten Streams, damit späte Meldungen nicht dem falschen
   /// zugeordnet werden.
   int _opened = 0;
+
+  /// Ein defekter Sender meldet Fehler und Spurwechsel in rascher Folge. Jede
+  /// Nachfrage bei libmpv hält die Oberfläche an, deshalb wird gebündelt.
+  bool _checkingFailure = false;
+  Timer? _tracksTimer;
+
+  void _tracksSoon() {
+    if (_disposed || (_tracksTimer?.isActive ?? false)) return;
+    _tracksTimer = Timer(
+      const Duration(milliseconds: 400),
+      () => unawaited(_readTracks()),
+    );
+  }
 
   NativePlayer get _native => _player.platform! as NativePlayer;
 
@@ -114,12 +127,18 @@ class MediaKitEngine extends PlayerEngine {
   /// libmpv meldet auch harmlose Fehler, die Wiedergabe läuft dann weiter. Nur
   /// wenn nichts mehr geladen ist, war der Fehler endgültig.
   Future<void> _checkFailure() async {
-    final opened = _opened;
-    await Future<void>.delayed(const Duration(milliseconds: 300));
-    if (_disposed || opened != _opened) return;
-    final idle = await _native.getProperty('idle-active');
-    if (_disposed || opened != _opened) return;
-    if (idle == 'yes') onFailed?.call();
+    if (_checkingFailure) return;
+    _checkingFailure = true;
+    try {
+      final opened = _opened;
+      await Future<void>.delayed(const Duration(seconds: 1));
+      if (_disposed || opened != _opened) return;
+      final idle = await _native.getProperty('idle-active');
+      if (_disposed || opened != _opened) return;
+      if (idle == 'yes') onFailed?.call();
+    } finally {
+      _checkingFailure = false;
+    }
   }
 
   Future<void> _readTracks() async {
@@ -213,6 +232,7 @@ class MediaKitEngine extends PlayerEngine {
   @override
   Future<void> dispose() async {
     _disposed = true;
+    _tracksTimer?.cancel();
     for (final subscription in _subscriptions) {
       unawaited(subscription.cancel());
     }
