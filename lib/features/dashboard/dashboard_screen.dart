@@ -28,6 +28,7 @@ import '../epg/guide_screen.dart';
 import '../live/live_screen.dart';
 import '../nas/nas_library.dart';
 import '../search/search_screen.dart';
+import '../settings/about_screen.dart' show appVersionProvider;
 import '../settings/settings_screen.dart';
 import '../update/update_dialog.dart';
 import '../vod/vod_screen.dart';
@@ -155,11 +156,25 @@ class _Header extends ConsumerWidget {
         Expanded(
           child: Align(
             alignment: Alignment.centerLeft,
-            child: AppLogo(
-              // Auf kleinen Bildschirmen brauchen die Kacheln den Platz.
-              size: width >= 600 && MediaQuery.sizeOf(context).height >= 500
-                  ? 96
-                  : 64,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AppLogo(
+                  // Auf kleinen Bildschirmen brauchen die Kacheln den Platz.
+                  size: width >= 600 && MediaQuery.sizeOf(context).height >= 500
+                      ? 96
+                      : 64,
+                ),
+                // Welche Version installiert ist, sieht man gleich hier.
+                if (ref.watch(appVersionProvider).value case final version?)
+                  Text(
+                    tr('Version {0}', [version]),
+                    style: const TextStyle(
+                      color: AppColors.textMuted,
+                      fontSize: 11,
+                    ),
+                  ),
+              ],
             ),
           ),
         ),
