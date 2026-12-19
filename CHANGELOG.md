@@ -6,7 +6,7 @@ Jeder Abschnitt heißt wie die Version. Der Text daraus erscheint im Update-Fens
 
 - Die Minivorschau läuft weiter, wenn du aus dem Vollbild oder der großen Ansicht zur Senderliste zurückkommst
 - Windows: Die App merkt sich Bildschirm, Größe und Maximierung und öffnet sich beim nächsten Start wieder dort
-- Android-Handy: Downloads und Aufnahmen lassen sich in jeden Ordner speichern, den du in der Ordnerauswahl antippst, ohne zusätzliche Berechtigung
+- Android-Handy: Downloads und Aufnahmen lassen sich in jeden Ordner speichern, den du in der Ordnerauswahl antippst. Android fragt dabei nach der Erlaubnis für genau diesen Ordner, den Zugriff auf alle Dateien braucht die App nicht
 - Android-Handy: „Pfad eingeben“ und der Ordner „Movies“ sind durch die Ordnerauswahl ersetzt (am Fernseher bleibt die Eingabe)
 
 ## 1.5.6
