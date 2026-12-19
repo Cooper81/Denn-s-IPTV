@@ -276,7 +276,9 @@ class FolderRepository {
     await setFavoriteOrder(kind, order);
   }
 
-  /// Fügt Ordner aus einer Sicherung hinzu. Gleichnamige werden zusammengelegt.
+  /// Übernimmt Ordner aus einer Sicherung. Ein gleichnamiger Ordner bekommt
+  /// genau ihren Inhalt und ihre Reihenfolge, damit auch Entferntes ankommt.
+  /// Weitere Ordner bleiben.
   Future<void> merge(List<FavoriteFolder> imported) async {
     // Kopie: Ohne gespeicherte Ordner ist die gelesene Liste unveränderlich.
     final folders = [...await read()];
@@ -296,7 +298,8 @@ class FolderRepository {
         );
       } else {
         folders[index] = folders[index].copyWith(
-          entries: {...folders[index].entries, ...item.entries},
+          entries: item.entries,
+          custom: item.custom,
         );
       }
     }

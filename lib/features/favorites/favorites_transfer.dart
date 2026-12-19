@@ -151,7 +151,8 @@ extension FavoritesTransfer on WidgetRef {
     }
   }
 
-  /// Spielt eine Sicherung ein, ohne Vorhandenes zu löschen. Zugeordnet wird
+  /// Spielt eine Sicherung ein. Favoriten kommen hinzu, gleichnamige Ordner
+  /// bekommen den Stand der Sicherung. Zugeordnet wird
   /// über den Namen, damit es auch bei einem anderen Anbieter passt. Liefert die
   /// Anzahl der Favoriten und Ordner und die nicht gefundenen Einträge, `null`
   /// bei fremdem Text.
@@ -187,7 +188,7 @@ extension FavoritesTransfer on WidgetRef {
         await read(folderRepositoryProvider)?.setFavoriteOrder(key, restored);
       }
     }
-    final folders = [
+    final resolved = [
       for (final folder in backup.folders)
         folder.copyWith(
           entries: {
@@ -200,6 +201,21 @@ extension FavoritesTransfer on WidgetRef {
                       FavoriteFolder.key(kind, found),
           },
         ),
+    ];
+    // Fand sich hier keiner der Sender eines Ordners, etwa vor dem Laden der
+    // Liste oder bei einem anderen Anbieter, bleibt ein vorhandener, wie er ist.
+    final existing = {
+      for (final f
+          in await read(folderRepositoryProvider)?.read() ??
+              const <FavoriteFolder>[])
+        (f.kind, f.name),
+    };
+    final folders = [
+      for (final (index, folder) in resolved.indexed)
+        if (folder.entries.isNotEmpty ||
+            backup.folders[index].entries.isEmpty ||
+            !existing.contains((folder.kind, folder.name)))
+          folder,
     ];
     await read(foldersProvider.notifier).mutate((r) => r.merge(folders));
     return (favorites: count, folders: folders.length, missing: missing.length);

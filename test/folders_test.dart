@@ -197,11 +197,14 @@ void main() {
       expect(backup.favorites[MediaKind.movie], isEmpty);
       expect(backup.folders.single.name, 'Sport');
 
-      // Einspielen in dasselbe Profil fügt nichts doppelt hinzu.
+      // Der gleichnamige Ordner bekommt den Stand der Sicherung, weitere
+      // Ordner bleiben.
       await folders.toggle(sport.id, MediaKind.live, 3);
+      await folders.create('Kinder', MediaKind.live);
       await folders.merge(backup.folders);
-      final read = (await folders.read()).single;
-      expect(read.idsOf(MediaKind.live), unorderedEquals([1, 3]));
+      final read = await folders.read();
+      expect(read.map((f) => f.name), ['Sport', 'Kinder']);
+      expect(read.first.idsOf(MediaKind.live), [1]);
 
       expect(FavoritesBackup.parse('keine Sicherung'), isNull);
       expect(FavoritesBackup.parse('{"app": "anderes"}'), isNull);
