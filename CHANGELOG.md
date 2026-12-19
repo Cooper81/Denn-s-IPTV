@@ -4,7 +4,7 @@ Jeder Abschnitt heißt wie die Version. Der Text daraus erscheint im Update-Fens
 
 ## 1.5.9
 
-- Favoriten einspielen: Ein gleichnamiger Ordner übernimmt jetzt genau den Stand des anderen Geräts, auch entfernte Sender und die Reihenfolge
+- Favoriten einspielen: Die App fragt jetzt, ob deine Ordner und Favoriten erhalten bleiben oder durch den Stand des freigebenden Geräts ersetzt werden
 - Fire TV Stick: Bei defekten Sendern bleibt die App besser bedienbar
 
 ## 1.5.8

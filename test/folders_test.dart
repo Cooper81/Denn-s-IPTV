@@ -197,14 +197,19 @@ void main() {
       expect(backup.favorites[MediaKind.movie], isEmpty);
       expect(backup.folders.single.name, 'Sport');
 
-      // Der gleichnamige Ordner bekommt den Stand der Sicherung, weitere
-      // Ordner bleiben.
+      // Behalten: Nichts geht verloren und nichts kommt doppelt.
       await folders.toggle(sport.id, MediaKind.live, 3);
       await folders.create('Kinder', MediaKind.live);
       await folders.merge(backup.folders);
-      final read = await folders.read();
+      var read = await folders.read();
       expect(read.map((f) => f.name), ['Sport', 'Kinder']);
-      expect(read.first.idsOf(MediaKind.live), [1]);
+      expect(read.first.idsOf(MediaKind.live), unorderedEquals([1, 3]));
+
+      // Ersetzen: genau der Stand der Sicherung.
+      await folders.replaceAll(backup.folders);
+      read = await folders.read();
+      expect(read.single.name, 'Sport');
+      expect(read.single.idsOf(MediaKind.live), [1]);
 
       expect(FavoritesBackup.parse('keine Sicherung'), isNull);
       expect(FavoritesBackup.parse('{"app": "anderes"}'), isNull);

@@ -14,6 +14,7 @@ import '../../core/widgets/focus_card.dart';
 import '../../data/catalog_sync_controller.dart';
 import '../../data/database/app_database.dart';
 import '../../data/providers.dart';
+import '../../data/repositories/folder_repository.dart';
 import '../auth/account_status.dart';
 import '../auth/profiles_screen.dart';
 import '../catalog/catalog_providers.dart';
@@ -492,7 +493,24 @@ Future<void> _restore(
   }
   final ({int favorites, int folders, int missing})? result;
   try {
-    result = await ref.restoreBackup(text);
+    var keep = true;
+    if (FavoritesBackup.parse(text) != null &&
+        await ref.hasFavoritesOrFolders()) {
+      if (!context.mounted) return;
+      final choice = await choose<bool>(
+        context,
+        title: tr('Sollen deine Ordner und Favoriten erhalten bleiben?'),
+        selected: true,
+        options: {
+          true: tr('Ja, behalten und ergänzen'),
+          false: tr('Nein, ersetzen'),
+        },
+      );
+      // Zurück bricht das Einspielen ab.
+      if (choice == null || !context.mounted) return;
+      keep = choice;
+    }
+    result = await ref.restoreBackup(text, keep: keep);
   } on Object {
     // Nie stumm scheitern, sonst bleibt „Suche im WLAN …“ die letzte Meldung.
     if (context.mounted) {

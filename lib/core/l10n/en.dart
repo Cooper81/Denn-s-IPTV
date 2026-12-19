@@ -1,5 +1,9 @@
 /// Englische Texte. Der Schlüssel ist der deutsche Text aus dem Code.
 const english = <String, String>{
+  'Sollen deine Ordner und Favoriten erhalten bleiben?':
+      'Keep your folders and favorites?',
+  'Ja, behalten und ergänzen': 'Yes, keep and add',
+  'Nein, ersetzen': 'No, replace',
   'Das Einspielen ist fehlgeschlagen.': 'Importing failed.',
   'Der Ordner ist nicht erreichbar.': 'The folder cannot be reached.',
   'Das Schreiben in den Ordner ist fehlgeschlagen.':

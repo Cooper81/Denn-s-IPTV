@@ -72,11 +72,13 @@ void main() {
     // Das Kopieren gibt die Sicherung auch im WLAN frei.
     expect(app.lan.shared, clipboard.text);
     await tapAndSettle(tester, 'Aus Zwischenablage einspielen');
+    await tapAndSettle(tester, 'Ja, behalten und ergänzen');
     expect(find.textContaining('Ordner eingespielt'), findsOneWidget);
 
     // Auf einem anderen Gerät ist die eigene Zwischenablage leer.
     clipboard.text = null;
     await tapAndSettle(tester, 'Aus Zwischenablage einspielen');
+    await tapAndSettle(tester, 'Ja, behalten und ergänzen');
     expect(find.textContaining('Ordner eingespielt'), findsOneWidget);
 
     await tapAndSettle(tester, 'In Datei sichern');
@@ -84,6 +86,7 @@ void main() {
     expect(find.text('Favoriten gesichert.'), findsOneWidget);
 
     await tapAndSettle(tester, 'Aus Datei einspielen');
+    await tapAndSettle(tester, 'Ja, behalten und ergänzen');
     expect(find.textContaining('Ordner eingespielt'), findsOneWidget);
 
     await tapAndSettle(tester, 'Live-TV-Ordner');
@@ -150,6 +153,7 @@ void main() {
     await app.waitForCatalog();
     await app.openSettings('FAVORITEN');
     await tapAndSettle(tester, 'Aus Zwischenablage einspielen');
+    await tapAndSettle(tester, 'Ja, behalten und ergänzen');
 
     expect(
       find.textContaining('1 Einträge gibt es hier nicht'),
@@ -164,5 +168,28 @@ void main() {
     expect(imported.custom, isTrue);
     final favorites = await app.db.select(app.db.favorites).get();
     expect(favorites.map((f) => f.itemId), unorderedEquals([500, 501]));
+  });
+
+  testWidgets('Ersetzen übernimmt genau den Stand der Sicherung', (
+    tester,
+  ) async {
+    final clipboard = _Clipboard();
+    final app = await start(tester);
+    clipboard.text = const FavoritesBackup(
+      favorites: {MediaKind.live: []},
+      folders: [FavoriteFolder(id: 'x', name: 'Neu', kind: MediaKind.live)],
+    ).toText();
+    app.overrides.add(clipboardProvider.overrideWithValue(clipboard));
+    await app.start();
+    await app.waitForCatalog();
+    await app.openSettings('FAVORITEN');
+    await tapAndSettle(tester, 'Aus Zwischenablage einspielen');
+    await tapAndSettle(tester, 'Nein, ersetzen');
+
+    final folders = await FolderRepository(
+      SettingsRepository(app.db),
+      1,
+    ).read();
+    expect(folders.map((f) => f.name), ['Neu']);
   });
 }

@@ -151,14 +151,25 @@ extension FavoritesTransfer on WidgetRef {
     }
   }
 
-  /// Spielt eine Sicherung ein. Favoriten kommen hinzu, gleichnamige Ordner
-  /// bekommen den Stand der Sicherung. Zugeordnet wird
-  /// über den Namen, damit es auch bei einem anderen Anbieter passt. Liefert die
+  /// Ob es etwas gibt, das beim Einspielen verloren gehen könnte.
+  Future<bool> hasFavoritesOrFolders() async {
+    final session = read(currentSessionProvider);
+    for (final kind in FavoriteFolder.kinds) {
+      final ids = await session?.userData.favoriteIds(kind);
+      if (ids != null && ids.isNotEmpty) return true;
+    }
+    final folders = await read(folderRepositoryProvider)?.read();
+    return folders != null && folders.isNotEmpty;
+  }
+
+  /// Spielt eine Sicherung ein. Mit [keep] kommt sie zum Vorhandenen hinzu,
+  /// sonst ersetzt sie Favoriten und Ordner. Zugeordnet wird über den Namen, damit es auch bei einem anderen Anbieter passt. Liefert die
   /// Anzahl der Favoriten und Ordner und die nicht gefundenen Einträge, `null`
   /// bei fremdem Text.
   Future<({int favorites, int folders, int missing})?> restoreBackup(
-    String text,
-  ) async {
+    String text, {
+    bool keep = true,
+  }) async {
     final backup = FavoritesBackup.parse(text);
     final session = read(currentSessionProvider);
     if (backup == null || session == null) return null;
@@ -184,8 +195,19 @@ extension FavoritesTransfer on WidgetRef {
         restored.add(found);
         count++;
       }
+      // Gibt es hier keinen der Favoriten, bleibt alles, wie es ist.
+      final replaced = !keep && (restored.isNotEmpty || value.isEmpty);
+      if (replaced) {
+        for (final id in await session.userData.favoriteIds(key)) {
+          if (!restored.contains(id)) {
+            await session.userData.setFavorite(key, id, favorite: false);
+          }
+        }
+      }
       if (backup.ordered.contains(key)) {
         await read(folderRepositoryProvider)?.setFavoriteOrder(key, restored);
+      } else if (replaced) {
+        await read(folderRepositoryProvider)?.setFavoriteOrder(key, const []);
       }
     }
     final resolved = [
@@ -202,22 +224,29 @@ extension FavoritesTransfer on WidgetRef {
           },
         ),
     ];
-    // Fand sich hier keiner der Sender eines Ordners, etwa vor dem Laden der
-    // Liste oder bei einem anderen Anbieter, bleibt ein vorhandener, wie er ist.
-    final existing = {
-      for (final f
-          in await read(folderRepositoryProvider)?.read() ??
-              const <FavoriteFolder>[])
-        (f.kind, f.name),
-    };
-    final folders = [
-      for (final (index, folder) in resolved.indexed)
-        if (folder.entries.isNotEmpty ||
-            backup.folders[index].entries.isEmpty ||
-            !existing.contains((folder.kind, folder.name)))
-          folder,
-    ];
-    await read(foldersProvider.notifier).mutate((r) => r.merge(folders));
-    return (favorites: count, folders: folders.length, missing: missing.length);
+    if (keep) {
+      await read(foldersProvider.notifier).mutate((r) => r.merge(resolved));
+    } else {
+      // Fand sich hier keiner der Sender eines Ordners, etwa vor dem Laden der
+      // Liste, bleibt ein vorhandener mit diesem Namen, wie er ist.
+      final existing = {
+        for (final f
+            in await read(folderRepositoryProvider)?.read() ??
+                const <FavoriteFolder>[])
+          (f.kind, f.name): f,
+      };
+      final folders = [
+        for (final (index, folder) in resolved.indexed)
+          folder.entries.isEmpty && backup.folders[index].entries.isNotEmpty
+              ? existing[(folder.kind, folder.name)] ?? folder
+              : folder,
+      ];
+      await read(foldersProvider.notifier).mutate((r) => r.replaceAll(folders));
+    }
+    return (
+      favorites: count,
+      folders: resolved.length,
+      missing: missing.length,
+    );
   }
 }
