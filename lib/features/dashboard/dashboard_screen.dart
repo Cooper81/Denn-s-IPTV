@@ -167,11 +167,17 @@ class _Header extends ConsumerWidget {
                 ),
                 // Welche Version installiert ist, sieht man gleich hier.
                 if (ref.watch(appVersionProvider).value case final version?)
-                  Text(
-                    tr('Version {0}', [version]),
-                    style: const TextStyle(
-                      color: AppColors.textMuted,
-                      fontSize: 11,
+                  // Immer einzeilig: Umbrochen würde die Kopfzeile höher,
+                  // etwa am schmalen Linux-Bildschirm mit Beenden-Knopf.
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      tr('Version {0}', [version]),
+                      maxLines: 1,
+                      style: const TextStyle(
+                        color: AppColors.textMuted,
+                        fontSize: 11,
+                      ),
                     ),
                   ),
               ],
