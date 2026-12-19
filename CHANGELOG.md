@@ -2,6 +2,10 @@
 
 Jeder Abschnitt heißt wie die Version. Der Text daraus erscheint im Update-Fenster und auf der Release-Seite.
 
+## 1.5.10
+
+- Die installierte Version steht jetzt auf der Startseite unter dem Logo
+
 ## 1.5.9
 
 - Favoriten einspielen: Die App fragt jetzt, ob deine Ordner und Favoriten erhalten bleiben oder durch den Stand des freigebenden Geräts ersetzt werden
