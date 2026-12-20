@@ -4,6 +4,7 @@ Jeder Abschnitt heißt wie die Version. Der Text daraus erscheint im Update-Fens
 
 ## 1.5.13
 
+- Downloads bringen die Beschreibung mit; „Meine Videos“ zeigt sie vor der Wiedergabe
 - „Meine Videos“ erscheint nur, solange das NAS erreichbar ist
 - Folgen in „Meine Videos“ zeigen Nummer und Name
 

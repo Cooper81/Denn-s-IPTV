@@ -1,7 +1,7 @@
 import 'dart:io';
 
-import 'package:denns_iptv/core/widgets/app_button.dart';
 import 'package:denns_iptv/core/widgets/focus_card.dart';
+import 'package:denns_iptv/core/widgets/app_button.dart';
 import 'package:denns_iptv/core/widgets/network_picture.dart';
 import 'package:denns_iptv/data/nas/nas_client.dart';
 import 'package:denns_iptv/data/nas/nas_proxy.dart';
@@ -30,6 +30,10 @@ class _Parts extends _Nas {
 
 class _Nas implements NasClient {
   static bool offline = false;
+  static final texts = <String, String>{};
+
+  @override
+  Future<int?> sizeOrNull(String path) async => texts[path]?.length;
 
   @override
   Future<void> deleteEmptyFolder(String path) async {}
@@ -98,8 +102,9 @@ class _Nas implements NasClient {
   Future<int> sizeOf(String path) async => 1000;
 
   @override
-  Stream<Uint8List> read(String path, int start, int end) =>
-      const Stream.empty();
+  Stream<Uint8List> read(String path, int start, int end) => texts[path] == null
+      ? const Stream.empty()
+      : Stream.value(Uint8List.fromList(texts[path]!.codeUnits));
 
   @override
   Future<void> close() async {}
@@ -201,6 +206,30 @@ void main() {
     _Nas.offline = true;
     await nextCheck();
     expect(find.text('MEINE VIDEOS'), findsNothing);
+  });
+
+  testWidgets('Eine Beschreibung kommt vor der Wiedergabe', (tester) async {
+    _Nas.texts['/Medien/Filme/Der.Leuchtturm.2019.1080p.nfo'] =
+        '<movie><plot>Ein Turm am Meer.</plot><genre>Drama</genre></movie>';
+    addTearDown(_Nas.texts.clear);
+    final app = await _start(tester);
+    await app.waitFor(find.text('MEINE VIDEOS'));
+    await tester.tap(find.text('MEINE VIDEOS'));
+    await app.waitFor(find.text('Der Leuchtturm (2019)'));
+    await tester.tap(
+      find.ancestor(
+        of: find.text('Der Leuchtturm (2019)'),
+        matching: find.byType(FocusCard),
+      ),
+    );
+    await app.waitFor(find.text('Ein Turm am Meer.'));
+    expect(app.played, isEmpty);
+    await tester.tap(find.text('Abspielen'));
+    for (var i = 0; i < 20 && app.played.isEmpty; i++) {
+      await app.complete(Future<void>.value());
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(app.played, hasLength(1));
   });
 
   testWidgets('Ohne Videoordner gibt es keine vierte Kachel', (tester) async {

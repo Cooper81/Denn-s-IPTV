@@ -7,6 +7,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/cover/cover_lookup.dart';
 import '../../data/database/app_database.dart';
 import '../../data/download/download_manager.dart';
+import '../../data/xtream/xtream_models.dart';
+import '../../data/xtream/xtream_credentials.dart';
+import '../../data/xtream/xtream_client.dart';
+import '../../data/download/nfo.dart';
 import '../../data/download/size_lookup.dart';
 import '../../data/providers.dart';
 import '../../data/repositories/user_data_repository.dart';
@@ -84,6 +88,69 @@ class DownloadConnections extends AsyncNotifier<int> {
 }
 
 /// Der Download-Verwalter des aktiven Profils.
+/// Holt die Beschreibungen beim Anbieter, je Serie nur einmal.
+Future<({String? video, String? show})> Function(DownloadEntry) _describer(
+  XtreamCredentials credentials,
+) {
+  final series = <int, Future<XtreamSeriesDetails>>{};
+  Future<T> ask<T>(Future<T> Function(XtreamClient client) request) async {
+    final client = XtreamClient(credentials);
+    try {
+      return await request(client);
+    } finally {
+      client.close();
+    }
+  }
+
+  Nfo about(XtreamInfo info, String title) => Nfo(
+    title: title,
+    plot: info.plot,
+    genre: info.genre,
+    released: info.releaseDate,
+    rating: info.rating,
+    cast: info.cast,
+    director: info.director,
+  );
+
+  return (entry) async {
+    if (entry.kind == MediaKind.movie && entry.seriesId == null) {
+      final json = await ask((c) => c.movieInfo(entry.itemId));
+      final nfo = about(XtreamMovieDetails.fromJson(json).info, entry.title);
+      return (video: nfo.isEmpty ? null : nfo.toXml('movie'), show: null);
+    }
+    final id = entry.seriesId;
+    if (id == null) return (video: null, show: null);
+    final XtreamSeriesDetails details;
+    try {
+      details = await series.putIfAbsent(
+        id,
+        () async =>
+            XtreamSeriesDetails.fromJson(await ask((c) => c.seriesInfo(id))),
+      );
+    } on Object {
+      series.remove(id);
+      rethrow;
+    }
+    final show = about(details.info, entry.title);
+    final episode = details.seasons
+        .expand((s) => s.episodes)
+        .where((e) => e.id == entry.itemId)
+        .firstOrNull;
+    final plot = episode?.plot;
+    return (
+      video: episode == null || plot == null
+          ? null
+          : Nfo(
+              title: episode.title,
+              plot: plot,
+              season: episode.season,
+              episode: episode.number,
+            ).toXml('episodedetails'),
+      show: show.isEmpty ? null : show.toXml('tvshow'),
+    );
+  };
+}
+
 final downloadManagerProvider = Provider<DownloadManager?>((ref) {
   final session = ref.watch(currentSessionProvider);
   if (session == null) return null;
@@ -98,6 +165,7 @@ final downloadManagerProvider = Provider<DownloadManager?>((ref) {
     resolveUri: (entry) => entry.kind == MediaKind.movie
         ? session.credentials.movieUri(entry.itemId, entry.extension)
         : session.credentials.episodeUri(entry.itemId, entry.extension),
+    describe: _describer(session.credentials),
   );
   unawaited(manager.load().then((_) => manager.pruneMissing()));
   ref.onDispose(manager.dispose);

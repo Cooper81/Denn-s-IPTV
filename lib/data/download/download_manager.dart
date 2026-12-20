@@ -246,6 +246,7 @@ class DownloadManager {
     this.retryDelay = const Duration(minutes: 1),
     Dio? dio,
     this.forgetNas,
+    this.describe,
   }) : _dio =
            dio ??
            // Kommt nichts mehr, soll der Download scheitern und neu beginnen
@@ -283,6 +284,11 @@ class DownloadManager {
   /// Verwirft die Verbindung zu einem NAS nach einem Fehler, der nächste
   /// Versuch baut eine neue auf.
   final void Function(int serverId)? forgetNas;
+
+  /// Beschreibung zu einem Titel als .nfo: die des Videos und bei Folgen die
+  /// der Serie.
+  final Future<({String? video, String? show})> Function(DownloadEntry entry)?
+  describe;
   final Dio _dio;
 
   static const maxRetries = 30;
@@ -580,6 +586,8 @@ class DownloadManager {
           final path = '${image.stem}.${_imageType(image.url)}';
           if (await client.sizeOrNull(path) != null) await client.delete(path);
         }
+        final about = _nfoPath(entry.nasPath!);
+        if (await client.sizeOrNull(about) != null) await client.delete(about);
         await _removeNasFolders(client, entry);
       } on Object {
         // Das NAS ist nicht erreichbar: der Eintrag ist trotzdem weg.
@@ -622,7 +630,10 @@ class DownloadManager {
       if (series && level == levels - 1) {
         if (others) return;
         final left = await client.list(folder);
-        final posters = {for (final type in _imageTypes) 'poster.$type'};
+        final posters = {
+          for (final type in _imageTypes) 'poster.$type',
+          'tvshow.nfo',
+        };
         if (left.every(
           (e) => !e.isDirectory && posters.contains(e.name.toLowerCase()),
         )) {
@@ -699,7 +710,7 @@ class DownloadManager {
           ? entry.nasPath!
           : (await fileOf(entry)).path.replaceAll('\\', '/');
       final images = _images(entry, video);
-      if (images.isEmpty) return;
+      await _saveDescriptions(entry, client, video);
       // Die Bilder kommen vor dem Video, die Ordner fehlen dann noch.
       for (final image in images) {
         try {
@@ -745,6 +756,50 @@ class DownloadManager {
     }
   }
 
+  /// „…/Film [1].mkv“ wird „…/Film [1].nfo“.
+  static String _nfoPath(String video) =>
+      '${video.substring(0, video.lastIndexOf('.'))}.nfo';
+
+  static String _showNfoPath(String video) {
+    final folder = video.substring(0, video.lastIndexOf('/') + 1);
+    return '${folder.replaceFirst(_season, '/')}tvshow.nfo';
+  }
+
+  /// Die Beschreibung ist wie die Bilder nur eine Zugabe.
+  Future<void> _saveDescriptions(
+    DownloadEntry entry,
+    NasClient? client,
+    String video,
+  ) async {
+    try {
+      final text = await describe?.call(entry);
+      if (text == null) return;
+      final files = {
+        _nfoPath(video): ?text.video,
+        if (_isSeries(entry)) _showNfoPath(video): ?text.show,
+      };
+      for (final MapEntry(key: path, value: content) in files.entries) {
+        final bytes = utf8.encode(content);
+        if (client != null) {
+          if (await client.sizeOrNull(path) != null) continue;
+          await client.makeDirectories(
+            path.substring(0, path.lastIndexOf('/')),
+          );
+          final writer = await client.openWrite(path, truncate: true);
+          await writer.write(bytes, 0);
+          await writer.close();
+        } else {
+          final file = File(path);
+          if (await file.exists()) continue;
+          await file.parent.create(recursive: true);
+          await file.writeAsBytes(bytes);
+        }
+      }
+    } on Object {
+      // Dann fehlt die Beschreibung.
+    }
+  }
+
   /// Räumt die Bilder und leere Ordner eines gelöschten Downloads auf dem
   /// Gerät weg. Das Serienbild bleibt, solange noch Folgen da sind.
   Future<void> _removeExtras(DownloadEntry entry) async {
@@ -755,6 +810,13 @@ class DownloadManager {
       (e) => !e.isOnNas && show(e.folder) == show(entry.folder),
     );
     final video = (await fileOf(entry)).path.replaceAll('\\', '/');
+    for (final path in [
+      _nfoPath(video),
+      if (_isSeries(entry) && !others) _showNfoPath(video),
+    ]) {
+      final file = File(path);
+      if (await file.exists()) await file.delete();
+    }
     for (final image in _images(entry, video)) {
       if (others && image.stem.endsWith('/poster')) continue;
       for (final type in _imageTypes) {

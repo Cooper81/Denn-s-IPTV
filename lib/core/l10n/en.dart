@@ -202,6 +202,7 @@ const english = <String, String>{
   'Hier erscheinen Filme und Serien, die du angefangen hast.':
       'Movies and series you have started appear here.',
   'Fortsetzen ab {0}': 'Resume from {0}',
+  'Mit: {0}': 'With: {0}',
   'Abspielen': 'Play',
   'Zum Film': 'Go to movie',
   'Zur Serie': 'Go to series',

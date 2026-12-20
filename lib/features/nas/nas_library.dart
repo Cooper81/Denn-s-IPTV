@@ -17,6 +17,7 @@ import '../../core/widgets/message_view.dart';
 import '../../core/widgets/text_dialog.dart';
 import '../../core/widgets/network_picture.dart';
 import '../../data/download/download_manager.dart';
+import '../../data/download/nfo.dart';
 import '../../data/nas/nas_client.dart';
 import '../../data/nas/nas_server.dart';
 import '../../data/providers.dart';
@@ -539,6 +540,103 @@ class _NasLibraryScreenState extends ConsumerState<NasLibraryScreen> {
     }
   }
 
+  /// Liest eine Beschreibung vom NAS, `null`, wenn es keine gibt.
+  Future<Nfo?> _nfo(int serverId, String path) async {
+    try {
+      final client = await ref.read(nasConnectionsProvider).clientFor(serverId);
+      final size = await client.sizeOrNull(path);
+      // Mehr als ein paar Kilobyte hat keine Beschreibung.
+      if (size == null || size > 1 << 20) return null;
+      final bytes = <int>[];
+      await client.read(path, 0, size).forEach(bytes.addAll);
+      return Nfo.parse(utf8.decode(bytes, allowMalformed: true));
+    } on Object {
+      return null;
+    }
+  }
+
+  /// Bei einer Serie oder einer ihrer Staffeln: worum es geht.
+  Future<Nfo?> _aboutShow(NasFolder folder) {
+    final parts = folder.path.split('/').where((p) => p.isNotEmpty).toList();
+    if (parts.length > 1 &&
+        RegExp(
+          r'^(staffel|season|specials)\b',
+          caseSensitive: false,
+        ).hasMatch(parts.last)) {
+      parts.removeLast();
+    }
+    return _nfo(folder.serverId, '/${parts.join('/')}/tvshow.nfo');
+  }
+
+  Future<Nfo?>? _show;
+
+  /// `true`, wenn abgespielt werden soll.
+  Future<bool> _showAbout(BuildContext context, String title, Nfo about) async {
+    const muted = TextStyle(color: AppColors.textMuted);
+    final facts = [
+      ?about.released,
+      ?about.genre,
+      if (about.rating case final rating?) '★ ${rating.toStringAsFixed(1)}',
+    ];
+    final play = await showDialog<bool>(
+      context: context,
+      builder: (context) => Dialog(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560, maxHeight: 520),
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 12,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                if (facts.isNotEmpty) Text(facts.join(' · '), style: muted),
+                Flexible(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 8,
+                      children: [
+                        if (about.plot case final plot?) Text(plot),
+                        if (about.cast case final cast?)
+                          Text(tr('Mit: {0}', [cast]), style: muted),
+                      ],
+                    ),
+                  ),
+                ),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    AppButton(
+                      label: tr('Abspielen'),
+                      icon: Icons.play_arrow_rounded,
+                      primary: true,
+                      autofocus: true,
+                      onPressed: () => Navigator.pop(context, true),
+                    ),
+                    AppButton(
+                      label: tr('Abbrechen'),
+                      onPressed: () => Navigator.pop(context, false),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    return play ?? false;
+  }
+
   Future<void> _open(NasFolder folder, NasEntry entry) async {
     // Eine DVD ist ein Film, kein Ordner zum Durchstöbern.
     final parts = entry.isDirectory
@@ -555,6 +653,20 @@ class _NasLibraryScreenState extends ConsumerState<NasLibraryScreen> {
         ),
       );
       return;
+    }
+    // Liegt eine Beschreibung daneben, kommt sie vor der Wiedergabe.
+    if (parts == null) {
+      final dot = entry.path.lastIndexOf('.');
+      final about = await _nfo(
+        folder.serverId,
+        '${entry.path.substring(0, dot)}.nfo',
+      );
+      if (!mounted) return;
+      if (about != null &&
+          !await _showAbout(context, videoLabel(entry.path), about)) {
+        return;
+      }
+      if (!mounted) return;
     }
     final proxy = ref.read(nasProxyProvider);
     final url = parts == null
@@ -694,6 +806,26 @@ class _NasLibraryScreenState extends ConsumerState<NasLibraryScreen> {
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (widget.folder != null)
+                  FutureBuilder<Nfo?>(
+                    future: _show ??= _aboutShow(folder),
+                    builder: (context, snapshot) {
+                      final plot = snapshot.data?.plot;
+                      return plot == null
+                          ? const SizedBox.shrink()
+                          : Padding(
+                              padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
+                              child: Text(
+                                plot,
+                                maxLines: 3,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: AppColors.textMuted,
+                                ),
+                              ),
+                            );
+                    },
+                  ),
                 if (shares.length > 1)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
