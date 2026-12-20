@@ -441,10 +441,11 @@ class _Tiles extends ConsumerWidget {
       loading: sync.pending.contains(MediaKind.series),
       onTap: () => openVod(context, MediaKind.series),
     );
-    // Die vierte Kachel gibt es nur, wenn sie eingeschaltet ist.
+    // Die vierte Kachel gibt es nur, wenn sie eingeschaltet ist und das NAS
+    // antwortet.
     final shown = ref.watch(nasLibraryProvider).value?.visible ?? false;
     final shares = ref.watch(nasLibraryFoldersProvider);
-    final nas = !shown || shares.isEmpty
+    final nas = !shown || shares.isEmpty || !ref.watch(nasReachableProvider)
         ? null
         : DashboardTile(
             title: tr('Meine Videos'),

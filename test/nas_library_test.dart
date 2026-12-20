@@ -29,6 +29,8 @@ class _Parts extends _Nas {
 }
 
 class _Nas implements NasClient {
+  static bool offline = false;
+
   @override
   Future<void> deleteEmptyFolder(String path) async {}
 
@@ -43,7 +45,10 @@ class _Nas implements NasClient {
       NasEntry(name: path.split('/').last, path: path, isDirectory: true);
 
   @override
-  Future<List<NasEntry>> list(String path) async => switch (path) {
+  Future<List<NasEntry>> list(String path) async =>
+      offline ? Future.error(StateError('NAS aus')) : _list(path);
+
+  Future<List<NasEntry>> _list(String path) async => switch (path) {
     '/Medien/Filme' => [
       _file('/Medien/Filme/Der.Leuchtturm.2019.1080p.mkv'),
       _file('/Medien/Filme/notiz.txt'),
@@ -159,6 +164,43 @@ void main() {
     expect(libraryTitle('Mein_Urlaub.720p.mkv'), 'Mein Urlaub');
     expect(libraryTitle('2012.mkv'), '2012');
     expect(libraryTitle('Kindergeburtstag.mov'), 'Kindergeburtstag');
+  });
+
+  test('Folgen zeigen Nummer und Name', () {
+    const file = 'Eureka (2006) - S01E01 - Pilot [1877839].mkv';
+    expect(videoLabel('/Filme/Eureka (2006)/Staffel 1/$file'), 'S1 F1 · Pilot');
+    expect(videoLabel('/Filme/$file'), 'Eureka (2006) · S1 F1 · Pilot');
+    expect(videoLabel('/S/Staffel 2/Serie.S02E10.720p.mkv'), 'S2 F10');
+    expect(videoLabel('/Filme/Sturm (1998).mp4'), 'Sturm (1998)');
+    // So benennt die App selbst ihre Downloads.
+    expect(
+      videoLabel('/S/Staffel 1/Office (US) - S1 F2 Tag der Vielfalt [7].mkv'),
+      'S1 F2 · Tag der Vielfalt',
+    );
+  });
+
+  testWidgets('Die Kachel folgt der Verbindung zum NAS', (tester) async {
+    _Nas.offline = true;
+    addTearDown(() => _Nas.offline = false);
+    await _start(tester);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('MEINE VIDEOS'), findsNothing);
+
+    Future<void> nextCheck() async {
+      for (var i = 0; i < 5; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)),
+        );
+        await tester.pump(const Duration(seconds: 4));
+      }
+    }
+
+    _Nas.offline = false;
+    await nextCheck();
+    expect(find.text('MEINE VIDEOS'), findsOneWidget);
+    _Nas.offline = true;
+    await nextCheck();
+    expect(find.text('MEINE VIDEOS'), findsNothing);
   });
 
   testWidgets('Ohne Videoordner gibt es keine vierte Kachel', (tester) async {

@@ -1,3 +1,5 @@
+import '../vod/episode_title.dart';
+
 import 'dart:async';
 import 'dart:convert';
 
@@ -153,6 +155,65 @@ final nasLibraryFoldersProvider = Provider<List<(NasFolder, NasServer)>>((ref) {
         (folder, server),
   ];
 });
+
+/// Ob eines der NAS der Videothek gerade antwortet. Solange nicht, gibt es auf
+/// der Startseite keine Kachel „Meine Videos“. Geprüft wird beim Öffnen, dann
+/// regelmäßig und wenn die App wieder nach vorn kommt.
+final nasReachableProvider = NotifierProvider.autoDispose<NasReachable, bool>(
+  NasReachable.new,
+);
+
+class NasReachable extends Notifier<bool> {
+  static const interval = Duration(seconds: 15);
+
+  bool _checking = false;
+  List<int> _servers = const [];
+
+  @override
+  bool build() {
+    final ids = ref.watch(
+      nasLibraryFoldersProvider.select(
+        (folders) => {for (final (_, server) in folders) server.id}.join(','),
+      ),
+    );
+    _servers = [
+      for (final id in ids.split(','))
+        if (id.isNotEmpty) int.parse(id),
+    ];
+    final timer = Timer.periodic(interval, (_) => unawaited(_check()));
+    final lifecycle = AppLifecycleListener(onResume: () => unawaited(_check()));
+    ref.onDispose(() {
+      timer.cancel();
+      lifecycle.dispose();
+    });
+    _checking = false;
+    unawaited(Future.microtask(_check));
+    return false;
+  }
+
+  Future<void> _check() async {
+    if (_checking || !ref.mounted) return;
+    _checking = true;
+    final connections = ref.read(nasConnectionsProvider);
+    var reachable = false;
+    for (final id in _servers) {
+      try {
+        final client = await connections.clientFor(id);
+        // Die Wurzel fragt den Server selbst, nichts Zwischengespeichertes.
+        await client.list('/').timeout(const Duration(seconds: 20));
+        reachable = true;
+        break;
+      } on Object {
+        // Beim nächsten Mal neu verbinden.
+        if (!ref.mounted) return;
+        connections.forget(id);
+      }
+    }
+    if (!ref.mounted) return;
+    _checking = false;
+    state = reachable;
+  }
+}
 
 /// Beschriftung eines Ordners. Ohne eigenen Namen und bei zwei gleich
 /// benannten Ordnern steht der Server davor.
@@ -322,6 +383,48 @@ String libraryTitle(String fileName, {bool folder = false}) {
   return (tag == null ? name : name.substring(0, tag.start)).trim();
 }
 
+/// Titel zum Anzeigen. [libraryTitle] endet hinter der Jahreszahl, bei Folgen
+/// ginge so Nummer und Name verloren: Aus
+/// "Serie (2006) - S01E03 - Titel [123].mkv" wird "S1 F3 · Titel". Außerhalb
+/// eines Staffelordners steht der Name der Serie davor.
+String videoLabel(String path) {
+  final parts = path.split('/').where((p) => p.isNotEmpty).toList();
+  final fileName = parts.isEmpty ? path : parts.last;
+  final name = fileName.replaceFirst(RegExp(r'\.[A-Za-z0-9]{2,4}$'), '');
+  final episode = RegExp(
+    r'(?<![A-Za-z0-9])s(\d{1,3})\s*[efx](\d{1,4})(?!\d)',
+    caseSensitive: false,
+  ).firstMatch(name);
+  if (episode == null) return libraryTitle(fileName);
+  final number = int.parse(episode[2]!);
+  var rest = name
+      .substring(episode.end)
+      // Die Nummer, die beim Herunterladen angehängt wird.
+      .replaceFirst(RegExp(r'\s*\[\d+\]\s*$'), '');
+  if (!rest.contains(' ')) rest = rest.replaceAll(RegExp(r'[._]+'), ' ');
+  rest = rest.replaceFirst(RegExp(r'^[\s\-–—:.|_]+'), '');
+  final tag = RegExp(
+    r'(?:^| )(?:2160p|1080p|720p|480p|4k|uhd|bluray|bdrip|web-?dl|webrip|hdtv|x26[45]|hevc)\b',
+    caseSensitive: false,
+  ).firstMatch(rest);
+  if (tag != null) rest = rest.substring(0, tag.start);
+  final label = [
+    episodeCode(int.parse(episode[1]!), number),
+    if (rest.trim().isNotEmpty) rest.trim(),
+  ].join(' · ');
+  final inSeason =
+      parts.length > 1 &&
+      RegExp(
+        r'^(staffel|season|specials)\b',
+        caseSensitive: false,
+      ).hasMatch(parts[parts.length - 2]);
+  final series = libraryTitle(
+    name.substring(0, episode.start),
+    folder: true,
+  ).replaceFirst(RegExp(r'[\s\-–—:|]+$'), '');
+  return inSeason || series.isEmpty ? label : '$series · $label';
+}
+
 Future<void> openNasLibrary(BuildContext context) => Navigator.push(
   context,
   MaterialPageRoute<void>(builder: (_) => const NasLibraryScreen()),
@@ -471,7 +574,9 @@ class _NasLibraryScreenState extends ConsumerState<NasLibraryScreen> {
         uri: url,
         startAt: startAt,
         onProgress: positions.recorder(id),
-        title: libraryTitle(entry.name, folder: entry.isDirectory),
+        title: entry.isDirectory
+            ? libraryTitle(entry.name, folder: true)
+            : videoLabel(entry.path),
         subtitle: ref
             .read(nasServersProvider)
             .value
@@ -683,6 +788,8 @@ class _Tile extends ConsumerWidget {
         ? libraryTitle(entry.name, folder: true)
         : libraryTitle(entry.name);
     final picture = _picture(ref, title, width * 1.5);
+    // Die Cover-Suche braucht den Titel, die Anzeige auch Nummer und Name.
+    final label = entry.isDirectory ? title : videoLabel(entry.path);
     const radius = BorderRadius.all(Radius.circular(12));
     if (list) {
       return FocusCard(
@@ -703,7 +810,7 @@ class _Tile extends ConsumerWidget {
             const SizedBox(width: 16),
             Expanded(
               child: MarqueeText(
-                title,
+                label,
                 maxLines: 2,
                 style: const TextStyle(
                   fontSize: 15,
@@ -740,7 +847,7 @@ class _Tile extends ConsumerWidget {
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: MarqueeText(
-                    title,
+                    label,
                     maxLines: 2,
                     style: const TextStyle(
                       fontSize: 13,

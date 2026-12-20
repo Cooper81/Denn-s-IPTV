@@ -2,6 +2,11 @@
 
 Jeder Abschnitt heißt wie die Version. Der Text daraus erscheint im Update-Fenster und auf der Release-Seite.
 
+## 1.5.13
+
+- „Meine Videos“ erscheint nur, solange das NAS erreichbar ist
+- Folgen in „Meine Videos“ zeigen Nummer und Name
+
 ## 1.5.12
 
 - Fernseher: Die Info unter der Minivorschau folgt wieder dem angewählten Sender, die Vorschau läuft weiter
