@@ -196,13 +196,24 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
       program: program,
       adopted: adopted,
       onZap: (other) => watched = other,
+      // Lief eine Vorschau, läuft sie nach dem Verkleinern weiter.
+      release: resume ? (engine) => _resumePreview(engine, watched) : null,
     );
-    if (!resume || !mounted) return;
-    // Erst gibt der Player seine Verbindung frei, viele Anbieter erlauben nur
-    // eine.
-    await Future<void>.delayed(const Duration(milliseconds: 700));
-    final visible = mounted && (ModalRoute.of(context)?.isCurrent ?? false);
-    if (visible && _previewed == null) await _preview(watched);
+  }
+
+  /// Der Player gibt seine laufende Wiedergabe zurück. Sie wird wieder zur
+  /// Vorschau, ohne neu zu verbinden: Viele Anbieter erlauben nur eine
+  /// Verbindung, ein Neustart bräuchte Zeit und könnte scheitern.
+  bool _resumePreview(PlayerEngine engine, Channel channel) {
+    if (!mounted || _engine != null) return false;
+    _engine = engine;
+    _previewed = channel;
+    unawaited(engine.play());
+    // Der Player wird gerade abgebaut, die Oberfläche ist gesperrt.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() {});
+    });
+    return true;
   }
 
   void _rememberColumn() {

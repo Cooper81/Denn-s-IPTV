@@ -194,8 +194,14 @@ class PlayerControls extends ConsumerWidget {
                 if (controller.next != null)
                   _ControlButton(
                     icon: Icons.skip_next_rounded,
-                    label: tr('Nächste'),
+                    label: tr('Nächste Folge'),
                     onTap: controller.playNext,
+                  ),
+                if (!controller.request.isLive)
+                  _ControlButton(
+                    icon: Icons.replay_rounded,
+                    label: tr('Von Anfang an'),
+                    onTap: controller.restart,
                   ),
                 if (tracks.audio.length > 1)
                   _ControlButton(
@@ -225,12 +231,7 @@ class PlayerControls extends ConsumerWidget {
                   ]),
                   onTap: pick(() => _pickFormat(context)),
                 ),
-                _ControlButton(
-                  icon: Icons.memory_rounded,
-                  label: 'Decoder',
-                  onTap: pick(() => _pickDecoder(context)),
-                ),
-                if (!controller.request.isLive) ...[
+                if (!controller.request.isLive)
                   _ControlButton(
                     icon: Icons.fast_forward_rounded,
                     label: 'Intro',
@@ -239,15 +240,6 @@ class PlayerControls extends ConsumerWidget {
                     ]),
                     onTap: controller.skipIntro,
                   ),
-                  _ControlButton(
-                    icon: Icons.speed_rounded,
-                    label: controller.speed == 1
-                        ? tr('Tempo')
-                        : '${_speedText(controller.speed)}×',
-                    semanticLabel: tr('Wiedergabetempo'),
-                    onTap: pick(() => _pickSpeed(context)),
-                  ),
-                ],
                 if (channel != null && controller.request.isLive)
                   WhileRecording(
                     channel.streamId,
@@ -399,38 +391,6 @@ class PlayerControls extends ConsumerWidget {
     if (delay != null) {
       await engine.setAudioDelay(Duration(milliseconds: delay));
     }
-  }
-
-  static String _speedText(double speed) =>
-      speed.toString().replaceAll(RegExp(r'\.0$'), '').replaceAll('.', ',');
-
-  Future<void> _pickSpeed(BuildContext context) async {
-    final speed = await onDialog(
-      () => choose(
-        context,
-        title: tr('Wiedergabetempo'),
-        selected: controller.speed,
-        options: {
-          for (final value in const [0.5, 0.75, 1.0, 1.25, 1.5, 2.0])
-            value: value == 1 ? 'Normal' : '${_speedText(value)}×',
-        },
-      ),
-    );
-    if (speed != null) controller.setSpeed(speed);
-  }
-
-  Future<void> _pickDecoder(BuildContext context) async {
-    final decoder = await onDialog(
-      () => choose(
-        context,
-        title: 'Decoder',
-        selected: controller.settings.decoder,
-        options: {
-          for (final decoder in VideoDecoder.values) decoder: tr(decoder.label),
-        },
-      ),
-    );
-    if (decoder != null) controller.setDecoder(decoder);
   }
 }
 

@@ -21,8 +21,14 @@ void main() {
     expect(await positions.of('1:/a.mkv'), Duration.zero);
     record(const Duration(minutes: 10), hour);
     expect(await positions.of('1:/a.mkv'), const Duration(minutes: 10));
+    final partly = (await positions.all())['1:/a.mkv']!;
+    expect(partly.percent, 17);
+    expect(partly.watched, isFalse);
     record(const Duration(minutes: 59), hour);
     expect(await positions.of('1:/a.mkv'), Duration.zero);
+    // Gesehen bleibt vermerkt, es startet aber wieder am Anfang.
+    final done = (await positions.all())['1:/a.mkv']!;
+    expect(done.watched, isTrue);
   });
 
   testWidgets('Erst das zweite Zurück beendet die App', (tester) async {

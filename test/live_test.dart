@@ -110,12 +110,13 @@ void main() {
     expect(app.played.single.isLive, isTrue);
     expect(app.played.single.uri.path, '/live/anna/geheim/2.ts');
 
-    // Zurück in der Liste läuft die Vorschau wieder.
+    // Zurück in der Liste läuft dieselbe Wiedergabe als Vorschau weiter.
     final opened = app.engine.opened.length;
+    expect(app.played.single.release!(app.engine), isTrue);
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(milliseconds: 100));
-    expect(app.engine.opened, hasLength(opened + 1));
-    expect(app.engine.opened.last.path, '/live/anna/geheim/2.ts');
+    expect(app.engine.opened, hasLength(opened), reason: 'ohne neu zu öffnen');
+    expect(app.engine.disposed, isFalse);
     expect(find.text('Nochmal tippen für Vollbild'), findsOneWidget);
 
     // Rechts liegen die Aktionen des Senders, zurück geht es zur selben Zeile.

@@ -473,6 +473,9 @@ class _NasLibraryScreenState extends ConsumerState<NasLibraryScreen> {
 
   NasFolder? _selected;
   NasFolder? _loaded;
+
+  /// Mit mehreren Freigaben beginnt der Fokus oben auf der ersten.
+  bool _chipsShown = false;
   Future<List<NasEntry>>? _entries;
 
   static String _plain(String path) => path.length > 1 && path.endsWith('/')
@@ -637,6 +640,91 @@ class _NasLibraryScreenState extends ConsumerState<NasLibraryScreen> {
     return play ?? false;
   }
 
+  /// Zahlen zählen als Zahlen: "Folge 2" kommt vor "Folge 10".
+  static int _natural(String a, String b) {
+    final part = RegExp(r'\d+|\D+');
+    final x = [for (final m in part.allMatches(a.toLowerCase())) m[0]!];
+    final y = [for (final m in part.allMatches(b.toLowerCase())) m[0]!];
+    for (var i = 0; i < x.length && i < y.length; i++) {
+      final n = int.tryParse(x[i]);
+      final m = int.tryParse(y[i]);
+      final c = n != null && m != null ? n.compareTo(m) : x[i].compareTo(y[i]);
+      if (c != 0) return c;
+    }
+    return x.length.compareTo(y.length);
+  }
+
+  /// Die Folge nach [entry] samt aller, die danach kommen: der Rest des
+  /// Ordners, bei einer Staffel auch die nächsten Staffeln. `null`, wenn
+  /// [entry] keine Folge einer Serie ist oder keine mehr kommt.
+  Future<PlaybackRequest?> _followingEpisodes(
+    NasFolder folder,
+    NasEntry entry,
+    NasPositions positions,
+  ) async {
+    try {
+      final client = await ref
+          .read(nasConnectionsProvider)
+          .clientFor(folder.serverId);
+      List<String> videos(List<NasEntry> list) => [
+        for (final e in list)
+          if (e.isVideo) e.path,
+      ]..sort((a, b) => _natural(a.split('/').last, b.split('/').last));
+      final here = videos(await client.list(folder.path));
+      final at = here.indexOf(entry.path);
+      if (at < 0 || !isEpisodes([for (final p in here) p.split('/').last])) {
+        return null;
+      }
+      final following = [...here.skip(at + 1)];
+      // Eine Staffel führt in die nächste.
+      final cut = folder.path.lastIndexOf('/');
+      final parent = cut <= 0 ? '/' : folder.path.substring(0, cut);
+      final parentName = parent
+          .split('/')
+          .where((p) => p.isNotEmpty)
+          .lastOrNull;
+      final own = folder.path.substring(cut + 1);
+      if (parentName != null && isSeasonFolder(own, parentName)) {
+        final seasons = [
+          for (final e in await client.list(parent))
+            if (e.isDirectory &&
+                !isCoverFolder(e) &&
+                isSeasonFolder(e.name, parentName))
+              e,
+        ]..sort((a, b) => _natural(a.name, b.name));
+        final index = seasons.indexWhere((e) => e.path == folder.path);
+        if (index >= 0) {
+          for (final season in seasons.skip(index + 1).take(4)) {
+            following.addAll(videos(await client.list(season.path)));
+          }
+        }
+      }
+      final proxy = ref.read(nasProxyProvider);
+      final server = ref
+          .read(nasServersProvider)
+          .value
+          ?.where((s) => s.id == folder.serverId)
+          .firstOrNull
+          ?.name;
+      // Von hinten aufgebaut: Jede Folge kennt ihre nächste.
+      PlaybackRequest? next;
+      for (final path in following.take(80).toList().reversed) {
+        final after = next;
+        next = PlaybackRequest(
+          uri: await proxy.urlFor(folder.serverId, path),
+          title: videoLabel(path),
+          subtitle: server,
+          isLive: false,
+          onProgress: positions.recorder('${folder.serverId}:$path'),
+          next: after == null ? null : () => after,
+        );
+      }
+      return next;
+    } on Object {
+      return null;
+    }
+  }
+
   Future<void> _open(NasFolder folder, NasEntry entry) async {
     // Eine DVD ist ein Film, kein Ordner zum Durchstöbern.
     final parts = entry.isDirectory
@@ -680,12 +768,17 @@ class _NasLibraryScreenState extends ConsumerState<NasLibraryScreen> {
     if (!mounted) return;
     final startAt = await askResume(context, saved);
     if (startAt == null || !mounted) return;
+    final next = parts == null && !entry.isDirectory
+        ? await _followingEpisodes(folder, entry, positions)
+        : null;
+    if (!mounted) return;
     await ref.read(playbackLauncherProvider)(
       context,
       PlaybackRequest(
         uri: url,
         startAt: startAt,
         onProgress: positions.recorder(id),
+        next: next == null ? null : () => next,
         title: entry.isDirectory
             ? libraryTitle(entry.name, folder: true)
             : videoLabel(entry.path),
@@ -698,6 +791,9 @@ class _NasLibraryScreenState extends ConsumerState<NasLibraryScreen> {
         isLive: false,
       ),
     );
+    // Was gerade gesehen wurde, zeigt die Liste gleich an.
+    await positions.flush();
+    if (mounted) ref.invalidate(nasProgressProvider);
   }
 
   Widget _grid(NasFolder folder) => FutureBuilder(
@@ -735,7 +831,7 @@ class _NasLibraryScreenState extends ConsumerState<NasLibraryScreen> {
                 entry,
                 serverId: folder.serverId,
                 width: (_rowHeight - 14) / 1.5,
-                autofocus: index == 0,
+                autofocus: index == 0 && !_chipsShown,
                 list: true,
                 onTap: () => unawaited(_open(folder, entry)),
               ),
@@ -765,7 +861,7 @@ class _NasLibraryScreenState extends ConsumerState<NasLibraryScreen> {
                 entry,
                 serverId: folder.serverId,
                 width: itemWidth,
-                autofocus: index == 0,
+                autofocus: index == 0 && !_chipsShown,
                 onTap: () => unawaited(_open(folder, entry)),
               );
             },
@@ -792,6 +888,7 @@ class _NasLibraryScreenState extends ConsumerState<NasLibraryScreen> {
       _entries = _load(folder);
     }
     final list = ref.watch(nasListViewProvider).value ?? false;
+    _chipsShown = shares.length > 1;
     return AppPage(
       title: sub == null ? tr('Meine Videos') : sub.name,
       trailing: AppIconButton(
@@ -835,6 +932,7 @@ class _NasLibraryScreenState extends ConsumerState<NasLibraryScreen> {
                       children: [
                         for (final entry in shares)
                           AppChip(
+                            autofocus: entry == shares.first,
                             label: nasFolderLabel(entry, shares),
                             icon: Icons.folder_rounded,
                             selected: entry.$1 == folder,
@@ -914,12 +1012,36 @@ class _Tile extends ConsumerWidget {
           );
   }
 
+  /// Gesehen (Häkchen) oder wie weit (Prozent), `null` bei noch nicht
+  /// Angefangenem. Ordner zählen ihre gesehenen Videos.
+  Widget? _mark(WidgetRef ref) {
+    final all = ref.watch(nasProgressProvider).value ?? const {};
+    final own = all['$serverId:${entry.path}'];
+    var watched = own?.watched ?? false;
+    var percent = own?.percent;
+    if (own == null && entry.isDirectory) {
+      final folder = ref
+          .watch(
+            nasFolderProgressProvider((serverId: serverId, path: entry.path)),
+          )
+          .value;
+      if (folder != null) {
+        watched = folder.watched >= folder.total;
+        final share = (folder.watched * 100 / folder.total).round();
+        percent = share > 0 ? share.clamp(1, 99) : null;
+      }
+    }
+    if (watched) return const _Mark();
+    return percent == null ? null : _Mark(percent: percent);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final title = entry.isDirectory
         ? libraryTitle(entry.name, folder: true)
         : libraryTitle(entry.name);
     final picture = _picture(ref, title, width * 1.5);
+    final mark = _mark(ref);
     // Die Cover-Suche braucht den Titel, die Anzeige auch Nummer und Name.
     final label = entry.isDirectory ? title : videoLabel(entry.path);
     const radius = BorderRadius.all(Radius.circular(12));
@@ -950,6 +1072,7 @@ class _Tile extends ConsumerWidget {
                 ),
               ),
             ),
+            ?mark,
             if (entry.isDirectory)
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 12),
@@ -957,7 +1080,9 @@ class _Tile extends ConsumerWidget {
                   Icons.chevron_right_rounded,
                   color: AppColors.textMuted,
                 ),
-              ),
+              )
+            else if (mark != null)
+              const SizedBox(width: 12),
           ],
         ),
       );
@@ -971,7 +1096,15 @@ class _Tile extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(child: picture),
+            Expanded(
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  picture,
+                  if (mark != null) Positioned(top: 6, right: 6, child: mark),
+                ],
+              ),
+            ),
             SizedBox(
               height: _NasLibraryScreenState._titleHeight,
               child: Padding(
@@ -994,4 +1127,33 @@ class _Tile extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Häkchen für Gesehenes, sonst der Fortschritt in Prozent.
+class _Mark extends StatelessWidget {
+  const _Mark({this.percent});
+
+  final int? percent;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: Colors.black.withValues(alpha: 0.65),
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+      child: percent == null
+          ? Icon(
+              Icons.check_circle_rounded,
+              size: 18,
+              color: AppColors.success,
+              semanticLabel: tr('Gesehen'),
+            )
+          : Text(
+              '$percent %',
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+            ),
+    ),
+  );
 }

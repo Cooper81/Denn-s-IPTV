@@ -26,6 +26,7 @@ class PlaybackRequest {
     this.adopted,
     this.onProgress,
     this.onStart,
+    this.release,
   });
 
   PlaybackRequest.live(
@@ -35,8 +36,10 @@ class PlaybackRequest {
     List<Channel> lineup = const [],
     PlayerEngine? adopted,
     String extension = 'ts',
+    EngineRelease? release,
   }) : this(
          adopted: adopted,
+         release: release,
          uri: credentials.liveUri(channel.streamId, extension: extension),
          title: channel.name,
          subtitle: program?.title,
@@ -162,7 +165,14 @@ class PlaybackRequest {
 
   /// Der Player beginnt mit diesem Titel, etwa nach dem Umschalten.
   final void Function()? onStart;
+
+  /// Beim Verlassen des Players: Wer die laufende Wiedergabe weiterführen
+  /// will, etwa die Vorschau der Senderliste, bekommt sie hier samt
+  /// Verbindung. `true`, wenn sie übernommen wurde.
+  final EngineRelease? release;
 }
+
+typedef EngineRelease = bool Function(PlayerEngine engine);
 
 typedef PlaybackLauncher = Future<void> Function(
   BuildContext context,
@@ -193,6 +203,7 @@ extension PlayChannel on WidgetRef {
     List<Channel>? lineup,
     PlayerEngine? adopted,
     ValueChanged<Channel>? onZap,
+    EngineRelease? release,
   }) async {
     final session = read(sessionProvider).value;
     if (session == null) return;
@@ -205,6 +216,7 @@ extension PlayChannel on WidgetRef {
           program: program,
           lineup: lineup ?? _lineup(),
           adopted: adopted,
+          release: release,
           extension:
               (read(playerSettingsProvider).value ?? const PlayerSettings())
                   .liveFormat
@@ -248,6 +260,7 @@ PlaybackRequest _reportZaps(
     next: request.next,
     channel: channel,
     adopted: request.adopted,
+    release: request.release,
     onProgress: request.onProgress,
     onStart: channel == null ? null : () => onZap(channel),
     zap: (step) {

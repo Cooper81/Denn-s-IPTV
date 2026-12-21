@@ -12,7 +12,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'fake_player.dart';
 import 'app_harness.dart';
 
 const _up = LogicalKeyboardKey.arrowUp;
@@ -117,7 +116,7 @@ double _opacity(WidgetTester tester) => tester
     .widget<AnimatedOpacity>(
       find
           .ancestor(
-            of: find.text('Decoder'),
+            of: find.byIcon(Icons.aspect_ratio_rounded),
             matching: find.byType(AnimatedOpacity),
           )
           .first,
@@ -172,7 +171,7 @@ void main() {
     await tester.pump();
     expect(_opacity(tester), 1);
     expect(app.focusedText, 'Pause');
-    for (var i = 0; i < 3; i++) {
+    for (var i = 0; i < 2; i++) {
       await app.press(_right);
     }
     expect(app.focusedText, 'Aufnehmen');
@@ -183,16 +182,19 @@ void main() {
     await app.press(_back);
     expect(_opacity(tester), 0);
     expect(find.byType(PlayerScreen), findsOneWidget);
-    // Zurück in der Liste startet die Vorschau mit einem neuen Player.
-    final preview = FakeEngine();
-    app.engines = (_) => preview;
+    // Zurück in der Liste läuft dieselbe Wiedergabe als Vorschau weiter, ohne
+    // neu zu öffnen.
+    final opened = engine.opened.length;
     await app.press(_back);
     expect(find.byType(PlayerScreen), findsNothing);
-    expect(engine.disposed, isTrue);
+    expect(engine.disposed, isFalse);
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(milliseconds: 100));
-    // Es läuft der Sender, auf den zuletzt geschaltet wurde.
-    expect(preview.opened.single.path, '/live/anna/geheim/1.ts');
+    expect(engine.opened, hasLength(opened));
+    // Es ist der Sender, auf den zuletzt geschaltet wurde.
+    expect(engine.opened.last.path, '/live/anna/geheim/1.ts');
+    // Das Bild steht wieder als Vorschau in der Liste.
+    expect(find.byKey(const ValueKey('video')), findsOneWidget);
   });
 
   testWidgets('Live: Verbindung wird von selbst wiederhergestellt', (
@@ -342,6 +344,8 @@ void main() {
     await app.press(_right);
     expect(app.focusedText, 'Stopp');
     await app.press(_right);
+    expect(app.focusedText, 'Von Anfang an');
+    await app.press(_right);
     expect(app.focusedText, 'Ton');
     await app.press(_ok);
     expect(app.focusedText, 'Deutsch · 5.1');
@@ -372,11 +376,6 @@ void main() {
     await app.press(_down);
     await app.press(_ok);
     expect(engine.fit, BoxFit.cover);
-    await app.press(_right);
-    await app.press(_ok);
-    await app.press(_down);
-    await app.press(_ok);
-    expect(engine.calls.last, 'decoder software');
 
     Map<String, String>? stored;
     Future<void> read() async =>
@@ -387,7 +386,6 @@ void main() {
     expect(settings.audioLanguage, 'eng');
     expect(settings.subtitleLanguage, 'ger');
     expect(settings.format, PictureFormat.zoom);
-    expect(settings.decoder, VideoDecoder.software);
 
     // Verlassen speichert die Stelle.
     await app.press(_back);
@@ -647,7 +645,24 @@ void main() {
     expect(broken.autoNext, isTrue);
   });
 
-  testWidgets('Film: Intro überspringen und Tempo', (tester) async {
+  testWidgets('Fernseher: Zurück blendet die offene Leiste erst aus', (
+    tester,
+  ) async {
+    final app = await _start(tester, isTv: true);
+    await _openMovie(app);
+    final engine = app.engine;
+    engine.playTo(_min(1), total: _hour);
+    await tester.pump();
+    // Gleich nach dem Start steht die Leiste noch, ohne dass man sie wählte.
+    expect(_opacity(tester), 1);
+    await app.press(_back);
+    expect(_opacity(tester), 0);
+    expect(find.byType(PlayerScreen), findsOneWidget);
+    await app.press(_back);
+    expect(find.byType(PlayerScreen), findsNothing);
+  });
+
+  testWidgets('Film: Intro überspringen und von Anfang an', (tester) async {
     final app = await _start(tester, isTv: true);
     await _openMovie(app);
     final engine = app.engine;
@@ -662,13 +677,19 @@ void main() {
     await app.press(_ok);
     await tester.pump(const Duration(milliseconds: 400));
     expect(engine.calls.last, 'seek ${10 * 60 + 85}');
-    await app.press(_right);
-    expect(app.focusedText, 'Tempo');
+    // Tempo und Decoder stehen nicht mehr in der Leiste.
+    expect(find.text('Tempo'), findsNothing);
+    expect(find.text('Decoder'), findsNothing);
+    // Von Anfang an öffnet den Titel neu.
+    for (var i = 0; i < 3; i++) {
+      await app.press(_left);
+    }
+    expect(app.focusedText, 'Von Anfang an');
+    final opened = engine.opened.length;
     await app.press(_ok);
-    await app.press(_down);
-    await app.press(_ok);
-    expect(engine.calls.last, 'speed 1.25');
-    expect(app.focusedText, '1,25×');
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(engine.opened, hasLength(opened + 1));
+    expect(engine.opened.last.startAt ?? Duration.zero, Duration.zero);
   });
 
   test('Spuren verständlich benannt', () {

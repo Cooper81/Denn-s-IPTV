@@ -239,7 +239,9 @@ class _PlayerState extends ConsumerState<_Player> {
 
   /// Schließt zuerst die Leiste, dann das Vollbild, dann den Player.
   void _onBack() {
-    if (!_showsMessage && _visible && _inControls) {
+    // Ist die Leiste noch da, blendet das erste Zurück sie nur aus.
+    // Am Computer führt Esc dagegen gleich aus dem Vollbild.
+    if (!_showsMessage && _visible && (_inControls || !_isDesktop)) {
       _hide();
     } else if (_ownsFullscreen) {
       unawaited(_setFullscreen(false));
@@ -404,7 +406,19 @@ class _PlayerState extends ConsumerState<_Player> {
     _controller
       ..removeListener(_onPlaybackChanged)
       ..dispose();
-    unawaited(_engine.dispose());
+    // Die Vorschau der Senderliste läuft nach dem Verkleinern weiter.
+    final phase = _controller.phase;
+    final keep =
+        _controller.request.isLive &&
+        phase == PlaybackPhase.playing &&
+        (widget.request.release?.call(_engine) ?? false);
+    if (keep) {
+      _engine
+        ..onCompleted = null
+        ..onFailed = null;
+    } else {
+      unawaited(_engine.dispose());
+    }
     _keys.dispose();
     _surface.dispose();
     _firstButton.dispose();

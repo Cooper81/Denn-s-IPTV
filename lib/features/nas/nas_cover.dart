@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/nas/nas_client.dart';
 import 'nas_dvd.dart';
+import 'nas_positions.dart';
 import 'nas_providers.dart';
 
 const _imageTypes = {'jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp'};
@@ -192,3 +193,38 @@ final nasImageUrlProvider = FutureProvider.autoDispose.family<String, NasPath>((
   final url = await ref.read(nasProxyProvider).urlFor(at.serverId, at.path);
   return url.toString();
 });
+
+/// Wie viele Videos eines Ordners, einer Staffel oder Serie schon gesehen
+/// wurden. `null`, solange nichts davon angefangen wurde.
+final nasFolderProgressProvider = FutureProvider.autoDispose
+    .family<({int watched, int total})?, NasPath>((ref, at) async {
+      final all = await ref.watch(nasProgressProvider.future);
+      final base = at.path.endsWith('/') ? at.path : '${at.path}/';
+      final prefix = '${at.serverId}:$base';
+      final mine = [
+        for (final e in all.entries)
+          if (e.key.startsWith(prefix)) e.value,
+      ];
+      // Erst wenn etwas angefangen wurde, lohnt der Blick in den Ordner.
+      if (mine.isEmpty) return null;
+      var total = 0;
+      Future<void> count(String path, int depth) async {
+        for (final e in await _list(ref, at.serverId, path)) {
+          if (total >= 1000) return;
+          if (e.isVideo) {
+            total++;
+          } else if (e.isDirectory && depth < 3 && !isCoverFolder(e)) {
+            await count(e.path, depth + 1);
+          }
+        }
+      }
+
+      try {
+        await count(at.path, 0);
+      } on Object {
+        return null;
+      }
+      if (total == 0) return null;
+      final watched = mine.where((p) => p.watched).length;
+      return (watched: watched > total ? total : watched, total: total);
+    });

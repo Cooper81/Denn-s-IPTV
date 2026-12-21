@@ -8,6 +8,7 @@ import 'package:denns_iptv/data/nas/nas_proxy.dart';
 import 'package:denns_iptv/data/nas/nas_server.dart';
 import 'package:denns_iptv/data/repositories/settings_repository.dart';
 import 'package:denns_iptv/features/nas/nas_cover.dart';
+import 'package:denns_iptv/features/player/playback.dart';
 import 'package:denns_iptv/features/nas/nas_library.dart';
 import 'package:denns_iptv/features/nas/nas_providers.dart';
 import 'package:flutter/services.dart';
@@ -95,6 +96,19 @@ class _Nas implements NasClient {
         ),
     ],
     '/Privat/Konzerte' => [_file('/Privat/Konzerte/Sommernacht.mp4')],
+    '/Serien' => [_folder('/Serien/Die Serie')],
+    '/Serien/Die Serie' => [
+      _folder('/Serien/Die Serie/Staffel 2'),
+      _folder('/Serien/Die Serie/Staffel 1'),
+    ],
+    '/Serien/Die Serie/Staffel 1' => [
+      _file('/Serien/Die Serie/Staffel 1/S01E10.mkv'),
+      _file('/Serien/Die Serie/Staffel 1/S01E01.mkv'),
+      _file('/Serien/Die Serie/Staffel 1/S01E02.mkv'),
+    ],
+    '/Serien/Die Serie/Staffel 2' => [
+      _file('/Serien/Die Serie/Staffel 2/S02E01.mkv'),
+    ],
     _ => const [],
   };
 
@@ -550,5 +564,101 @@ void main() {
       '/Dvds/Die Miami Cops/VIDEO_TS/VTS_02_2.VOB',
     ]);
     expect(find.text('VIDEO TS'), findsNothing);
+  });
+
+  Future<void> openSeries(AppHarness app, WidgetTester tester) async {
+    await app.complete(
+      SettingsRepository(app.db).write(
+        'nas.library',
+        '{"visible":true,"folders":[{"serverId":1,"folder":"/Serien"}]}',
+      ),
+    );
+    await tester.pumpWidget(const SizedBox());
+    await app.start();
+    await app.waitForCatalog();
+    await tester.tap(find.text('MEINE VIDEOS'));
+    await app.waitFor(find.text('Die Serie'));
+  }
+
+  Future<void> played(AppHarness app, WidgetTester tester) async {
+    for (var i = 0; i < 40 && app.played.isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump();
+    }
+  }
+
+  testWidgets('Mit mehreren Freigaben steht der Fokus auf der ersten', (
+    tester,
+  ) async {
+    final app = await _start(tester);
+    await app.complete(
+      SettingsRepository(app.db).write(
+        'nas.library',
+        '{"visible":true,"folders":['
+            '{"serverId":1,"folder":"/Medien/Filme","name":"Kino"},'
+            '{"serverId":1,"folder":"/Serien"}]}',
+      ),
+    );
+    await tester.pumpWidget(const SizedBox());
+    await app.start();
+    await app.waitForCatalog();
+    await tester.tap(find.text('MEINE VIDEOS'));
+    await app.waitFor(find.text('Der Leuchtturm (2019)'));
+    expect(app.focusedText, 'Kino');
+    // Nach unten geht es in die Videos der Freigabe.
+    await app.press(LogicalKeyboardKey.arrowDown);
+    expect(app.focusedText, isNot('Kino'));
+  });
+
+  testWidgets(
+    'Folgen: nächste in Zahlenreihenfolge, dann die nächste Staffel',
+    (tester) async {
+      final app = await _start(tester);
+      await openSeries(app, tester);
+      await tester.tap(find.text('Die Serie'));
+      await app.waitFor(find.text('Staffel 1'));
+      await tester.tap(find.text('Staffel 1'));
+      await app.waitFor(find.text('S1 F1'));
+      await tester.tap(find.text('S1 F1'));
+      await played(app, tester);
+
+      List<String?> path(PlaybackRequest? r) => r!.uri.queryParametersAll['p']!;
+      final first = app.played.single;
+      expect(path(first), ['/Serien/Die Serie/Staffel 1/S01E01.mkv']);
+      final second = first.next!();
+      expect(path(second), ['/Serien/Die Serie/Staffel 1/S01E02.mkv']);
+      // 2 vor 10, nicht nach dem Alphabet.
+      final third = second!.next!();
+      expect(path(third), ['/Serien/Die Serie/Staffel 1/S01E10.mkv']);
+      final fourth = third!.next!();
+      expect(path(fourth), ['/Serien/Die Serie/Staffel 2/S02E01.mkv']);
+      expect(fourth!.next, isNull);
+    },
+  );
+
+  testWidgets('Gesehen: Häkchen, Fortschritt in Prozent, Ordner zählen mit', (
+    tester,
+  ) async {
+    final app = await _start(tester);
+    await app.complete(
+      SettingsRepository(app.db).write(
+        'nas.positions',
+        '{"1:/Serien/Die Serie/Staffel 1/S01E01.mkv":[3500,3600],'
+            '"1:/Serien/Die Serie/Staffel 1/S01E02.mkv":[1800,3600]}',
+      ),
+    );
+    await openSeries(app, tester);
+    // Die Serie hat vier Folgen, eine ist gesehen.
+    await app.waitFor(find.text('25 %'));
+    await tester.tap(find.text('Die Serie'));
+    await app.waitFor(find.text('Staffel 1'));
+    // Von drei Folgen der Staffel ist eine gesehen.
+    await app.waitFor(find.text('33 %'));
+    await tester.tap(find.text('Staffel 1'));
+    await app.waitFor(find.text('S1 F1'));
+    await app.waitFor(find.text('50 %'));
+    expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
   });
 }
