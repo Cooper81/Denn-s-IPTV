@@ -10,8 +10,10 @@ import 'package:denns_iptv/data/repositories/settings_repository.dart';
 import 'package:denns_iptv/features/nas/nas_cover.dart';
 import 'package:denns_iptv/features/player/playback.dart';
 import 'package:denns_iptv/features/nas/nas_library.dart';
+import 'package:denns_iptv/features/nas/nas_positions.dart';
 import 'package:denns_iptv/features/nas/nas_providers.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -661,4 +663,44 @@ void main() {
     await app.waitFor(find.text('50 %'));
     expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
   });
+
+  testWidgets(
+    'Angeschaut: Prozent erscheinen sofort und bleiben nach dem Neustart',
+    (tester) async {
+      final app = await _start(tester);
+      await openSeries(app, tester);
+      await tester.tap(find.text('Die Serie'));
+      await app.waitFor(find.text('Staffel 1'));
+      await tester.tap(find.text('Staffel 1'));
+      await app.waitFor(find.text('S1 F1'));
+      await tester.tap(find.text('S1 F1'));
+      await played(app, tester);
+
+      // Zur Hälfte gesehen: Der Player meldet die Stelle.
+      app.played.single.onProgress!(
+        const Duration(minutes: 23, seconds: 24),
+        const Duration(hours: 1),
+      );
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 200)),
+      );
+      // Nach dem Player liest die Liste den Stand neu.
+      ProviderScope.containerOf(
+        tester.element(find.byType(NasLibraryScreen).last),
+      ).invalidate(nasProgressProvider);
+      await app.waitFor(find.text('39 %'));
+
+      // Nach dem Neustart steht es noch da.
+      await tester.pumpWidget(const SizedBox());
+      await app.start();
+      await app.waitForCatalog();
+      await tester.tap(find.text('MEINE VIDEOS'));
+      await app.waitFor(find.text('Die Serie'));
+      await tester.tap(find.text('Die Serie'));
+      await app.waitFor(find.text('Staffel 1'));
+      await tester.tap(find.text('Staffel 1'));
+      await app.waitFor(find.text('S1 F1'));
+      await app.waitFor(find.text('39 %'));
+    },
+  );
 }
