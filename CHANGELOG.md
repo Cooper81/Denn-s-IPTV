@@ -2,6 +2,10 @@
 
 Jeder Abschnitt heißt wie die Version. Der Text daraus erscheint im Update-Fenster und auf der Release-Seite.
 
+## 1.5.16
+
+- Bugfixes
+
 ## 1.5.15
 
 - Bugfixes
