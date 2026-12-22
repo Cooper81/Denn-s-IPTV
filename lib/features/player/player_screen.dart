@@ -135,12 +135,19 @@ class _PlayerState extends ConsumerState<_Player> {
   late PlaybackRequest _shownRequest = widget.request;
   PlaybackPhase _shownPhase = PlaybackPhase.loading;
 
+  /// Die Leiste wurde mit Zurück ausgeblendet. Startet der Stream erst danach,
+  /// bleibt sie weg.
+  bool _hiddenByBack = false;
+
   void _onPlaybackChanged() {
     if (_shownRequest != _controller.request ||
         _shownPhase != _controller.phase) {
+      final newTitle = _shownRequest != _controller.request;
       _shownRequest = _controller.request;
       _shownPhase = _controller.phase;
-      _reveal();
+      // Ein neuer Titel und Meldungen zeigt sie wieder, das Fortschreiten des
+      // Verbindens nicht.
+      if (newTitle || !_hiddenByBack || _showsMessage) _reveal();
     }
     setState(() {});
     // Verschwindet der angewählte Knopf, käme sonst keine Taste mehr an.
@@ -164,6 +171,7 @@ class _PlayerState extends ConsumerState<_Player> {
   }
 
   void _reveal() {
+    _hiddenByBack = false;
     if (!_visible) setState(() => _visible = true);
     _scheduleHide();
   }
@@ -243,6 +251,7 @@ class _PlayerState extends ConsumerState<_Player> {
     // Am Computer führt Esc dagegen gleich aus dem Vollbild.
     if (!_showsMessage && _visible && (_inControls || !_isDesktop)) {
       _hide();
+      _hiddenByBack = true;
     } else if (_ownsFullscreen) {
       unawaited(_setFullscreen(false));
     } else {

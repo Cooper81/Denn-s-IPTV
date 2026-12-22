@@ -662,6 +662,27 @@ void main() {
     expect(find.byType(PlayerScreen), findsNothing);
   });
 
+  testWidgets('Fernseher: Die mit Zurück ausgeblendete Leiste bleibt weg', (
+    tester,
+  ) async {
+    final app = await _start(tester, isTv: true);
+    await _openMovie(app);
+    final engine = app.engine;
+    // Der Stream läuft noch nicht, die Leiste steht schon.
+    expect(_opacity(tester), 1);
+    await app.press(_back);
+    expect(_opacity(tester), 0);
+    // Beginnt er erst jetzt, kommt sie nicht wieder.
+    engine.playTo(_min(1), total: _hour);
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(_opacity(tester), 0);
+    expect(find.byType(PlayerScreen), findsOneWidget);
+    // OK holt sie zurück.
+    await app.press(_ok);
+    await tester.pump();
+    expect(_opacity(tester), 1);
+  });
+
   testWidgets('Film: Intro überspringen und von Anfang an', (tester) async {
     final app = await _start(tester, isTv: true);
     await _openMovie(app);
