@@ -2,6 +2,10 @@
 
 Jeder Abschnitt heißt wie die Version. Der Text daraus erscheint im Update-Fenster und auf der Release-Seite.
 
+## 1.5.15
+
+- Bugfixes
+
 ## 1.5.14
 
 - Live-TV: Beim Verkleinern aus dem Vollbild läuft die Wiedergabe als Vorschau weiter
