@@ -83,6 +83,12 @@ class MediaKitEngine extends PlayerEngine {
     await _set('demuxer-max-back-bytes', '${(lowMemory ? 6 : 24) << 20}');
     // Standard sind 5 Sekunden, manche Server antworten langsamer.
     await _set('network-timeout', '15');
+    // AVI-Dateien enthalten meist MPEG-4 (DivX, Xvid). Die Hardware-Decoder
+    // vieler Android-Geräte lassen dabei das Bild stehen oder ruckeln, in der
+    // Software läuft es bei dieser Auflösung problemlos.
+    if (Platform.isAndroid) {
+      await _set('hwdec-codecs', 'h264,hevc,mpeg2video,vp8,vp9,av1');
+    }
   }
 
   Future<void> _set(String property, String value) async {
