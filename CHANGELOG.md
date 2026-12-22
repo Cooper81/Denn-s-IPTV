@@ -2,6 +2,14 @@
 
 Jeder Abschnitt heißt wie die Version. Der Text daraus erscheint im Update-Fenster und auf der Release-Seite.
 
+## 1.5.14
+
+- Live-TV: Beim Verkleinern aus dem Vollbild läuft die Wiedergabe als Vorschau weiter
+- Meine Videos: Der Cursor beginnt auf der ersten Freigabe; Gesehenes zeigt ein Häkchen, Angefangenes den Fortschritt in Prozent
+- Meine Videos: Der Fortschritt wird je Profil über das NAS auf allen Geräten abgeglichen. Dafür müssen die Profile auf allen Geräten gleich heißen
+- Serien aus Meine Videos: „Nächste Folge“ und „Von Anfang an“ in der Leiste; Tempo und Decoder sind aus der Leiste entfernt
+- Zurück blendet die eingeblendete Leiste erst aus
+
 ## 1.5.13
 
 - Downloads bringen die Beschreibung mit; „Meine Videos“ zeigt sie vor der Wiedergabe
