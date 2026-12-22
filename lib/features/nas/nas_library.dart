@@ -32,6 +32,7 @@ import 'nas_cover.dart';
 import 'nas_dvd.dart';
 import 'nas_folder_dialog.dart';
 import 'nas_positions.dart';
+import 'nas_progress_sync.dart';
 import 'nas_providers.dart';
 import '../../data/nas/smb_nas_client.dart' show nasErrorText;
 import '../../core/widgets/marquee_text.dart';
@@ -455,10 +456,13 @@ class NasListView extends AsyncNotifier<bool> {
 }
 
 class NasLibraryScreen extends ConsumerStatefulWidget {
-  const NasLibraryScreen({super.key, this.folder});
+  const NasLibraryScreen({super.key, this.folder, this.root});
 
   /// Ein Unterordner. Ohne Angabe die gewählten Ordner mit Auswahl.
   final NasFolder? folder;
+
+  /// Die Freigabe, in der [folder] liegt. Dort steht der abgeglichene Stand.
+  final NasFolder? root;
 
   @override
   ConsumerState<NasLibraryScreen> createState() => _NasLibraryScreenState();
@@ -640,6 +644,32 @@ class _NasLibraryScreenState extends ConsumerState<NasLibraryScreen> {
     return play ?? false;
   }
 
+  NasPositions _positions() => NasPositions(
+    ref.read(settingsRepositoryProvider),
+    profileId: ref.read(activeProfileProvider).value?.id ?? 0,
+  );
+
+  /// Gleicht den Fortschritt dieses Profils mit der Datei auf dem NAS ab, damit
+  /// andere Geräte ihn sehen und er von dort hierher kommt.
+  Future<void> _syncProgress(NasFolder root) async {
+    final profile = ref.read(activeProfileProvider).value;
+    if (profile == null) return;
+    try {
+      final client = await ref
+          .read(nasConnectionsProvider)
+          .clientFor(root.serverId);
+      final changed = await NasProgressSync(_positions()).sync(
+        client,
+        serverId: root.serverId,
+        root: root.path,
+        profile: profile.name,
+      );
+      if (changed && mounted) ref.invalidate(nasProgressProvider);
+    } on Object {
+      // Ohne NAS bleibt der Stand dieses Geräts.
+    }
+  }
+
   /// Zahlen zählen als Zahlen: "Folge 2" kommt vor "Folge 10".
   static int _natural(String a, String b) {
     final part = RegExp(r'\d+|\D+');
@@ -737,6 +767,7 @@ class _NasLibraryScreenState extends ConsumerState<NasLibraryScreen> {
         MaterialPageRoute<void>(
           builder: (_) => NasLibraryScreen(
             folder: NasFolder(serverId: folder.serverId, path: entry.path),
+            root: widget.root ?? folder,
           ),
         ),
       );
@@ -762,7 +793,7 @@ class _NasLibraryScreenState extends ConsumerState<NasLibraryScreen> {
         : await proxy.urlForParts(folder.serverId, parts);
     if (!mounted) return;
     // Angefangene Videos: fragen, wo es weitergehen soll.
-    final positions = NasPositions(ref.read(settingsRepositoryProvider));
+    final positions = _positions();
     final id = '${folder.serverId}:${entry.path}';
     final saved = await positions.of(id);
     if (!mounted) return;
@@ -793,7 +824,9 @@ class _NasLibraryScreenState extends ConsumerState<NasLibraryScreen> {
     );
     // Was gerade gesehen wurde, zeigt die Liste gleich an.
     await positions.flush();
-    if (mounted) ref.invalidate(nasProgressProvider);
+    if (!mounted) return;
+    ref.invalidate(nasProgressProvider);
+    await _syncProgress(widget.root ?? folder);
   }
 
   Widget _grid(NasFolder folder) => FutureBuilder(
@@ -886,6 +919,7 @@ class _NasLibraryScreenState extends ConsumerState<NasLibraryScreen> {
     if (folder != null && folder != _loaded) {
       _loaded = folder;
       _entries = _load(folder);
+      unawaited(_syncProgress(widget.root ?? folder));
     }
     final list = ref.watch(nasListViewProvider).value ?? false;
     _chipsShown = shares.length > 1;
