@@ -176,4 +176,10 @@ void main() {
     expect(nas.files, isEmpty);
     expect(await a.progressOf(MediaKind.movie, 5), isNotNull);
   });
+
+  test('Die Verlaufsdatei liegt im Wurzelordner der Freigabe', () {
+    expect(WatchSyncRunner.shareRoot('/Medien/Filme/Serien'), '/Medien');
+    expect(WatchSyncRunner.shareRoot('/Medien'), '/Medien');
+    expect(WatchSyncRunner.shareRoot('/'), '/');
+  });
 }

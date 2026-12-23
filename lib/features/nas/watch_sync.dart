@@ -293,14 +293,37 @@ class WatchSyncRunner {
     if (home == null || home.$1 <= 0) return;
     try {
       final client = await _ref.read(nasConnectionsProvider).clientFor(home.$1);
-      await WatchHistorySync(data).sync(
+      final sync = WatchHistorySync(data);
+      // Im Wurzelordner der Freigabe, dort findet sie auch Denn's Downloader.
+      final share = shareRoot(home.$2);
+      await sync.sync(
         client,
-        root: home.$2,
+        root: share,
         profile: profile.name,
         account: _account(profile),
       );
+      // Bis 1.5.20 lag sie im Videoordner selbst. Geräte mit der älteren
+      // Fassung gleichen dort weiter ab.
+      if (_plain(home.$2) != _plain(share)) {
+        await sync.sync(
+          client,
+          root: home.$2,
+          profile: profile.name,
+          account: _account(profile),
+        );
+      }
     } on Object {
       // NAS nicht erreichbar.
     }
+  }
+
+  static String _plain(String path) => path.length > 1 && path.endsWith('/')
+      ? path.substring(0, path.length - 1)
+      : path;
+
+  /// Die Freigabe eines Pfads: "/Medien/Filme/Serien" liegt in "/Medien".
+  static String shareRoot(String path) {
+    final first = path.split('/').where((p) => p.isNotEmpty).firstOrNull;
+    return first == null ? '/' : '/$first';
   }
 }
