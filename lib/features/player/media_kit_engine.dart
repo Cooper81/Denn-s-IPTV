@@ -91,8 +91,14 @@ class MediaKitEngine extends PlayerEngine {
     }
   }
 
+  /// Als Befehl statt als direkter Aufruf: `setProperty` wartet im Dart-Thread,
+  /// bis libmpv antwortet, und hält so die ganze Oberfläche an, wenn libmpv
+  /// gerade einen Stream öffnet. Auf dem Fire TV Stick beendet Android die App
+  /// dann nach fünf Sekunden. Der Befehl läuft im Hintergrund.
   Future<void> _set(String property, String value) async {
-    if (!_disposed) await (_lastChange = _native.setProperty(property, value));
+    if (!_disposed) {
+      await (_lastChange = _native.command(['set', property, value]));
+    }
   }
 
   @override
@@ -150,8 +156,9 @@ class MediaKitEngine extends PlayerEngine {
   Future<void> _readTracks() async {
     final opened = _opened;
     final available = _player.state.tracks;
-    final audioId = await _native.getProperty('aid');
-    final subtitleId = await _native.getProperty('sid');
+    // Aus dem Stand des Players: Eine Abfrage bei libmpv würde warten.
+    final audioId = _player.state.track.audio.id;
+    final subtitleId = _player.state.track.subtitle.id;
     if (_disposed || opened != _opened) return;
     bool isReal(String id) => id != 'auto' && id != 'no';
     tracks.value = MediaTracks(
