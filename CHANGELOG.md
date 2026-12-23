@@ -2,6 +2,10 @@
 
 Jeder Abschnitt heißt wie die Version. Der Text daraus erscheint im Update-Fenster und auf der Release-Seite.
 
+## 1.5.20
+
+- Der Seh-Verlauf wird auch ohne NAS direkt zwischen Geräten im WLAN abgeglichen, wenn beide Geräte gleichzeitig laufen. Voraussetzung sind gleicher Profilname und gleiches Anbieter-Konto, der Austausch ist durch das Konto-Passwort gesichert
+
 ## 1.5.19
 
 - Suche: Alle Treffer stehen als Raster untereinander und lassen sich durch Scrollen erreichen, es werden bis zu 300 je Art geladen
