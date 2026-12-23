@@ -111,6 +111,7 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
     _header.dispose();
     _highlighted.dispose();
     _search.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -130,7 +131,37 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
     setState(() {});
   }
 
+  final _scroll = ScrollController();
+
+  /// Die Sender, die die Liste gerade zeigt.
+  List<Channel> _shown = const [];
+
+  /// Bringt den Sender in die Mitte der Liste und setzt den Fokus darauf.
+  void _focusChannel(Channel channel) {
+    final index = _shown.indexWhere((e) => e.streamId == channel.streamId);
+    if (index < 0 || !_scroll.hasClients) return;
+    final position = _scroll.position;
+    _scroll.jumpTo(
+      (index * ChannelTile.height -
+              (position.viewportDimension - ChannelTile.height) / 2)
+          .clamp(0.0, position.maxScrollExtent),
+    );
+    // Die Zeile ist erst nach dem nächsten Bild aufgebaut.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _channels.enterWhere(
+        (node) =>
+            node.context
+                ?.findAncestorWidgetOfExactType<ChannelTile>()
+                ?.channel
+                .streamId ==
+            channel.streamId,
+      );
+    });
+  }
+
   void _onChannelsShown(List<Channel> channels) {
+    _shown = channels;
     final current = _highlighted.value;
     if (current == null ||
         !channels.any((channel) => channel.streamId == current.streamId)) {
@@ -199,6 +230,13 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
       // Lief eine Vorschau, läuft sie nach dem Verkleinern weiter.
       release: resume ? (engine) => _resumePreview(engine, watched) : null,
     );
+    // Am Fernseher steht die Markierung noch auf dem Sender, mit dem es
+    // losging. Sie gehört auf den, den man zuletzt gesehen hat.
+    final last = watched;
+    if (ref.read(isTvProvider) && last.streamId != channel.streamId) {
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      if (mounted) _focusChannel(last);
+    }
   }
 
   /// Der Player gibt seine laufende Wiedergabe zurück. Sie wird wieder zur
@@ -269,6 +307,7 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
             showActions: !isTv || !showDetails,
             query: _query,
             onShown: _onChannelsShown,
+            scroll: _scroll,
             onOpen: (channel, program) =>
                 _open(channel, program, preview: showDetails),
           );
@@ -365,6 +404,7 @@ class _ChannelList extends ConsumerWidget {
     required this.showActions,
     required this.query,
     required this.onShown,
+    required this.scroll,
     required this.onOpen,
   });
 
@@ -374,6 +414,7 @@ class _ChannelList extends ConsumerWidget {
 
   /// Nach jedem Aufbau, die Zeilen sind dann anwählbar.
   final ValueChanged<List<Channel>> onShown;
+  final ScrollController scroll;
   final void Function(Channel channel, EpgProgram? program) onOpen;
 
   @override
@@ -418,6 +459,7 @@ class _ChannelList extends ConsumerWidget {
     if (folderId != null) {
       final shown = [for (final channel in items) channel.streamId];
       return ReorderableListView.builder(
+        scrollController: scroll,
         key: ValueKey(filter),
         padding: const EdgeInsets.symmetric(vertical: 4),
         itemExtent: ChannelTile.height,
@@ -453,6 +495,7 @@ class _ChannelList extends ConsumerWidget {
       );
     }
     return ListView.builder(
+      controller: scroll,
       // Jede Kategorie beginnt oben.
       key: ValueKey((filter, needle)),
       padding: const EdgeInsets.symmetric(vertical: 4),

@@ -193,6 +193,8 @@ void main() {
     expect(engine.opened, hasLength(opened));
     // Es ist der Sender, auf den zuletzt geschaltet wurde.
     expect(engine.opened.last.path, '/live/anna/geheim/1.ts');
+    // Auch die Markierung steht auf ihm, nicht auf dem, mit dem es losging.
+    expect(app.focusedText, contains('Sender 1'));
     // Das Bild steht wieder als Vorschau in der Liste.
     expect(find.byKey(const ValueKey('video')), findsOneWidget);
   });

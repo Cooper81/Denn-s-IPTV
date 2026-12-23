@@ -55,6 +55,18 @@ class FocusColumnController {
     return true;
   }
 
+  /// Setzt den Fokus auf das erste Element, auf das [test] zutrifft. Liefert
+  /// `false`, wenn es keines gibt, etwa weil die Zeile noch nicht aufgebaut ist.
+  bool enterWhere(bool Function(FocusNode node) test) {
+    for (final node in _targets) {
+      if (test(node)) {
+        node.requestFocus();
+        return true;
+      }
+    }
+    return false;
+  }
+
   void dispose() => _group.dispose();
 }
 
