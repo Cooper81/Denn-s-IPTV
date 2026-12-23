@@ -27,6 +27,7 @@ import '../downloads/downloads_screen.dart';
 import '../epg/guide_screen.dart';
 import '../live/live_screen.dart';
 import '../nas/nas_library.dart';
+import '../nas/watch_sync.dart';
 import '../search/search_screen.dart';
 import '../settings/about_screen.dart' show appVersionProvider;
 import '../settings/settings_screen.dart';
@@ -69,6 +70,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   DateTime? _backAt;
 
   Profile get profile => widget.profile;
+
+  @override
+  void initState() {
+    super.initState();
+    // Beim Start holt die App, was auf anderen Geräten gesehen wurde.
+    unawaited(ref.read(watchSyncProvider).run());
+  }
 
   /// Erst das zweite Zurück kurz nacheinander beendet die App ganz.
   void _onBack() {

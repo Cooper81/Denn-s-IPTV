@@ -204,6 +204,37 @@ class UserDataRepository {
           w.itemId.equals(itemId),
     );
 
+  /// Die zuletzt gesehenen Einträge, für den Abgleich zwischen Geräten.
+  Future<List<WatchEntry>> allProgress({int limit = 1000}) =>
+      (_db.select(_db.watchProgress)
+            ..where((w) => w.profileId.equals(profileId))
+            ..orderBy([(w) => OrderingTerm.desc(w.watchedAt)])
+            ..limit(limit))
+          .get();
+
+  /// Übernimmt Einträge von einem anderen Gerät samt ihrem Zeitpunkt.
+  Future<void> restoreProgress(List<WatchEntry> entries) => _db.batch(
+    (batch) => batch.insertAllOnConflictUpdate(_db.watchProgress, [
+      for (final e in entries)
+        WatchProgressCompanion.insert(
+          profileId: profileId,
+          kind: e.kind,
+          itemId: e.itemId,
+          seriesId: Value(e.seriesId),
+          season: Value(e.season),
+          episode: Value(e.episode),
+          title: e.title,
+          subtitle: Value(e.subtitle),
+          image: Value(e.image),
+          extension: e.extension,
+          positionMs: e.positionMs,
+          durationMs: e.durationMs,
+          completed: e.completed,
+          watchedAt: e.watchedAt,
+        ),
+    ]),
+  );
+
   /// Der Stand aller Filme und Folgen dieses Profils.
   Stream<List<WatchEntry>> watchAllProgress() => (_db.select(
     _db.watchProgress,

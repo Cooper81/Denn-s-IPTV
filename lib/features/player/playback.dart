@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -7,6 +9,7 @@ import '../../data/repositories/user_data_repository.dart';
 import '../../data/xtream/xtream_credentials.dart';
 import '../catalog/catalog_providers.dart';
 import '../live/live_providers.dart';
+import '../nas/watch_sync.dart';
 import 'player_engine.dart';
 import 'player_screen.dart';
 import 'player_settings.dart';
@@ -181,11 +184,14 @@ typedef PlaybackLauncher = Future<void> Function(
 
 /// Öffnet den Player. Als Provider, damit Tests ohne libmpv auskommen.
 final playbackLauncherProvider = Provider<PlaybackLauncher>(
-  (ref) =>
-      (context, request) => Navigator.push(
-        context,
-        MaterialPageRoute<void>(builder: (_) => PlayerScreen(request)),
-      ),
+  (ref) => (context, request) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute<void>(builder: (_) => PlayerScreen(request)),
+    );
+    // Was gerade gesehen wurde, sehen auch die anderen Geräte.
+    unawaited(ref.read(watchSyncProvider).run(force: true));
+  },
 );
 
 extension PlayChannel on WidgetRef {

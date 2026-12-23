@@ -17,6 +17,7 @@ import '../../core/widgets/progress_mark.dart';
 import '../catalog/catalog_providers.dart' show currentSessionProvider;
 import '../../data/database/app_database.dart';
 import '../../data/download/download_manager.dart';
+import '../nas/watch_sync.dart';
 import '../recordings/recordings_screen.dart';
 import '../vod/poster_card.dart' show PosterFallback;
 import 'download_providers.dart';
@@ -83,6 +84,8 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
     super.initState();
     // Inzwischen gelöschte Dateien verschwinden aus der Liste.
     unawaited(ref.read(downloadManagerProvider)?.pruneMissing());
+    // Was auf anderen Geräten gesehen wurde, steht gleich hier.
+    unawaited(ref.read(watchSyncProvider).run());
   }
 
   bool _fits(DownloadEntry e) {
