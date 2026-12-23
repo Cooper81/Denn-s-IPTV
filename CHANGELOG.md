@@ -2,6 +2,12 @@
 
 Jeder Abschnitt heißt wie die Version. Der Text daraus erscheint im Update-Fenster und auf der Release-Seite.
 
+## 1.5.19
+
+- Suche: Alle Treffer stehen als Raster untereinander und lassen sich durch Scrollen erreichen, es werden bis zu 300 je Art geladen
+- Downloads zeigen oben links ein Häkchen für Gesehenes oder den Fortschritt in Prozent, Serienordner zählen ihre gesehenen Folgen
+- Der Seh-Verlauf wird über das NAS zwischen Geräten mit gleichem Profilnamen und gleichem Anbieter-Konto abgeglichen. Dafür braucht es ein eingerichtetes NAS
+
 ## 1.5.18
 
 - Bugfixes
