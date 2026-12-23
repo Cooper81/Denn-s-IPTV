@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:denns_iptv/features/nas/watch_sync.dart';
 import 'package:denns_iptv/features/favorites/favorites_lan.dart';
 import 'package:denns_iptv/features/recordings/recording_providers.dart';
 import 'package:denns_iptv/app.dart';
@@ -180,6 +181,7 @@ class AppHarness {
         windowFullscreenProvider.overrideWithValue(window),
         // Im Test wird nicht im echten Netz gesucht.
         favoritesLanProvider.overrideWithValue(lan),
+        watchLanEnabledProvider.overrideWithValue(false),
         // Ohne libmpv gäbe es im Test kein Bild aus Aufnahmen.
         frameGrabberProvider.overrideWithValue(
           (video, {at = Duration.zero}) async => null,

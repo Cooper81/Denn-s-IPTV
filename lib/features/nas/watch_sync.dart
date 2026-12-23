@@ -15,6 +15,7 @@ import '../catalog/catalog_providers.dart';
 import '../downloads/download_folder.dart';
 import '../../data/providers.dart';
 import 'nas_library.dart';
+import 'watch_lan.dart';
 import 'nas_providers.dart';
 
 /// Ein Eintrag des Verlaufs in der Datei auf dem NAS.
@@ -128,6 +129,26 @@ class WatchHistorySync {
     } on Object {
       return false;
     }
+    final result = await merge(remote);
+    if (result.toSend.isNotEmpty) {
+      final merged = {
+        ...remote,
+        for (final e in result.toSend) _Record(e).key: e,
+      }.values.toList()..sort((a, b) => b.watchedAt.compareTo(a.watchedAt));
+      try {
+        await _write(client, path, merged.take(_limit).toList());
+      } on Object {
+        // Kein Schreibrecht: Der Stand bleibt hier, gelesen wurde trotzdem.
+      }
+    }
+    return result.applied > 0;
+  }
+
+  /// Übernimmt, was in [remote] neuer ist als hier. Liefert, wie viele Einträge
+  /// das waren, und die Einträge, die hier neuer sind und dem anderen fehlen.
+  Future<({int applied, List<WatchEntry> toSend})> merge(
+    Map<String, WatchEntry> remote,
+  ) async {
     final local = {
       for (final e in await _data.allProgress(limit: _limit)) _Record(e).key: e,
     };
@@ -144,18 +165,28 @@ class WatchHistorySync {
           e.value,
     ];
     if (newer.isNotEmpty) await _data.restoreProgress(newer);
-    if (older.isNotEmpty) {
-      final merged = {
-        ...remote,
-        for (final e in older) _Record(e).key: e,
-      }.values.toList()..sort((a, b) => b.watchedAt.compareTo(a.watchedAt));
-      try {
-        await _write(client, path, merged.take(_limit).toList());
-      } on Object {
-        // Kein Schreibrecht: Der Stand bleibt hier, gelesen wurde trotzdem.
+    return (applied: newer.length, toSend: older);
+  }
+
+  /// Als Text für die Datei auf dem NAS und für den Austausch im WLAN.
+  static String encode(List<WatchEntry> all) =>
+      jsonEncode([for (final e in all) _Record(e).toJson()]);
+
+  /// Gegenstück zu [encode]. Unlesbares ergibt eine leere Liste.
+  static Map<String, WatchEntry> decode(String text, int profileId) {
+    final result = <String, WatchEntry>{};
+    try {
+      final json = jsonDecode(text);
+      if (json is List) {
+        for (final item in json) {
+          final entry = _Record.fromJson(item, profileId);
+          if (entry != null) result[_Record(entry).key] = entry;
+        }
       }
+    } on FormatException {
+      // Kein Verlauf.
     }
-    return newer.isNotEmpty;
+    return result;
   }
 
   Future<Map<String, WatchEntry>> _read(NasClient client, String path) async {
@@ -163,19 +194,7 @@ class WatchHistorySync {
     if (size == null || size <= 0 || size > 8 << 20) return {};
     final bytes = <int>[];
     await client.read(path, 0, size).forEach(bytes.addAll);
-    try {
-      final json = jsonDecode(utf8.decode(bytes, allowMalformed: true));
-      final result = <String, WatchEntry>{};
-      if (json is List) {
-        for (final item in json) {
-          final entry = _Record.fromJson(item, _data.profileId);
-          if (entry != null) result[_Record(entry).key] = entry;
-        }
-      }
-      return result;
-    } on FormatException {
-      return {};
-    }
+    return decode(utf8.decode(bytes, allowMalformed: true), _data.profileId);
   }
 
   /// Erst in eine Nebendatei, damit ein anderes Gerät nie eine halbe liest.
@@ -184,9 +203,7 @@ class WatchHistorySync {
     String path,
     List<WatchEntry> all,
   ) async {
-    final data = Uint8List.fromList(
-      utf8.encode(jsonEncode([for (final e in all) _Record(e).toJson()])),
-    );
+    final data = Uint8List.fromList(utf8.encode(encode(all)));
     final temp = '$path.tmp';
     final writer = await client.openWrite(temp, truncate: true);
     try {
@@ -201,19 +218,49 @@ class WatchHistorySync {
 /// Stößt den Abgleich an: beim Start, beim Öffnen der Downloads und nach jedem
 /// Abspielen. Das NAS dafür ist das erste der Videoordner, sonst das der
 /// Downloads.
-final watchSyncProvider = Provider((ref) => WatchSyncRunner(ref));
+/// Ob die App im WLAN abgleicht. Im Test aus: Er soll nicht ins echte Netz.
+final watchLanEnabledProvider = Provider<bool>((ref) => true);
+
+final watchSyncProvider = Provider((ref) {
+  final runner = WatchSyncRunner(ref);
+  ref.onDispose(() => unawaited(runner.dispose()));
+  return runner;
+});
 
 class WatchSyncRunner {
-  WatchSyncRunner(this._ref);
+  WatchSyncRunner(this._ref) {
+    _lan = WatchLan(_lanContext);
+  }
 
   final Ref _ref;
+  late final WatchLan _lan;
   DateTime? _last;
   bool _busy = false;
 
   static const _pause = Duration(seconds: 60);
 
+  Future<void> dispose() => _lan.stop();
+
+  /// Wer in diesem Augenblick abgleicht, `null` ohne Profil.
+  Future<WatchLanContext?> _lanContext() async {
+    final profile = await _ref.read(activeProfileProvider.future);
+    final session = _ref.read(currentSessionProvider);
+    if (profile == null || session == null) return null;
+    return WatchLanContext(
+      key: WatchHistorySync.fileName(profile.name, account: _account(profile)),
+      secret: session.credentials.password,
+      data: session.userData,
+    );
+  }
+
+  static String _account(Profile profile) =>
+      '${profile.serverUrl}|${profile.username}';
+
   /// `force` ignoriert die Pause, etwa direkt nach dem Abspielen.
   Future<void> run({bool force = false}) async {
+    final lan = _ref.read(watchLanEnabledProvider);
+    // Antworten auf Anfragen anderer Geräte, solange die App läuft.
+    if (lan) unawaited(_lan.start());
     final last = _last;
     if (_busy ||
         (!force && last != null && DateTime.now().difference(last) < _pause)) {
@@ -221,29 +268,39 @@ class WatchSyncRunner {
     }
     _busy = true;
     try {
-      final profile = await _ref.read(activeProfileProvider.future);
-      final data = _ref.read(currentSessionProvider)?.userData;
-      if (profile == null || data == null) return;
-      final library = _ref.read(nasLibraryFoldersProvider);
-      final download = await _ref.read(nasDownloadTargetProvider.future);
-      final (int, String)? home = library.isNotEmpty
-          ? (library.first.$1.serverId, library.first.$1.path)
-          : download != null && !isDeviceFolder(download.serverId)
-          ? (download.serverId, download.movieFolder)
-          : null;
-      if (home == null || home.$1 <= 0) return;
-      final client = await _ref.read(nasConnectionsProvider).clientFor(home.$1);
       _last = DateTime.now();
+      await _viaNas();
+      if (lan) await _lan.sync();
+    } on Object {
+      // Ohne NAS und ohne andere Geräte bleibt der Stand dieses Geräts.
+    } finally {
+      _busy = false;
+    }
+  }
+
+  /// Das NAS ist das erste der Videoordner, sonst das der Downloads.
+  Future<void> _viaNas() async {
+    final profile = await _ref.read(activeProfileProvider.future);
+    final data = _ref.read(currentSessionProvider)?.userData;
+    if (profile == null || data == null) return;
+    final library = _ref.read(nasLibraryFoldersProvider);
+    final download = await _ref.read(nasDownloadTargetProvider.future);
+    final (int, String)? home = library.isNotEmpty
+        ? (library.first.$1.serverId, library.first.$1.path)
+        : download != null && !isDeviceFolder(download.serverId)
+        ? (download.serverId, download.movieFolder)
+        : null;
+    if (home == null || home.$1 <= 0) return;
+    try {
+      final client = await _ref.read(nasConnectionsProvider).clientFor(home.$1);
       await WatchHistorySync(data).sync(
         client,
         root: home.$2,
         profile: profile.name,
-        account: '${profile.serverUrl}|${profile.username}',
+        account: _account(profile),
       );
     } on Object {
-      // Ohne NAS bleibt der Stand dieses Geräts.
-    } finally {
-      _busy = false;
+      // NAS nicht erreichbar.
     }
   }
 }

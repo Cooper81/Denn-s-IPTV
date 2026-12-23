@@ -100,7 +100,7 @@ class FavoritesLan {
           best = (address: packet.address, port: port, since: since);
         }
       }, onError: (Object _) {});
-      final addresses = (targets ?? await _neighbours()).toList();
+      final addresses = (targets ?? await neighbours()).toList();
       final question = utf8.encode(_question);
       for (var i = 0; i < addresses.length; i++) {
         try {
@@ -144,7 +144,7 @@ class FavoritesLan {
 
   /// Alle Adressen im eigenen Heimnetz. Manche Geräte hören nicht auf Rundrufe,
   /// deshalb wird auch jede einzeln gefragt.
-  static Future<List<InternetAddress>> _neighbours() async {
+  static Future<List<InternetAddress>> neighbours() async {
     final result = <String>{'255.255.255.255'};
     for (final interface in await NetworkInterface.list(
       type: InternetAddressType.IPv4,
