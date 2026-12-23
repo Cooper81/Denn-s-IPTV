@@ -25,7 +25,8 @@ Future<void> openSearch(BuildContext context) => Navigator.push(
   MaterialPageRoute<void>(builder: (_) => const SearchScreen()),
 );
 
-const _limit = 50;
+/// Mehr Treffer je Art werden nicht geladen.
+const _limit = 300;
 
 final _searchProvider = FutureProvider.autoDispose
     .family<SearchResults, String>((ref, query) async {
@@ -128,107 +129,95 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         icon: Icons.search_off_rounded,
       );
     }
-    // Alle Reihen sofort bauen, damit die Fernbedienung sie findet. Die
-    // Einträge selbst entstehen erst beim Scrollen.
-    return SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (results.channels.isNotEmpty)
-            _Section(
-              title: tr('Sender'),
-              count: results.channels.length,
-              height: 76,
-              itemWidth: 240,
-              itemBuilder: (context, index) => _ChannelCard(
-                results.channels[index],
-                onTap: () => unawaited(
-                  ref.playLive(
-                    context,
-                    results.channels[index],
-                    lineup: results.channels,
-                  ),
+    // Die Treffer stehen als Raster untereinander, so lassen sich alle durch
+    // Scrollen erreichen. Gebaut werden nur die Einträge in Sicht und ein
+    // Stück darüber hinaus, damit die Fernbedienung die nächste Zeile findet.
+    return CustomScrollView(
+      scrollCacheExtent: const ScrollCacheExtent.pixels(900),
+      slivers: [
+        if (results.channels.isNotEmpty)
+          ..._section(
+            title: tr('Sender'),
+            count: results.channels.length,
+            height: 76,
+            itemWidth: 240,
+            itemBuilder: (context, index) => _ChannelCard(
+              results.channels[index],
+              onTap: () => unawaited(
+                ref.playLive(
+                  context,
+                  results.channels[index],
+                  lineup: results.channels,
                 ),
               ),
             ),
-          for (final (title, items) in [
-            (tr('Filme'), results.movies.map(VodItem.movie).toList()),
-            (tr('Serien'), results.series.map(VodItem.series).toList()),
-          ])
-            if (items.isNotEmpty)
-              _Section(
-                title: title,
-                count: items.length,
-                height: 222,
-                itemWidth: 126,
-                itemBuilder: (context, index) => PosterCard(
-                  items[index],
-                  onTap: () => unawaited(openVodItem(context, items[index])),
-                ),
+          ),
+        for (final (title, items) in [
+          (tr('Filme'), results.movies.map(VodItem.movie).toList()),
+          (tr('Serien'), results.series.map(VodItem.series).toList()),
+        ])
+          if (items.isNotEmpty)
+            ..._section(
+              title: title,
+              count: items.length,
+              height: 222,
+              itemWidth: 126,
+              itemBuilder: (context, index) => PosterCard(
+                items[index],
+                onTap: () => unawaited(openVodItem(context, items[index])),
               ),
-        ],
-      ),
+            ),
+      ],
     );
   }
 }
 
-/// Überschrift mit einer waagerecht scrollbaren Reihe.
-class _Section extends StatelessWidget {
-  const _Section({
-    required this.title,
-    required this.count,
-    required this.height,
-    required this.itemWidth,
-    required this.itemBuilder,
-  });
-
-  final String title;
-  final int count;
-  final double height;
-  final double itemWidth;
-  final IndexedWidgetBuilder itemBuilder;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Padding(
-        padding: const EdgeInsets.only(left: 10, top: 4),
-        child: Text.rich(
-          TextSpan(
-            text: title,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-            children: [
-              TextSpan(
-                // Mehr Treffer werden nicht geladen.
-                text: '  ${count >= _limit ? '$_limit+' : count}',
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                  color: AppColors.textMuted,
-                ),
+/// Überschrift mit den Treffern als Raster.
+List<Widget> _section({
+  required String title,
+  required int count,
+  required double height,
+  required double itemWidth,
+  required IndexedWidgetBuilder itemBuilder,
+}) => [
+  SliverToBoxAdapter(
+    child: Padding(
+      padding: const EdgeInsets.only(left: 10, top: 8, bottom: 2),
+      child: Text.rich(
+        TextSpan(
+          text: title,
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+          children: [
+            TextSpan(
+              // Mehr Treffer werden nicht geladen.
+              text: '  ${count >= _limit ? '$_limit+' : count}',
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+                color: AppColors.textMuted,
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
-      SizedBox(
+    ),
+  ),
+  SliverPadding(
+    padding: const EdgeInsets.symmetric(horizontal: 4),
+    sliver: SliverGrid.builder(
+      gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+        maxCrossAxisExtent: itemWidth + 12,
         // Platz für Fokusrahmen und Vergrößerung.
-        height: height + 20,
-        child: ListView.builder(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          itemExtent: itemWidth + 12,
-          itemCount: count,
-          itemBuilder: (context, index) => Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
-            child: itemBuilder(context, index),
-          ),
-        ),
+        mainAxisExtent: height + 20,
       ),
-    ],
-  );
-}
+      itemCount: count,
+      itemBuilder: (context, index) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+        child: itemBuilder(context, index),
+      ),
+    ),
+  ),
+];
 
 class _ChannelCard extends StatelessWidget {
   const _ChannelCard(this.channel, {required this.onTap});

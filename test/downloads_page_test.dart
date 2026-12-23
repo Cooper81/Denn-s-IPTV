@@ -1,6 +1,7 @@
 import 'package:denns_iptv/core/widgets/app_button.dart';
 import 'package:denns_iptv/data/nas/nas_server.dart';
 import 'package:denns_iptv/data/repositories/settings_repository.dart';
+import 'package:denns_iptv/data/repositories/user_data_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -144,5 +145,70 @@ void main() {
     await tester.tap(find.text('Staffel 2'));
     await app.waitFor(find.text('S2 F1'));
     expect(find.text('S1 F1'), findsNothing);
+  });
+
+  testWidgets('Downloads zeigen, was schon gesehen wurde', (tester) async {
+    final app = await AppHarness.create(tester, size: const Size(1280, 720));
+    await app.addProfile('Anna');
+    String movie(int id, String title) =>
+        '{"kind":"movie","itemId":$id,"title":"$title","extension":"mkv",'
+        '"fileName":"$id.mkv","received":1048576,"total":1048576,'
+        '"state":"done"}';
+    String episode(int id, int number) =>
+        '{"kind":"episode","itemId":$id,"title":"Die Serie",'
+        '"subtitle":"S1 F$number","extension":"mkv","fileName":"$id.mkv",'
+        '"seriesId":3,"season":1,"episode":$number,"received":1048576,'
+        '"total":1048576,"state":"done"}';
+    await app.complete(
+      SettingsRepository(app.db).write(
+        'downloads.1',
+        '[${movie(1, 'Halb gesehen')},${movie(2, 'Ganz gesehen')},'
+            '${movie(3, 'Neu')},${episode(11, 1)},${episode(12, 2)},'
+            '${episode(13, 3)},${episode(14, 4)}]',
+      ),
+    );
+    final data = UserDataRepository(app.db, 1);
+    for (final (id, title, minutes) in [
+      (1, 'Halb gesehen', 20),
+      (2, 'Ganz gesehen', 59),
+    ]) {
+      await app.complete(
+        data.saveProgress(
+          WatchedItem.movie(itemId: id, title: title, extension: 'mkv'),
+          position: Duration(minutes: minutes),
+          duration: const Duration(hours: 1),
+        ),
+      );
+    }
+    for (final id in [11, 12]) {
+      await app.complete(
+        data.saveProgress(
+          WatchedItem.episode(
+            itemId: id,
+            seriesId: 3,
+            season: 1,
+            episode: id - 10,
+            title: 'Die Serie',
+            subtitle: 'S1 F${id - 10}',
+            extension: 'mkv',
+          ),
+          position: const Duration(minutes: 58),
+          duration: const Duration(hours: 1),
+        ),
+      );
+    }
+    await app.start();
+    await app.waitForCatalog();
+
+    await tester.tap(find.text('Downloads'));
+    await app.waitFor(find.text('Halb gesehen'));
+    // Ein Drittel der Stunde, ein Haken für das Gesehene, nichts bei Neuem.
+    await app.waitFor(find.text('33 %'));
+    expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
+
+    // Von vier Folgen sind zwei gesehen.
+    await tester.tap(find.text('Serien').last);
+    await app.waitFor(find.text('Die Serie'));
+    await app.waitFor(find.text('50 %'));
   });
 }

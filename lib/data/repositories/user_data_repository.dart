@@ -204,6 +204,11 @@ class UserDataRepository {
           w.itemId.equals(itemId),
     );
 
+  /// Der Stand aller Filme und Folgen dieses Profils.
+  Stream<List<WatchEntry>> watchAllProgress() => (_db.select(
+    _db.watchProgress,
+  )..where((w) => w.profileId.equals(profileId))).watch();
+
   /// Fortschritt aller angesehenen Folgen einer Serie.
   Stream<List<WatchEntry>> watchSeriesProgress(int seriesId) =>
       (_db.select(_db.watchProgress)..where(

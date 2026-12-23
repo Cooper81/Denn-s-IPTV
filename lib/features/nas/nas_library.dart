@@ -14,6 +14,7 @@ import '../../core/widgets/app_page.dart';
 import '../../core/widgets/choice_dialog.dart';
 import '../../core/widgets/focus_card.dart';
 import '../../core/widgets/message_view.dart';
+import '../../core/widgets/progress_mark.dart';
 import '../../core/widgets/text_dialog.dart';
 import '../../core/widgets/network_picture.dart';
 import '../../data/download/download_manager.dart';
@@ -1065,8 +1066,7 @@ class _Tile extends ConsumerWidget {
         percent = share > 0 ? share.clamp(1, 99) : null;
       }
     }
-    if (watched) return const _Mark();
-    return percent == null ? null : _Mark(percent: percent);
+    return ProgressMark.of(watched: watched, percent: percent);
   }
 
   @override
@@ -1161,33 +1161,4 @@ class _Tile extends ConsumerWidget {
       ),
     );
   }
-}
-
-/// Häkchen für Gesehenes, sonst der Fortschritt in Prozent.
-class _Mark extends StatelessWidget {
-  const _Mark({this.percent});
-
-  final int? percent;
-
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      color: Colors.black.withValues(alpha: 0.65),
-      borderRadius: BorderRadius.circular(12),
-    ),
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-      child: percent == null
-          ? Icon(
-              Icons.check_circle_rounded,
-              size: 18,
-              color: AppColors.success,
-              semanticLabel: tr('Gesehen'),
-            )
-          : Text(
-              '$percent %',
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-            ),
-    ),
-  );
 }

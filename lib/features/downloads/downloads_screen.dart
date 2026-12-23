@@ -13,6 +13,8 @@ import '../../core/widgets/app_page.dart';
 import '../../core/widgets/focus_card.dart';
 import '../../core/widgets/message_view.dart';
 import '../../core/widgets/network_picture.dart';
+import '../../core/widgets/progress_mark.dart';
+import '../catalog/catalog_providers.dart' show currentSessionProvider;
 import '../../data/database/app_database.dart';
 import '../../data/download/download_manager.dart';
 import '../recordings/recordings_screen.dart';
@@ -39,6 +41,31 @@ String sizeText(int bytes) {
 }
 
 enum _Category { recordings, movies, series }
+
+/// Was von den Filmen und Folgen schon gesehen wurde, mit Art und Nummer als
+/// Schlüssel. Das Abspielen von Downloads speichert den Stand dort.
+final _watchedProvider = StreamProvider.autoDispose<Map<String, WatchEntry>>((
+  ref,
+) {
+  final data = ref.watch(currentSessionProvider)?.userData;
+  if (data == null) return Stream.value(const {});
+  return data.watchAllProgress().map(
+    (all) => {for (final e in all) '${e.kind.name}:${e.itemId}': e},
+  );
+});
+
+/// Gesehen oder Prozent für einen Eintrag, `null`, wenn noch nichts gesehen ist.
+Widget? _watchMark(WatchEntry? watched) {
+  if (watched == null) return null;
+  final done = watched.completed;
+  final percent = watched.durationMs <= 0 || watched.positionMs <= 0
+      ? null
+      : (watched.positionMs * 100 / watched.durationMs).round().clamp(1, 99);
+  return ProgressMark.of(watched: done, percent: percent);
+}
+
+String _watchKey(DownloadEntry e) =>
+    '${(e.kind == MediaKind.movie ? MediaKind.movie : MediaKind.episode).name}:${e.itemId}';
 
 class DownloadsScreen extends ConsumerStatefulWidget {
   const DownloadsScreen({super.key});
@@ -233,7 +260,7 @@ class _PosterGrid extends StatelessWidget {
 }
 
 /// Der Ordner einer Serie mit allen heruntergeladenen Folgen.
-class _SeriesTile extends StatelessWidget {
+class _SeriesTile extends ConsumerWidget {
   const _SeriesTile(
     this.episodes, {
     super.key,
@@ -259,9 +286,20 @@ class _SeriesTile extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final first = episodes.first;
     final done = episodes.where((e) => e.isDone).length;
+    // Wie viele der Folgen schon gesehen sind.
+    final watched = ref.watch(_watchedProvider).value ?? const {};
+    final seen = episodes
+        .where((e) => watched[_watchKey(e)]?.completed ?? false)
+        .length;
+    final seriesMark = seen == 0
+        ? null
+        : ProgressMark.of(
+            watched: seen >= episodes.length,
+            percent: (seen * 100 / episodes.length).round().clamp(1, 99),
+          );
     // Ein fertiges Bild liegt auch ohne Internet vor.
     final cover = episodes.where((e) => e.isDone).firstOrNull ?? first;
     final count = done == episodes.length
@@ -288,6 +326,8 @@ class _SeriesTile extends StatelessWidget {
                         width: constraints.maxWidth,
                         height: constraints.maxHeight,
                       ),
+                      if (seriesMark != null)
+                        Positioned(top: 6, left: 6, child: seriesMark),
                       Positioned(
                         top: 6,
                         right: 6,
@@ -518,6 +558,9 @@ class _DownloadTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final failed = entry.state == DownloadState.failed;
     final active = !entry.isDone && !failed;
+    final mark = entry.isDone
+        ? _watchMark(ref.watch(_watchedProvider).value?[_watchKey(entry)])
+        : null;
     return HighlightScope(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -545,6 +588,9 @@ class _DownloadTile extends ConsumerWidget {
                         width: constraints.maxWidth,
                         height: constraints.maxHeight,
                       ),
+                      // Oben links, rechts steht die Größe.
+                      if (mark != null)
+                        Positioned(top: 6, left: 6, child: mark),
                       Positioned(
                         top: 6,
                         right: 6,
