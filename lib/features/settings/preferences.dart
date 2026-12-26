@@ -6,6 +6,11 @@ import '../../data/providers.dart';
 const _languageKey = 'ui.language';
 const _clockKey = 'ui.clock';
 const _dwellKey = 'ui.categoryDwell';
+const _dwellSecondsKey = 'ui.categoryDwellSeconds';
+const _dwellEntersKey = 'ui.categoryDwellEnters';
+
+/// Wartezeiten zur Auswahl, in Sekunden.
+const dwellSecondsOptions = [2, 3, 4, 5, 7, 10, 15];
 
 /// Sprache, Uhrzeitformat und Verhalten der Kategorieliste.
 class AppPreferences {
@@ -13,6 +18,8 @@ class AppPreferences {
     this.language = 'de',
     this.use24h = true,
     this.loadCategoryOnDwell = true,
+    this.dwellSeconds = 5,
+    this.dwellEntersList = false,
   });
 
   final String language;
@@ -22,14 +29,25 @@ class AppPreferences {
   /// sie geladen, als hätte man OK gedrückt.
   final bool loadCategoryOnDwell;
 
+  /// Wie lange der Fokus auf einer Kategorie liegen muss.
+  final int dwellSeconds;
+
+  /// Ob der Fokus nach dem Laden in die Senderliste springt. Sonst bleibt er
+  /// links bei den Kategorien.
+  final bool dwellEntersList;
+
   AppPreferences copyWith({
     String? language,
     bool? use24h,
     bool? loadCategoryOnDwell,
+    int? dwellSeconds,
+    bool? dwellEntersList,
   }) => AppPreferences(
     language: language ?? this.language,
     use24h: use24h ?? this.use24h,
     loadCategoryOnDwell: loadCategoryOnDwell ?? this.loadCategoryOnDwell,
+    dwellSeconds: dwellSeconds ?? this.dwellSeconds,
+    dwellEntersList: dwellEntersList ?? this.dwellEntersList,
   );
 }
 
@@ -47,6 +65,11 @@ class AppPreferencesController extends AsyncNotifier<AppPreferences> {
         language: values[_languageKey] == 'en' ? 'en' : 'de',
         use24h: values[_clockKey] != '12',
         loadCategoryOnDwell: values[_dwellKey] != 'off',
+        dwellSeconds: switch (int.tryParse(values[_dwellSecondsKey] ?? '')) {
+          final seconds? when seconds >= 1 && seconds <= 60 => seconds,
+          _ => 5,
+        },
+        dwellEntersList: values[_dwellEntersKey] == 'on',
       ),
     );
   }
@@ -77,5 +100,21 @@ class AppPreferencesController extends AsyncNotifier<AppPreferences> {
         .read(settingsRepositoryProvider)
         .write(_dwellKey, value ? null : 'off');
     state = AsyncData(_apply(current.copyWith(loadCategoryOnDwell: value)));
+  }
+
+  Future<void> setDwellSeconds(int seconds) async {
+    final current = state.value ?? const AppPreferences();
+    await ref
+        .read(settingsRepositoryProvider)
+        .write(_dwellSecondsKey, seconds == 5 ? null : '$seconds');
+    state = AsyncData(_apply(current.copyWith(dwellSeconds: seconds)));
+  }
+
+  Future<void> setDwellEntersList(bool value) async {
+    final current = state.value ?? const AppPreferences();
+    await ref
+        .read(settingsRepositoryProvider)
+        .write(_dwellEntersKey, value ? 'on' : null);
+    state = AsyncData(_apply(current.copyWith(dwellEntersList: value)));
   }
 }

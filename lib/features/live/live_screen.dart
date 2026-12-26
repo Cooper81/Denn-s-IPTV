@@ -20,6 +20,7 @@ import '../catalog/category_list.dart';
 import '../favorites/folder_reorder.dart';
 import '../multiview/multiview_screen.dart';
 import '../player/playback.dart';
+import '../settings/preferences.dart';
 import '../player/player_engine.dart';
 import '../player/player_settings.dart';
 import 'channel_tile.dart';
@@ -344,7 +345,16 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
                     child: CategoryList(
                       kind: MediaKind.live,
                       onSelected: _select,
-                      onDwell: _load,
+                      // Nach den Einstellungen bleibt der Fokus links oder
+                      // springt in die Senderliste.
+                      onDwell:
+                          (ref
+                                  .watch(appPreferencesProvider)
+                                  .value
+                                  ?.dwellEntersList ??
+                              false)
+                          ? _select
+                          : _load,
                     ),
                   ),
                 ),

@@ -1,8 +1,12 @@
 /// Englische Texte. Der Schlüssel ist der deutsche Text aus dem Code.
 const english = <String, String>{
   'Kategorie automatisch laden': 'Load category automatically',
-  'Bleibt der Fokus 5 Sekunden auf einer Kategorie in Live-TV, wird sie geladen':
-      'If the focus stays on a Live TV category for 5 seconds, it is loaded',
+  'Wartezeit für Kategorien': 'Delay for categories',
+  'Cursor nach dem Laden': 'Cursor after loading',
+  'Bleibt bei den Kategorien': 'Stays on the categories',
+  'Springt in die Senderliste': 'Jumps to the channel list',
+  'Bleibt der Fokus eine Weile auf einer Kategorie in Live-TV, wird sie geladen':
+      'If the focus stays on a Live TV category for a while, it is loaded',
   'Die Sicherung ist leer, es gibt nichts einzuspielen.':
       'The backup is empty, there is nothing to import.',
   'Dieses Profil hat noch keine Favoriten und Ordner.':

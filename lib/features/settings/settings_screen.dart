@@ -229,13 +229,54 @@ List<Widget> _general(BuildContext context, WidgetRef ref) {
         icon: Icons.timer_outlined,
         title: tr('Kategorie automatisch laden'),
         subtitle: tr(
-          'Bleibt der Fokus 5 Sekunden auf einer Kategorie in Live-TV, wird sie geladen',
+          'Bleibt der Fokus eine Weile auf einer Kategorie in Live-TV, wird sie geladen',
         ),
         switchValue: preferences.loadCategoryOnDwell,
         onPressed: () => unawaited(
           controller.setLoadCategoryOnDwell(!preferences.loadCategoryOnDwell),
         ),
       ),
+    if (ref.watch(isTvProvider) && preferences.loadCategoryOnDwell) ...[
+      _Tile(
+        icon: Icons.hourglass_bottom_rounded,
+        title: tr('Wartezeit für Kategorien'),
+        subtitle: tr('{0} Sekunden', [preferences.dwellSeconds]),
+        onPressed: () async {
+          final value = await choose<int>(
+            context,
+            title: tr('Wartezeit für Kategorien'),
+            options: {
+              for (final seconds in {
+                ...dwellSecondsOptions,
+                preferences.dwellSeconds,
+              }.toList()..sort())
+                seconds: tr('{0} Sekunden', [seconds]),
+            },
+            selected: preferences.dwellSeconds,
+          );
+          if (value != null) await controller.setDwellSeconds(value);
+        },
+      ),
+      _Tile(
+        icon: Icons.open_with_rounded,
+        title: tr('Cursor nach dem Laden'),
+        subtitle: preferences.dwellEntersList
+            ? tr('Springt in die Senderliste')
+            : tr('Bleibt bei den Kategorien'),
+        onPressed: () async {
+          final value = await choose<bool>(
+            context,
+            title: tr('Cursor nach dem Laden'),
+            options: {
+              false: tr('Bleibt bei den Kategorien'),
+              true: tr('Springt in die Senderliste'),
+            },
+            selected: preferences.dwellEntersList,
+          );
+          if (value != null) await controller.setDwellEntersList(value);
+        },
+      ),
+    ],
   ];
 }
 

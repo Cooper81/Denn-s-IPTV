@@ -95,6 +95,73 @@ void main() {
     expect(app.focusedText, contains('Sport'));
   });
 
+  testWidgets('Fernseher: Wartezeit und Cursor nach dem Laden einstellbar', (
+    tester,
+  ) async {
+    final app = await AppHarness.create(
+      tester,
+      size: const Size(960, 540),
+      isTv: true,
+    );
+    _fillServer(app);
+    await app.addProfile('Anna');
+    await app.complete(
+      SettingsRepository(app.db).write('ui.categoryDwellSeconds', '2'),
+    );
+    await app.complete(
+      SettingsRepository(app.db).write('ui.categoryDwellEnters', 'on'),
+    );
+    await app.start();
+    await app.waitForCatalog();
+    await app.press(_ok);
+    await app.waitFor(find.text('Sender 1'));
+    await tester.pump(const Duration(milliseconds: 400));
+    await app.press(_down);
+    await app.press(_down);
+    expect(app.focusedText, contains('Sport'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Sender 101'), findsNothing);
+    // Nach zwei Sekunden lädt die Kategorie, und der Fokus springt in die
+    // Senderliste.
+    await tester.pump(const Duration(seconds: 2));
+    await app.waitFor(find.text('Sender 101'));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(app.focusedText, contains('Sender 101'));
+  });
+
+  testWidgets('Einstellungen: Wartezeit und Cursor wählen', (tester) async {
+    final app = await AppHarness.create(
+      tester,
+      size: const Size(960, 540),
+      isTv: true,
+    );
+    _fillServer(app);
+    await app.addProfile('Anna');
+    await app.start();
+    await app.waitForCatalog();
+    await app.openSettings('ALLGEMEIN');
+    await app.waitFor(find.text('Wartezeit für Kategorien'));
+    expect(find.text('5 Sekunden'), findsOneWidget);
+    expect(find.text('Bleibt bei den Kategorien'), findsOneWidget);
+
+    await tester.tap(find.text('Wartezeit für Kategorien'));
+    await app.waitFor(find.text('10 Sekunden'));
+    await tester.tap(find.text('10 Sekunden'));
+    await app.waitFor(find.text('10 Sekunden'));
+    await tester.tap(find.text('Cursor nach dem Laden'));
+    await app.waitFor(find.text('Springt in die Senderliste'));
+    await tester.tap(find.text('Springt in die Senderliste'));
+    await app.waitFor(find.text('Springt in die Senderliste'));
+
+    final stored = await app.db.select(app.db.appSettings).get();
+    final values = {for (final s in stored) s.key: s.value};
+    expect(values['ui.categoryDwellSeconds'], '10');
+    expect(values['ui.categoryDwellEnters'], 'on');
+    // Ausgeschaltet verschwinden beide.
+    await tester.tap(find.text('Kategorie automatisch laden'));
+    await app.waitGone(find.text('Wartezeit für Kategorien'));
+  });
+
   testWidgets('Fernseher: Das Laden nach fünf Sekunden lässt sich abschalten', (
     tester,
   ) async {

@@ -76,12 +76,9 @@ class CategoryList extends ConsumerStatefulWidget {
 
   final ValueChanged<CatalogFilter> onSelected;
 
-  /// Am Fernseher: Der Fokus liegt [dwell] lang auf einer Kategorie. Ohne
-  /// Angabe lädt die Liste nicht von selbst.
+  /// Am Fernseher: Der Fokus liegt so lange auf einer Kategorie, wie in den
+  /// Einstellungen steht. Ohne Angabe lädt die Liste nicht von selbst.
   final ValueChanged<CatalogFilter>? onDwell;
-
-  /// So lange muss der Fokus auf einer Kategorie bleiben.
-  static const dwell = Duration(seconds: 5);
 
   @override
   ConsumerState<CategoryList> createState() => _CategoryListState();
@@ -113,15 +110,17 @@ class _CategoryListState extends ConsumerState<CategoryList> {
     _dwell?.cancel();
     _dwelling = null;
     final onDwell = widget.onDwell;
+    final preferences =
+        ref.read(appPreferencesProvider).value ?? const AppPreferences();
     final enabled =
         onDwell != null &&
         ref.read(isTvProvider) &&
-        (ref.read(appPreferencesProvider).value?.loadCategoryOnDwell ?? true);
+        preferences.loadCategoryOnDwell;
     // Gesperrte Kategorien fragen nach der PIN, das soll nicht von selbst
     // aufgehen.
     if (!enabled || isSelected || entry.locked) return;
     _dwelling = entry.filter;
-    _dwell = Timer(CategoryList.dwell, () {
+    _dwell = Timer(Duration(seconds: preferences.dwellSeconds), () {
       if (!mounted || _dwelling != entry.filter) return;
       _dwelling = null;
       onDwell(entry.filter);
