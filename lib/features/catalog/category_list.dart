@@ -9,9 +9,11 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/focus_card.dart';
+import '../../core/platform/device.dart';
 import '../../core/widgets/focus_column.dart';
 import '../../data/database/app_database.dart';
 import '../parental/pin_dialog.dart';
+import '../settings/preferences.dart';
 import 'catalog_providers.dart';
 import '../../core/widgets/marquee_text.dart';
 
@@ -63,11 +65,23 @@ List<_Entry> _entries(WidgetRef ref, MediaKind kind) => [
 
 /// Favoriten, alles und die Kategorien des Anbieters.
 class CategoryList extends ConsumerStatefulWidget {
-  const CategoryList({super.key, required this.kind, required this.onSelected});
+  const CategoryList({
+    super.key,
+    required this.kind,
+    required this.onSelected,
+    this.onDwell,
+  });
 
   final MediaKind kind;
 
   final ValueChanged<CatalogFilter> onSelected;
+
+  /// Am Fernseher: Der Fokus liegt [dwell] lang auf einer Kategorie. Ohne
+  /// Angabe lädt die Liste nicht von selbst.
+  final ValueChanged<CatalogFilter>? onDwell;
+
+  /// So lange muss der Fokus auf einer Kategorie bleiben.
+  static const dwell = Duration(seconds: 5);
 
   @override
   ConsumerState<CategoryList> createState() => _CategoryListState();
@@ -77,11 +91,41 @@ class _CategoryListState extends ConsumerState<CategoryList> {
   static const _extent = 52.0;
 
   ScrollController? _scroll;
+  Timer? _dwell;
+  CatalogFilter? _dwelling;
 
   @override
   void dispose() {
+    _dwell?.cancel();
     _scroll?.dispose();
     super.dispose();
+  }
+
+  /// Merkt, wo der Fokus liegt, und lädt die Kategorie nach fünf Sekunden.
+  void _focused(_Entry entry, bool focused, {required bool isSelected}) {
+    if (!focused) {
+      if (_dwelling == entry.filter) {
+        _dwell?.cancel();
+        _dwelling = null;
+      }
+      return;
+    }
+    _dwell?.cancel();
+    _dwelling = null;
+    final onDwell = widget.onDwell;
+    final enabled =
+        onDwell != null &&
+        ref.read(isTvProvider) &&
+        (ref.read(appPreferencesProvider).value?.loadCategoryOnDwell ?? true);
+    // Gesperrte Kategorien fragen nach der PIN, das soll nicht von selbst
+    // aufgehen.
+    if (!enabled || isSelected || entry.locked) return;
+    _dwelling = entry.filter;
+    _dwell = Timer(CategoryList.dwell, () {
+      if (!mounted || _dwelling != entry.filter) return;
+      _dwelling = null;
+      onDwell(entry.filter);
+    });
   }
 
   Future<void> _select(_Entry entry, {required bool isSelected}) async {
@@ -123,6 +167,8 @@ class _CategoryListState extends ConsumerState<CategoryList> {
               gradient: isSelected ? AppGradients.selectedFaint : null,
               outline: isSelected ? AppGradients.outlineBrand : null,
               onTap: () => unawaited(_select(entry, isSelected: isSelected)),
+              onFocusChanged: (focused) =>
+                  _focused(entry, focused, isSelected: isSelected),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: Row(

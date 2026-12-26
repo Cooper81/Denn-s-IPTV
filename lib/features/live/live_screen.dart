@@ -124,6 +124,13 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
     if (mounted) setState(() {});
   }
 
+  /// Lädt eine Kategorie, ohne dass der Fokus in die Senderliste springt: Man
+  /// blättert noch durch die Kategorien.
+  void _load(CatalogFilter filter) {
+    ref.read(catalogFilterProvider(MediaKind.live).notifier).select(filter);
+    setState(() {});
+  }
+
   void _select(CatalogFilter filter) {
     _enterPending = true;
     ref.read(catalogFilterProvider(MediaKind.live).notifier).select(filter);
@@ -337,6 +344,7 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
                     child: CategoryList(
                       kind: MediaKind.live,
                       onSelected: _select,
+                      onDwell: _load,
                     ),
                   ),
                 ),

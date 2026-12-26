@@ -1,5 +1,8 @@
 /// Englische Texte. Der Schlüssel ist der deutsche Text aus dem Code.
 const english = <String, String>{
+  'Kategorie automatisch laden': 'Load category automatically',
+  'Bleibt der Fokus 5 Sekunden auf einer Kategorie in Live-TV, wird sie geladen':
+      'If the focus stays on a Live TV category for 5 seconds, it is loaded',
   'Die Sicherung ist leer, es gibt nichts einzuspielen.':
       'The backup is empty, there is nothing to import.',
   'Dieses Profil hat noch keine Favoriten und Ordner.':

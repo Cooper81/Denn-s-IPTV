@@ -1,6 +1,7 @@
 import 'package:denns_iptv/core/widgets/app_button.dart';
 import 'package:denns_iptv/core/widgets/app_text_field.dart';
 import 'package:denns_iptv/data/database/app_database.dart';
+import 'package:denns_iptv/data/repositories/settings_repository.dart';
 import 'package:denns_iptv/features/epg/guide_slots.dart';
 import 'package:denns_iptv/features/live/live_preview.dart';
 import 'package:flutter/services.dart';
@@ -70,6 +71,56 @@ Future<void> _openLive(AppHarness app) async {
 }
 
 void main() {
+  testWidgets('Fernseher: Eine Kategorie lädt nach fünf Sekunden von selbst', (
+    tester,
+  ) async {
+    final app = await _start(tester, isTv: true);
+    await app.press(_ok);
+    await app.waitFor(find.text('Sender 1'));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(app.focusedText, contains('Alle Sender'));
+
+    await app.press(_down);
+    await app.press(_down);
+    expect(app.focusedText, contains('Sport'));
+    // Nach vier Sekunden noch nicht.
+    await tester.pump(const Duration(seconds: 4));
+    expect(find.text('Sender 1'), findsWidgets);
+    expect(find.text('Sender 101'), findsNothing);
+    // Nach fünf lädt die Kategorie, der Fokus bleibt in der Liste der
+    // Kategorien.
+    await tester.pump(const Duration(seconds: 2));
+    await app.waitFor(find.text('Sender 101'));
+    expect(find.text('Sender 1'), findsNothing);
+    expect(app.focusedText, contains('Sport'));
+  });
+
+  testWidgets('Fernseher: Das Laden nach fünf Sekunden lässt sich abschalten', (
+    tester,
+  ) async {
+    final app = await AppHarness.create(
+      tester,
+      size: const Size(960, 540),
+      isTv: true,
+    );
+    _fillServer(app);
+    await app.addProfile('Anna');
+    await app.complete(
+      SettingsRepository(app.db).write('ui.categoryDwell', 'off'),
+    );
+    await app.start();
+    await app.waitForCatalog();
+    await app.press(_ok);
+    await app.waitFor(find.text('Sender 1'));
+    await tester.pump(const Duration(milliseconds: 400));
+    await app.press(_down);
+    await app.press(_down);
+    expect(app.focusedText, contains('Sport'));
+    await tester.pump(const Duration(seconds: 8));
+    expect(find.text('Sender 101'), findsNothing);
+    expect(find.text('Sender 1'), findsWidgets);
+  });
+
   testWidgets('Fernseher: Kategorie, Sender, Favorit und Wiedergabe', (
     tester,
   ) async {

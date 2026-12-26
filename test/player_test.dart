@@ -179,6 +179,13 @@ void main() {
     expect(app.focusedText, 'Favorit');
     await app.press(_ok);
     await app.waitFor(find.byIcon(Icons.favorite_rounded));
+    // Auch Ordner erreicht man im Vollbild.
+    await app.press(_right);
+    expect(app.focusedText, 'Zu Ordner');
+    await app.press(_ok);
+    await app.waitFor(find.text('Zu Ordner hinzufügen'));
+    await app.press(_back);
+    await app.waitGone(find.text('Zu Ordner hinzufügen'));
     await app.press(_back);
     expect(_opacity(tester), 0);
     expect(find.byType(PlayerScreen), findsOneWidget);
@@ -657,6 +664,8 @@ void main() {
     await tester.pump();
     // Gleich nach dem Start steht die Leiste noch, ohne dass man sie wählte.
     expect(_opacity(tester), 1);
+    // Filme lassen sich im Vollbild in einen Ordner legen.
+    expect(find.text('Zu Ordner'), findsOneWidget);
     await app.press(_back);
     expect(_opacity(tester), 0);
     expect(find.byType(PlayerScreen), findsOneWidget);

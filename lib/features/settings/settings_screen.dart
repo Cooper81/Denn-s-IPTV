@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/constants/app_info.dart';
+import '../../core/platform/device.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_page.dart';
@@ -222,6 +223,19 @@ List<Widget> _general(BuildContext context, WidgetRef ref) {
         if (value != null) await controller.setUse24h(value);
       },
     ),
+    // Nur am Fernseher: Dort gibt es nur die Fernbedienung zum Blättern.
+    if (ref.watch(isTvProvider))
+      _Tile(
+        icon: Icons.timer_outlined,
+        title: tr('Kategorie automatisch laden'),
+        subtitle: tr(
+          'Bleibt der Fokus 5 Sekunden auf einer Kategorie in Live-TV, wird sie geladen',
+        ),
+        switchValue: preferences.loadCategoryOnDwell,
+        onPressed: () => unawaited(
+          controller.setLoadCategoryOnDwell(!preferences.loadCategoryOnDwell),
+        ),
+      ),
   ];
 }
 

@@ -21,6 +21,7 @@ class FocusCard extends StatefulWidget {
     this.gradient,
     this.semanticLabel,
     this.onHighlight,
+    this.onFocusChanged,
   });
 
   final Widget child;
@@ -44,6 +45,9 @@ class FocusCard extends StatefulWidget {
 
   /// Meldet, wenn die Karte angewählt oder mit der Maus überfahren wird.
   final VoidCallback? onHighlight;
+
+  /// Meldet, wenn die Karte den Fokus bekommt oder verliert.
+  final ValueChanged<bool>? onFocusChanged;
 
   @override
   State<FocusCard> createState() => _FocusCardState();
@@ -98,6 +102,7 @@ class _FocusCardState extends State<FocusCard> {
   }
 
   void _onFocusChange(bool focused) {
+    widget.onFocusChanged?.call(focused);
     if (!focused) return;
     widget.onHighlight?.call();
     // Eine Karte, die schon ganz zu sehen ist, bleibt wo sie ist. So springt

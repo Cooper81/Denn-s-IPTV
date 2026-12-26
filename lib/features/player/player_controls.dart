@@ -14,6 +14,7 @@ import '../../core/widgets/glass.dart';
 import '../../data/database/app_database.dart';
 import '../catalog/catalog_providers.dart';
 import '../epg/program_progress.dart';
+import '../favorites/folder_dialogs.dart' show pickFolders;
 import '../live/channel_logo.dart';
 import '../live/live_providers.dart';
 import '../recordings/record_dialogs.dart';
@@ -156,6 +157,18 @@ class PlayerControls extends ConsumerWidget {
             false);
     VoidCallback pick(Future<void> Function() action) =>
         () => unawaited(action());
+    // In welchen Ordnern der Titel liegen kann: Sender, Filme und Serien. Bei
+    // einer Folge gehört die Serie in den Ordner.
+    final watched = controller.request.watched;
+    final folderTarget = channel != null
+        ? (MediaKind.live, channel.streamId)
+        : watched == null
+        ? null
+        : watched.kind == MediaKind.movie
+        ? (MediaKind.movie, watched.itemId)
+        : watched.seriesId == null
+        ? null
+        : (MediaKind.series, watched.seriesId!);
     return Row(
       children: [
         Expanded(
@@ -273,6 +286,20 @@ class PlayerControls extends ConsumerWidget {
                     label: tr('Favorit'),
                     onTap: () => unawaited(
                       ref.toggleFavorite(MediaKind.live, channel.streamId),
+                    ),
+                  ),
+                if (folderTarget != null)
+                  _ControlButton(
+                    icon: Icons.folder_special_rounded,
+                    label: tr('Zu Ordner'),
+                    onTap: pick(
+                      () => onDialog<void>(
+                        () => pickFolders(
+                          context,
+                          folderTarget.$1,
+                          folderTarget.$2,
+                        ),
+                      ),
                     ),
                   ),
               ],
