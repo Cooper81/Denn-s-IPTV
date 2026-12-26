@@ -2,6 +2,11 @@
 
 Jeder Abschnitt heißt wie die Version. Der Text daraus erscheint im Update-Fenster und auf der Release-Seite.
 
+## 1.5.23
+
+- Vollbild: Die Leiste hat den Knopf „Zu Ordner“ für Sender, Filme und Serien
+- Fernseher: In Live-TV lädt eine Kategorie von selbst, wenn der Fokus eine Weile darauf liegt. Unter Einstellungen → Allgemein lässt sich das abschalten, die Wartezeit wählen und festlegen, ob der Cursor bei den Kategorien bleibt oder in die Senderliste springt
+
 ## 1.5.21
 
 - Der Seh-Verlauf liegt im Wurzelordner der NAS-Freigabe, damit ihn auch Denn's Downloader findet. Die bisherige Datei wird weiter mitgepflegt
