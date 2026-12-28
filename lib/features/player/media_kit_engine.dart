@@ -39,7 +39,6 @@ class MediaKitEngine extends PlayerEngine {
       _player.stream.error.listen((_) => unawaited(_checkFailure())),
     ]);
     unawaited(_configure(lowMemory));
-    unawaited(_observeTrackList());
   }
 
   /// "a=129:de,128:en" in der Adresse des Proxys.
@@ -54,9 +53,15 @@ class MediaKitEngine extends PlayerEngine {
 
   /// libmpv meldet, wenn der Player Spuren gefunden hat. Als Benachrichtigung
   /// statt als Abfrage, damit die Oberfläche nicht wartet.
-  Future<void> _observeTrackList() async {
+  Future<void> _observeTrackList(bool observe) async {
+    if (observe == _observing) return;
+    _observing = observe;
     try {
-      await _native.observeProperty('track-list', _onTrackList);
+      if (observe) {
+        await _native.observeProperty('track-list', _onTrackList);
+      } else {
+        await _native.unobserveProperty('track-list');
+      }
     } on Object {
       // Ohne die Meldung bleibt es bei der Wahl des Players.
     }
@@ -67,12 +72,21 @@ class MediaKitEngine extends PlayerEngine {
     try {
       final list = jsonDecode(json);
       if (list is! List) return;
+      String? audio;
+      String? subtitle;
       for (final track in list) {
-        if (track is! Map || track['type'] != 'audio') continue;
+        if (track is! Map) continue;
+        if (track['selected'] == true) {
+          if (track['type'] == 'audio') audio = '${track['id']}';
+          if (track['type'] == 'sub') subtitle = '${track['id']}';
+        }
+        if (track['type'] != 'audio') continue;
         final language = _streamLanguages[track['src-id']];
         final id = track['id'];
         if (language != null && id != null) _trackLanguages['$id'] = language;
       }
+      _audioId = audio;
+      _subtitleId = subtitle;
     } on Object {
       return;
     }
@@ -112,6 +126,16 @@ class MediaKitEngine extends PlayerEngine {
 
   /// Ob noch die Spur in der gewünschten Sprache zu wählen ist.
   String? _wantedLanguage;
+
+  /// Die gewählten Spuren. `_player.state.track` kennt nur, was über die
+  /// Funktionen des Players gewählt wurde, nicht unsere Befehle an libmpv.
+  String? _audioId;
+  String? _subtitleId;
+
+  /// Ob die Meldung über die Spurliste angemeldet ist. Nur für Abbilder mit
+  /// Sprachangaben: Jede Meldung fragt libmpv, das hielte sonst bei Sendern
+  /// die Oberfläche an.
+  bool _observing = false;
   bool _disposed = false;
   Future<void> _lastChange = Future.value();
 
@@ -172,6 +196,9 @@ class MediaKitEngine extends PlayerEngine {
     final opened = ++_opened;
     _streamLanguages = _streamLanguagesOf(uri);
     _trackLanguages.clear();
+    _audioId = null;
+    _subtitleId = null;
+    unawaited(_observeTrackList(_streamLanguages.isNotEmpty));
     _wantedLanguage = _streamLanguages.isEmpty ? null : settings.audioLanguage;
     position.value = Duration.zero;
     duration.value = Duration.zero;
@@ -222,8 +249,8 @@ class MediaKitEngine extends PlayerEngine {
     final opened = _opened;
     final available = _player.state.tracks;
     // Aus dem Stand des Players: Eine Abfrage bei libmpv würde warten.
-    final audioId = _player.state.track.audio.id;
-    final subtitleId = _player.state.track.subtitle.id;
+    final audioId = _audioId ?? _player.state.track.audio.id;
+    final subtitleId = _subtitleId ?? _player.state.track.subtitle.id;
     if (_disposed || opened != _opened) return;
     bool isReal(String id) => id != 'auto' && id != 'no';
     tracks.value = MediaTracks(
@@ -257,12 +284,14 @@ class MediaKitEngine extends PlayerEngine {
 
   @override
   Future<void> selectAudio(String id) async {
+    _audioId = id;
     await _set('aid', id);
     if (!_disposed) await _readTracks();
   }
 
   @override
   Future<void> selectSubtitle(String? id) async {
+    _subtitleId = id ?? 'no';
     await _set('sid', id ?? 'no');
     if (!_disposed) await _readTracks();
   }
