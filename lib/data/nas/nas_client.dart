@@ -79,3 +79,21 @@ abstract class NasWriter {
 
   Future<void> close();
 }
+
+/// Löscht den Ordner mit allem, was darin liegt. Die Freigabe selbst (ein Pfad
+/// mit nur einem Teil, etwa "/Medien") und "/" bleiben, dort passiert nichts.
+Future<void> deleteFolderTree(NasClient client, String path) async {
+  final clean = path.length > 1 && path.endsWith('/')
+      ? path.substring(0, path.length - 1)
+      : path;
+  if (clean.split('/').where((p) => p.isNotEmpty).length < 2) return;
+  for (final e in await client.list(clean)) {
+    if (e.name == '.' || e.name == '..') continue;
+    if (e.isDirectory) {
+      await deleteFolderTree(client, e.path);
+    } else {
+      await client.delete(e.path);
+    }
+  }
+  await client.deleteEmptyFolder(clean);
+}

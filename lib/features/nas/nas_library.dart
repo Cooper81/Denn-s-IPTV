@@ -830,6 +830,41 @@ class _NasLibraryScreenState extends ConsumerState<NasLibraryScreen> {
     await _syncProgress(widget.root ?? folder);
   }
 
+  /// Löscht den Ordner samt Inhalt auf dem NAS, nach Rückfrage.
+  Future<void> _delete(NasFolder folder, NasEntry entry) async {
+    final name = libraryTitle(entry.name, folder: true);
+    final sure = await confirm(
+      context,
+      title: tr('„{0}“ löschen?', [name]),
+      message: tr(
+        'Der Ordner und alles darin wird auf dem NAS gelöscht. Das lässt sich nicht rückgängig machen.',
+      ),
+      action: tr('Löschen'),
+    );
+    if (!sure || !mounted) return;
+    String? error;
+    try {
+      final client = await ref
+          .read(nasConnectionsProvider)
+          .clientFor(folder.serverId);
+      await deleteFolderTree(client, entry.path);
+    } on Object catch (e) {
+      ref.read(nasConnectionsProvider).forget(folder.serverId);
+      error = nasErrorText(e);
+    }
+    if (!mounted) return;
+    ref.invalidate(nasProgressProvider);
+    final reload = _load(folder);
+    setState(() {
+      _entries = reload;
+    });
+    if (error != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(tr(error))),
+      );
+    }
+  }
+
   Widget _grid(NasFolder folder) => FutureBuilder(
     // Je Ordner ein eigener Aufbau, sonst stünde kurz noch der vorige da.
     key: ValueKey(folder),
@@ -839,7 +874,12 @@ class _NasLibraryScreenState extends ConsumerState<NasLibraryScreen> {
         return MessageView(
           tr(nasErrorText(snapshot.error!)),
           icon: Icons.error_outline_rounded,
-          onRetry: () => setState(() => _entries = _load(folder)),
+          onRetry: () {
+            final reload = _load(folder);
+            setState(() {
+              _entries = reload;
+            });
+          },
         );
       }
       final entries = snapshot.data;
@@ -868,6 +908,9 @@ class _NasLibraryScreenState extends ConsumerState<NasLibraryScreen> {
                 autofocus: index == 0 && !_chipsShown,
                 list: true,
                 onTap: () => unawaited(_open(folder, entry)),
+                onDelete: entry.isDirectory
+                    ? () => unawaited(_delete(folder, entry))
+                    : null,
               ),
             );
           },
@@ -897,6 +940,9 @@ class _NasLibraryScreenState extends ConsumerState<NasLibraryScreen> {
                 width: itemWidth,
                 autofocus: index == 0 && !_chipsShown,
                 onTap: () => unawaited(_open(folder, entry)),
+                onDelete: entry.isDirectory
+                    ? () => unawaited(_delete(folder, entry))
+                    : null,
               );
             },
           );
@@ -991,6 +1037,7 @@ class _Tile extends ConsumerWidget {
     required this.width,
     required this.autofocus,
     required this.onTap,
+    this.onDelete,
     this.list = false,
   });
 
@@ -1001,6 +1048,9 @@ class _Tile extends ConsumerWidget {
   final double width;
   final bool autofocus;
   final VoidCallback onTap;
+
+  /// Löschen-Knopf an Ordnern, `null` ohne.
+  final VoidCallback? onDelete;
 
   /// Das Bild aus dem Ordner auf dem NAS, sonst eines aus dem Internet.
   Widget _picture(WidgetRef ref, String title, double height) {
@@ -1071,6 +1121,31 @@ class _Tile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final card = _card(ref);
+    final delete = onDelete;
+    if (delete == null) return card;
+    final title = libraryTitle(entry.name, folder: true);
+    return Stack(
+      children: [
+        Positioned.fill(child: card),
+        Positioned(
+          right: list ? 40 : 2,
+          bottom: list ? 0 : 2,
+          top: list ? 0 : null,
+          child: Center(
+            widthFactor: 1,
+            child: AppIconButton(
+              icon: Icons.delete_outline_rounded,
+              label: tr('{0} löschen', [title]),
+              onPressed: delete,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _card(WidgetRef ref) {
     final title = entry.isDirectory
         ? libraryTitle(entry.name, folder: true)
         : libraryTitle(entry.name);
@@ -1107,6 +1182,7 @@ class _Tile extends ConsumerWidget {
               ),
             ),
             ?mark,
+            if (onDelete != null) const SizedBox(width: 44),
             if (entry.isDirectory)
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 12),
@@ -1142,7 +1218,10 @@ class _Tile extends ConsumerWidget {
             SizedBox(
               height: _NasLibraryScreenState._titleHeight,
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
+                padding: EdgeInsets.only(
+                  left: 8,
+                  right: onDelete == null ? 8 : 48,
+                ),
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: MarqueeText(

@@ -38,8 +38,14 @@ class _Nas implements NasClient {
   @override
   Future<int?> sizeOrNull(String path) async => texts[path]?.length;
 
+  /// Was gelöscht wurde: Dateien und Ordner.
+  static final deleted = <String>[];
+
   @override
-  Future<void> deleteEmptyFolder(String path) async {}
+  Future<void> delete(String path) async => deleted.add(path);
+
+  @override
+  Future<void> deleteEmptyFolder(String path) async => deleted.add('$path/');
 
   static NasEntry _file(String path) => NasEntry(
     name: path.split('/').last,
@@ -128,6 +134,10 @@ class _Nas implements NasClient {
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
+
+/// Der Knopf mit diesem Hinweistext.
+Finder _tip(String text) =>
+    find.byWidgetPredicate((w) => w is Tooltip && w.message == text);
 
 Future<AppHarness> _start(
   WidgetTester tester, {
@@ -246,6 +256,60 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
     expect(app.played, hasLength(1));
+  });
+
+  test('Ein Ordner wird samt Inhalt gelöscht, die Freigabe nie', () async {
+    _Nas.deleted.clear();
+    addTearDown(_Nas.deleted.clear);
+    final nas = _Nas();
+    await deleteFolderTree(nas, '/Serien/Die Serie');
+    expect(_Nas.deleted, [
+      '/Serien/Die Serie/Staffel 2/S02E01.mkv',
+      '/Serien/Die Serie/Staffel 2/',
+      '/Serien/Die Serie/Staffel 1/S01E10.mkv',
+      '/Serien/Die Serie/Staffel 1/S01E01.mkv',
+      '/Serien/Die Serie/Staffel 1/S01E02.mkv',
+      '/Serien/Die Serie/Staffel 1/',
+      '/Serien/Die Serie/',
+    ]);
+    _Nas.deleted.clear();
+    await deleteFolderTree(nas, '/Serien');
+    await deleteFolderTree(nas, '/');
+    expect(_Nas.deleted, isEmpty);
+  });
+
+  testWidgets('Ordner lassen sich nach Rückfrage vom NAS löschen', (
+    tester,
+  ) async {
+    _Nas.deleted.clear();
+    addTearDown(_Nas.deleted.clear);
+    final app = await _start(tester);
+    await app.waitFor(find.text('MEINE VIDEOS'));
+    await tester.tap(find.text('MEINE VIDEOS'));
+    await app.waitFor(find.text('Urlaub'));
+    // Nur Ordner haben den Knopf, Videos nicht.
+    expect(_tip('Urlaub löschen'), findsOneWidget);
+    expect(_tip('Der Leuchtturm (2019) löschen'), findsNothing);
+
+    await tester.tap(_tip('Urlaub löschen'));
+    await app.waitFor(find.text('„Urlaub“ löschen?'));
+    await tester.tap(find.text('Abbrechen'));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(_Nas.deleted, isEmpty);
+
+    await tester.tap(_tip('Urlaub löschen'));
+    await app.waitFor(find.text('„Urlaub“ löschen?'));
+    await tester.tap(find.widgetWithText(AppButton, 'Löschen'));
+    for (var i = 0; i < 20 && _Nas.deleted.isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(_Nas.deleted, [
+      '/Medien/Filme/Urlaub/Strand.mp4',
+      '/Medien/Filme/Urlaub/',
+    ]);
   });
 
   testWidgets('Ohne Videoordner gibt es keine vierte Kachel', (tester) async {
@@ -552,7 +616,16 @@ void main() {
 
     await tester.tap(find.text('MEINE VIDEOS'));
     await app.waitFor(find.text('Die Miami Cops'));
-    await tester.tap(find.text('Die Miami Cops'));
+    // Der lange Titel läuft unter dem Löschen-Knopf durch: die Kachel antippen.
+    await tester.tap(
+      find
+          .ancestor(
+            of: find.text('Die Miami Cops'),
+            matching: find.byType(FocusCard),
+          )
+          .first,
+      warnIfMissed: false,
+    );
     for (var i = 0; i < 40 && app.played.isEmpty; i++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 50)),
