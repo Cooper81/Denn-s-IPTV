@@ -195,6 +195,8 @@ const english = <String, String>{
   'Wer schaut?': 'Who is watching?',
   'Profil hinzufügen': 'Add profile',
   '„{0}“ löschen?': 'Delete “{0}”?',
+  'Wie das System': 'Same as system',
+  'Wie das System ({0})': 'Same as system ({0})',
   'Der Ordner und alles darin wird auf dem NAS gelöscht. Das lässt sich nicht rückgängig machen.':
       'The folder and everything in it will be deleted from the NAS. This cannot be undone.',
   'Zugangsdaten, Favoriten und „Weitersehen“ dieses Profils werden von diesem Gerät entfernt. Dein Konto beim Anbieter bleibt bestehen.': 'Login data, favorites and “Continue watching” of this profile will be removed from this device. Your account at the provider remains.',

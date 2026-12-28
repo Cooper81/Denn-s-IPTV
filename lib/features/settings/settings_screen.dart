@@ -193,13 +193,26 @@ List<Widget> _general(BuildContext context, WidgetRef ref) {
     _Tile(
       icon: Icons.translate_rounded,
       title: tr('Sprache'),
-      subtitle: preferences.language == 'en' ? 'English' : 'Deutsch',
+      subtitle: preferences.automaticLanguage
+          ? tr(
+              'Wie das System ({0})',
+              [preferences.language == 'en' ? 'English' : 'Deutsch'],
+            )
+          : preferences.language == 'en'
+          ? 'English'
+          : 'Deutsch',
       onPressed: () async {
         final value = await choose<String>(
           context,
           title: tr('Sprache'),
-          options: const {'de': 'Deutsch', 'en': 'English'},
-          selected: preferences.language,
+          options: {
+            'auto': tr('Wie das System'),
+            'de': 'Deutsch',
+            'en': 'English',
+          },
+          selected: preferences.automaticLanguage
+              ? 'auto'
+              : preferences.language,
         );
         if (value != null) await controller.setLanguage(value);
       },

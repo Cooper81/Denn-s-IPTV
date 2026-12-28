@@ -309,8 +309,10 @@ class _LanguageChoice extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final current =
-        ref.watch(appPreferencesProvider).value?.language ?? appLanguage;
+    final preferences = ref.watch(appPreferencesProvider).value;
+    final current = preferences?.language ?? appLanguage;
+    // Solange man nichts wählt, folgt die App dem System.
+    final automatic = preferences?.automaticLanguage ?? false;
     return Wrap(
       spacing: 8,
       runSpacing: 8,
@@ -319,7 +321,7 @@ class _LanguageChoice extends ConsumerWidget {
           AppChip(
             label: name,
             icon: Icons.translate_rounded,
-            selected: current == code,
+            selected: current == code && !automatic,
             onPressed: () => unawaited(
               ref.read(appPreferencesProvider.notifier).setLanguage(code),
             ),

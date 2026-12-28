@@ -25,8 +25,28 @@ class DennsIptvApp extends StatefulWidget {
   State<DennsIptvApp> createState() => _DennsIptvAppState();
 }
 
-class _DennsIptvAppState extends State<DennsIptvApp> {
+class _DennsIptvAppState extends State<DennsIptvApp>
+    with WidgetsBindingObserver {
   final _navigatorKey = GlobalKey<NavigatorState>();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// Wechselt das System die Sprache, folgt die App, wenn sie automatisch ist.
+  @override
+  void didChangeLocales(List<Locale>? locales) => ProviderScope.containerOf(
+    context,
+    listen: false,
+  ).read(appPreferencesProvider.notifier).systemLanguageChanged();
 
   /// Texte kommen ohne Kontext aus [tr]. Nach einem Wechsel der Sprache oder
   /// des Zeitformats wird deshalb alles neu gebaut, Stand und Navigation

@@ -56,6 +56,9 @@ class AppHarness {
       ..devicePixelRatio = 1
       ..physicalSize = size;
     addTearDown(tester.view.reset);
+    // Ohne eigene Wahl folgt die App dem System: die Tests laufen auf Deutsch.
+    tester.platformDispatcher.localeTestValue = const Locale('de', 'DE');
+    addTearDown(tester.platformDispatcher.clearLocaleTestValue);
     FocusManager.instance.highlightStrategy =
         FocusHighlightStrategy.alwaysTraditional;
 
