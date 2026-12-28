@@ -2,6 +2,13 @@
 
 Jeder Abschnitt heißt wie die Version. Der Text daraus erscheint im Update-Fenster und auf der Release-Seite.
 
+## 1.5.24
+
+- Meine Videos: Ordner, also Serien und Staffeln, lassen sich mit dem Löschen-Knopf samt Inhalt vom NAS löschen. Vorher kommt eine Rückfrage
+- Meine Videos: DVD-Abbilder (.iso) werden angezeigt und spielen den Hauptfilm mit richtiger Länge, ohne Menü. Die Tonspur wird in der eingestellten Sprache gewählt, die Spuren tragen ihre Namen
+- Das Ton-Menü markiert die Spur, die gerade läuft
+- Ohne eigene Wahl folgt die Sprache der App der Sprache des Systems. Unter Einstellungen → Allgemein gibt es dafür „Wie das System“
+
 ## 1.5.23
 
 - Vollbild: Die Leiste hat den Knopf „Zu Ordner“ für Sender, Filme und Serien
