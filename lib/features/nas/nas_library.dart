@@ -551,7 +551,7 @@ class _NasLibraryScreenState extends ConsumerState<NasLibraryScreen> {
   }
 
   /// Die Stücke des Hauptfilms, wenn [path] eine DVD-ISO ist.
-  Future<List<FileSegment>?> _isoMovie(NasFolder folder, String path) async {
+  Future<IsoDvdMovie?> _isoMovie(NasFolder folder, String path) async {
     try {
       final client = await ref
           .read(nasConnectionsProvider)
@@ -817,7 +817,12 @@ class _NasLibraryScreenState extends ConsumerState<NasLibraryScreen> {
     final url = parts != null
         ? await proxy.urlForParts(folder.serverId, parts)
         : iso != null
-        ? await proxy.urlForSegments(folder.serverId, entry.path, iso)
+        ? await proxy.urlForSegments(
+            folder.serverId,
+            entry.path,
+            iso.segments,
+            audio: iso.audioLanguages,
+          )
         : await proxy.urlFor(folder.serverId, entry.path);
     if (!mounted) return;
     // Angefangene Videos: fragen, wo es weitergehen soll.

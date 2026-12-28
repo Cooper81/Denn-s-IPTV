@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:async';
 import 'dart:io';
 
@@ -36,6 +37,56 @@ class MediaKitEngine extends PlayerEngine {
       _player.stream.error.listen((_) => unawaited(_checkFailure())),
     ]);
     unawaited(_configure(lowMemory));
+    unawaited(_observeTrackList());
+  }
+
+  /// "a=129:de,128:en" in der Adresse des Proxys.
+  static Map<int, String> _streamLanguagesOf(Uri uri) {
+    final text = uri.host == '127.0.0.1' ? uri.queryParameters['a'] : null;
+    return {
+      for (final part in (text ?? '').split(','))
+        if (part.split(':') case [final id, final language])
+          ?int.tryParse(id): language,
+    };
+  }
+
+  /// libmpv meldet, wenn der Player Spuren gefunden hat. Als Benachrichtigung
+  /// statt als Abfrage, damit die Oberfläche nicht wartet.
+  Future<void> _observeTrackList() async {
+    try {
+      await _native.observeProperty('track-list', _onTrackList);
+    } on Object {
+      // Ohne die Meldung bleibt es bei der Wahl des Players.
+    }
+  }
+
+  Future<void> _onTrackList(String json) async {
+    if (_disposed || _streamLanguages.isEmpty) return;
+    try {
+      final list = jsonDecode(json);
+      if (list is! List) return;
+      for (final track in list) {
+        if (track is! Map || track['type'] != 'audio') continue;
+        final language = _streamLanguages[track['src-id']];
+        final id = track['id'];
+        if (language != null && id != null) _trackLanguages['$id'] = language;
+      }
+    } on Object {
+      return;
+    }
+    _tracksSoon();
+    final wanted = _wantedLanguage;
+    if (wanted == null) return;
+    final codes = languageCodes(wanted);
+    final match = _trackLanguages.entries
+        .where((e) => codes.contains(e.value))
+        .firstOrNull;
+    if (match == null) return;
+    // Nur einmal: Danach gilt, was der Nutzer wählt.
+    _wantedLanguage = null;
+    // Nicht hier abwarten: Die Antwort auf den Befehl kommt über denselben
+    // Kanal wie diese Meldung, der Kanal stünde sonst still.
+    unawaited(Future(() => selectAudio(match.key)));
   }
 
   /// Untertitel dieser Formate sind Bilder. Sie zeichnet libmpv selbst ins
@@ -50,6 +101,15 @@ class MediaKitEngine extends PlayerEngine {
   final Player _player;
   late final VideoController _controller;
   final _subscriptions = <StreamSubscription<void>>[];
+
+  /// Sprache je Stream-Nummer, wenn der Stream sie nicht selbst nennt (DVD-ISO).
+  Map<int, String> _streamLanguages = const {};
+
+  /// Sprache je Spurnummer von libmpv, aus [_streamLanguages] abgeleitet.
+  final _trackLanguages = <String, String>{};
+
+  /// Ob noch die Spur in der gewünschten Sprache zu wählen ist.
+  String? _wantedLanguage;
   bool _disposed = false;
   Future<void> _lastChange = Future.value();
 
@@ -108,6 +168,9 @@ class MediaKitEngine extends PlayerEngine {
     Duration? startAt,
   }) async {
     final opened = ++_opened;
+    _streamLanguages = _streamLanguagesOf(uri);
+    _trackLanguages.clear();
+    _wantedLanguage = _streamLanguages.isEmpty ? null : settings.audioLanguage;
     position.value = Duration.zero;
     duration.value = Duration.zero;
     buffered.value = Duration.zero;
@@ -168,7 +231,7 @@ class MediaKitEngine extends PlayerEngine {
             MediaTrack(
               track.id,
               title: track.title,
-              language: track.language,
+              language: track.language ?? _trackLanguages[track.id],
               channels: track.channelscount,
             ),
       ],

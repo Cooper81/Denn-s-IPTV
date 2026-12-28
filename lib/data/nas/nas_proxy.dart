@@ -25,15 +25,20 @@ class NasProxy {
 
   /// Stücke einer einzigen Datei am Stück, zum Beispiel der Hauptfilm in einer
   /// DVD-ISO. Der Player sieht eine eigene Datei mit der Länge des Films.
+  ///
+  /// [audio] nennt die Sprache jeder Tonspur nach ihrer Stream-Nummer. Der
+  /// Proxy braucht das nicht, es steht in der Adresse für den Player.
   Future<Uri> urlForSegments(
     int serverId,
     String path,
-    List<FileSegment> segments,
-  ) => _url(
+    List<FileSegment> segments, {
+    Map<int, String> audio = const {},
+  }) => _url(
     serverId,
     '${path.split('/').last}.vob',
     [path],
     segments: segments,
+    audio: audio,
   );
 
   Future<Uri> _url(
@@ -41,6 +46,7 @@ class NasProxy {
     String name,
     List<String> paths, {
     List<FileSegment>? segments,
+    Map<int, String> audio = const {},
   }) async {
     if (_server == null) {
       final server = _server = await HttpServer.bind(
@@ -57,6 +63,8 @@ class NasProxy {
       queryParameters: {
         'p': paths,
         if (segments != null) 's': [for (final s in segments) '$s'],
+        if (audio.isNotEmpty)
+          'a': audio.entries.map((e) => '${e.key}:${e.value}').join(','),
       },
     );
   }

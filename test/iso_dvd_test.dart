@@ -42,11 +42,22 @@ Uint8List _iso() {
     ..._record('VTS_01_1.VOB;1', 32, 4 * 2048),
     ..._record('VTS_01_2.VOB;1', 36, 2 * 2048),
     ..._record('VTS_02_1.VOB;1', 38, 2048),
+    ..._record('VTS_01_0.IFO;1', 39, 2048),
   ]);
   // Inhalt erkennbar machen: Sektor n beginnt mit der Zahl n.
-  for (var s = 30; s < 40; s++) {
+  for (var s = 30; s < 39; s++) {
     data[s * 2048] = s;
   }
+  // IFO von Titel 1 mit drei Tonspuren: AC3 Englisch, AC3 Deutsch, DTS
+  // Französisch, dazu eine vierte ohne Sprachangabe.
+  final ifo = Uint8List(2048)
+    ..setRange(0, 12, 'DVDVIDEO-VTS'.codeUnits)
+    ..[0x203] = 4
+    ..setRange(0x204, 0x204 + 4, [0x04, 0, 0x65, 0x6e]) // en
+    ..setRange(0x20c, 0x20c + 4, [0x04, 0, 0x64, 0x65]) // de
+    ..setRange(0x214, 0x214 + 4, [0xC4, 0, 0x66, 0x72]) // fr (DTS)
+    ..setRange(0x21c, 0x21c + 4, [0x00, 0, 0, 0]);
+  put(39, ifo);
   return data;
 }
 
@@ -70,10 +81,12 @@ void main() {
   test('Der Hauptfilm einer DVD-ISO ist ihr größter Titel', () async {
     final iso = _iso();
     final movie = await isoDvdMovie((s, e) async => iso.sublist(s, e));
-    expect(movie, [
+    expect(movie!.segments, [
       const FileSegment(32 * 2048, 4 * 2048),
       const FileSegment(36 * 2048, 2 * 2048),
     ]);
+    // Stream 128 und 129 sind AC3, 138 die dritte Spur als DTS (136 + 2).
+    expect(movie.audioLanguages, {128: 'en', 129: 'de', 138: 'fr'});
   });
 
   test('Ohne lesbares Dateisystem gibt es keinen Hauptfilm', () async {
@@ -89,8 +102,15 @@ void main() {
     final proxy = NasProxy((_) async => _Local(iso));
     addTearDown(proxy.close);
     final movie = (await isoDvdMovie((s, e) async => iso.sublist(s, e)))!;
-    final url = await proxy.urlForSegments(1, '/Filme/Film.iso', movie);
+    final url = await proxy.urlForSegments(
+      1,
+      '/Filme/Film.iso',
+      movie.segments,
+      audio: movie.audioLanguages,
+    );
     expect(url.pathSegments.last, 'Film.iso.vob');
+    // Die Sprachen reisen in der Adresse mit zum Player.
+    expect(url.queryParameters['a'], '128:en,129:de,138:fr');
     final client = HttpClient();
     addTearDown(client.close);
     Future<List<int>> get(String? range) async {
