@@ -186,6 +186,16 @@ Future<AppHarness> _start(
 }
 
 void main() {
+  test('DVD-Abbilder zählen als Videos', () {
+    const iso = NasEntry(
+      name: 'Die nackte Kanone 1.iso',
+      path: '/Filme/Die nackte Kanone 1.iso',
+      isDirectory: false,
+    );
+    expect(iso.isVideo, isTrue);
+    expect(libraryTitle(iso.name), 'Die nackte Kanone 1');
+  });
+
   test('Titel aus dem Dateinamen', () {
     expect(
       libraryTitle('Der.Leuchtturm.2019.1080p.BluRay.mkv'),

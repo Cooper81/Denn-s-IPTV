@@ -30,6 +30,8 @@ class NasEntry {
     'mpeg',
     'webm',
     'flv',
+    // DVD-Abbilder: der Player liest sie als MPEG-Strom.
+    'iso',
   };
 
   bool get isVideo =>

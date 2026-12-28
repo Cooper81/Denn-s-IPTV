@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'iso_dvd.dart';
 import 'nas_client.dart';
 
 /// Reicht Dateien vom NAS als HTTP an den Player weiter.
@@ -22,7 +23,25 @@ class NasProxy {
   Future<Uri> urlForParts(int serverId, List<String> paths) =>
       _url(serverId, paths.first.split('/').last, paths);
 
-  Future<Uri> _url(int serverId, String name, List<String> paths) async {
+  /// Stücke einer einzigen Datei am Stück, zum Beispiel der Hauptfilm in einer
+  /// DVD-ISO. Der Player sieht eine eigene Datei mit der Länge des Films.
+  Future<Uri> urlForSegments(
+    int serverId,
+    String path,
+    List<FileSegment> segments,
+  ) => _url(
+    serverId,
+    '${path.split('/').last}.vob',
+    [path],
+    segments: segments,
+  );
+
+  Future<Uri> _url(
+    int serverId,
+    String name,
+    List<String> paths, {
+    List<FileSegment>? segments,
+  }) async {
     if (_server == null) {
       final server = _server = await HttpServer.bind(
         InternetAddress.loopbackIPv4,
@@ -35,7 +54,10 @@ class NasProxy {
       host: '127.0.0.1',
       port: _server!.port,
       pathSegments: ['nas', '$serverId', name],
-      queryParameters: {'p': paths},
+      queryParameters: {
+        'p': paths,
+        if (segments != null) 's': [for (final s in segments) '$s'],
+      },
     );
   }
 
@@ -67,7 +89,16 @@ class NasProxy {
     }
     try {
       final client = await _clientFor(serverId);
-      final sizes = [for (final path in paths) await client.sizeOf(path)];
+      final segments = [
+        for (final s in request.uri.queryParametersAll['s'] ?? const <String>[])
+          if (s.split(':') case [final o, final l])
+            ?(int.tryParse(o) != null && int.tryParse(l) != null
+                ? FileSegment(int.parse(o), int.parse(l))
+                : null),
+      ];
+      final sizes = segments.isNotEmpty
+          ? [for (final s in segments) s.length]
+          : [for (final path in paths) await client.sizeOf(path)];
       final size = sizes.fold(0, (sum, s) => sum + s);
       var start = 0;
       var end = size;
@@ -75,7 +106,9 @@ class NasProxy {
           .firstMatch(request.headers.value('range') ?? '');
       final response = request.response
         ..headers.set('accept-ranges', 'bytes')
-        ..headers.contentType = ContentType.parse(_type(paths.first));
+        ..headers.contentType = ContentType.parse(
+          segments.isEmpty ? _type(paths.first) : 'video/mpeg',
+        );
       if (range != null) {
         final from = range.group(1)!;
         final to = range.group(2)!;
@@ -100,11 +133,18 @@ class NasProxy {
       if (request.method == 'HEAD') return await response.close();
       // Der gewünschte Bereich kann über mehrere Teile reichen.
       var offset = 0;
-      for (var i = 0; i < paths.length; i++) {
+      for (var i = 0; i < sizes.length; i++) {
         final from = (start - offset).clamp(0, sizes[i]);
         final to = (end - offset).clamp(0, sizes[i]);
         if (to > from) {
-          await response.addStream(client.read(paths[i], from, to));
+          if (segments.isEmpty) {
+            await response.addStream(client.read(paths[i], from, to));
+          } else {
+            final shift = segments[i].offset;
+            await response.addStream(
+              client.read(paths.first, shift + from, shift + to),
+            );
+          }
         }
         offset += sizes[i];
       }

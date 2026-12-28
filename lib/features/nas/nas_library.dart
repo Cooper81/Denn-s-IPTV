@@ -2,6 +2,7 @@ import '../vod/episode_title.dart';
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -19,6 +20,7 @@ import '../../core/widgets/text_dialog.dart';
 import '../../core/widgets/network_picture.dart';
 import '../../data/download/download_manager.dart';
 import '../../data/download/nfo.dart';
+import '../../data/nas/iso_dvd.dart';
 import '../../data/nas/nas_client.dart';
 import '../../data/nas/nas_server.dart';
 import '../../data/providers.dart';
@@ -548,6 +550,25 @@ class _NasLibraryScreenState extends ConsumerState<NasLibraryScreen> {
     }
   }
 
+  /// Die Stücke des Hauptfilms, wenn [path] eine DVD-ISO ist.
+  Future<List<FileSegment>?> _isoMovie(NasFolder folder, String path) async {
+    try {
+      final client = await ref
+          .read(nasConnectionsProvider)
+          .clientFor(folder.serverId);
+      Future<Uint8List> read(int start, int end) async {
+        final out = BytesBuilder(copy: false);
+        await client.read(path, start, end).forEach(out.add);
+        return out.takeBytes();
+      }
+
+      return await isoDvdMovie(read);
+    } on Object {
+      // Ohne lesbares Abbild bleibt der Weg über die ganze Datei.
+      return null;
+    }
+  }
+
   /// Liest eine Beschreibung vom NAS, `null`, wenn es keine gibt.
   Future<Nfo?> _nfo(int serverId, String path) async {
     try {
@@ -789,9 +810,15 @@ class _NasLibraryScreenState extends ConsumerState<NasLibraryScreen> {
       if (!mounted) return;
     }
     final proxy = ref.read(nasProxyProvider);
-    final url = parts == null
-        ? await proxy.urlFor(folder.serverId, entry.path)
-        : await proxy.urlForParts(folder.serverId, parts);
+    // Eine DVD-ISO spielt nur ihren Hauptfilm, ohne Menü und mit richtiger Länge.
+    final iso = parts == null && entry.name.toLowerCase().endsWith('.iso')
+        ? await _isoMovie(folder, entry.path)
+        : null;
+    final url = parts != null
+        ? await proxy.urlForParts(folder.serverId, parts)
+        : iso != null
+        ? await proxy.urlForSegments(folder.serverId, entry.path, iso)
+        : await proxy.urlFor(folder.serverId, entry.path);
     if (!mounted) return;
     // Angefangene Videos: fragen, wo es weitergehen soll.
     final positions = _positions();
