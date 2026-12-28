@@ -31,6 +31,8 @@ class MediaKitEngine extends PlayerEngine {
       _player.stream.buffer.listen((value) => buffered.value = value),
       _player.stream.buffering.listen((value) => buffering.value = value),
       _player.stream.tracks.listen((_) => _tracksSoon()),
+      // Die gewählte Spur ändert sich auch von selbst, etwa nach dem Start.
+      _player.stream.track.listen((_) => _tracksSoon()),
       _player.stream.completed.listen((completed) {
         if (completed) onCompleted?.call();
       }),
